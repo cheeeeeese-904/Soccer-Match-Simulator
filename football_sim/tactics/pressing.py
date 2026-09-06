@@ -4,6 +4,20 @@ Pressing is what it says: the defending team applies pressure derived from
 its pressing intensity, its positioning talent and its *fatigue*.  As legs
 go, the press goes.  The overall pressing level of the opponent's build-up
 skill then shapes how dangerous that press is.
+
+This module also exposes two canonical 0..1 scores used across the
+simulator:
+
+* :func:`tactical_intensity` — how physically demanding the team's shape
+  is.  The fatigue system multiplies every per-action cost by this
+  number, so a heavy press / high line tires noticeably faster than a
+  low block.  ``Team.tactical_intensity()`` is a thin convenience
+  wrapper around this function.
+
+* :func:`high_line_exposure` — how much space is behind the back line.
+  Transitions / counters read this to decide whether a turnover
+  becomes a clean run on goal.  ``Team.high_line_exposure()`` is the
+  convenience wrapper.
 """
 
 from __future__ import annotations
@@ -11,6 +25,43 @@ from __future__ import annotations
 from football_sim.teams.team import Team
 from football_sim.simulation import pitch
 from football_sim.simulation import defending as defmod
+
+
+def tactical_intensity(team: Team) -> float:
+    """0..1 score of how physically demanding the team's shape is.
+
+    Driven by:
+      * ``pressing`` setting (how often they chase the ball)
+      * ``line_height`` setting (high line -> more recovery sprints);
+        falls back to ``defensive_line`` for older tactic presets that
+        don't carry the ``line_height`` alias.
+      * ``aggression`` setting (more fouls / duels)
+
+    A passive low-block scores near 0; a full-throttle high press with a
+    high line and aggressive tackling scores near 1.
+    """
+    s = team.tactic.settings
+    pressing = s.get("pressing", 0.5)
+    line = s.get("line_height", s.get("defensive_line", 0.5))
+    aggression = s.get("aggression", 0.5)
+    raw = pressing * 0.55 + line * 0.30 + aggression * 0.15
+    return max(0.0, min(1.0, raw))
+
+
+def high_line_exposure(team: Team) -> float:
+    """0..1 score of how much space is behind this team's back line.
+
+    A low block leaves almost nothing in behind; a gegenpress / very-high
+    line offers a lot.  Counter-attacks add this to the chance that a
+    turnover becomes a clear running-onto-ball opportunity.  Aggression
+    is intentionally excluded — it's a *with-ball* trait; vulnerability
+    is mostly a function of where the back line sits.
+    """
+    s = team.tactic.settings
+    line = s.get("line_height", s.get("defensive_line", 0.5))
+    pressing = s.get("pressing", 0.5)
+    raw = line * 0.85 + pressing * 0.15
+    return max(0.0, min(1.0, raw))
 
 
 def effective_press(sim, defending_idx: int, zone: int) -> float:
