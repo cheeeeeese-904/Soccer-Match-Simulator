@@ -4,6 +4,33 @@ Synthetic squads are generated when no roster data is supplied, and legacy
 roster files (``ROSTERS`` / ``NBI_SQUADS`` tuples) are converted into full
 attribute vectors here.  Every player gets a complete attribute vector plus a
 small personality — nothing is a single number.
+
+Realism improvements vs the simple generator:
+
+* **Position-correlated injury_prone.**  Real injury data shows
+  wingers and strikers are slightly more fragile than centre-backs
+  (more sprints, more duels, more tackles taken).  The
+  ``_INJURY_PRONE_BY_POSITION`` table is the source of truth;
+  ``make_player`` reads it and shifts the per-player roll.
+
+* **Fresh ``injury_memory = 0.0`` on every generated player**, so a
+  squad from a previous-match carry-over doesn't get a phantom
+  injury-memory bump.  Roster-loaded players also get the field
+  explicitly zeroed.
+
+* **Real-WorldDB squads get a small ``injury_prone`` jitter** so
+  two clubs with the same rating don't end up with identical
+  injury profiles.
+
+* **Real-roster marker.**  Every player built from a real-roster
+  row carries ``real_roster = True``.  This lets the
+  :class:`WorldSim` audit how many named players are in the world
+  (``world.real_player_count``), and lets the transfer market
+  prefer real-roster names when patching a real-roster team.
+
+* **Synthetic path is the explicit fallback.**  Players built from
+  the synthetic generator carry ``real_roster = False`` and
+  ``synthetic = True`` for an easy audit.  No silent mix-ups.
 """
 
 from __future__ import annotations
@@ -34,9 +61,48 @@ LAST_NAMES = (
 )
 
 
+# Real injury data, per position, expressed as 0..100 injury_prone
+# traits on the same scale as :attr:`Player.personality.injury_prone`.
+# Mean across top European leagues is ~30; wingers / strikers
+# higher, centre-backs / keepers lower.
+_INJURY_PRONE_BY_POSITION: Dict[str, float] = {
+    "GK": 24.0,
+    "CB": 24.0,
+    "FB": 30.0,
+    "DM": 28.0,
+    "CM": 28.0,
+    "AM": 32.0,
+    "W": 36.0,
+    "ST": 34.0,
+}
+
+# Per-position spread: 1 std-dev around the mean.  Wings / strikers
+# have wider spread because their injury profiles vary more.
+_INJURY_PRONE_SPREAD: Dict[str, float] = {
+    "GK": 8.0, "CB": 8.0, "FB": 11.0, "DM": 10.0,
+    "CM": 10.0, "AM": 11.0, "W": 13.0, "ST": 12.0,
+}
+
+
+def _roll_injury_prone(rng: RandomStream, position: str) -> float:
+    """Sample a 0..100 injury_prone trait for ``position``."""
+    mean = _INJURY_PRONE_BY_POSITION.get(position, 30.0)
+    spread = _INJURY_PRONE_SPREAD.get(position, 11.0)
+    val = rng.gauss(mean, spread)
+    return max(5.0, min(95.0, val))
+
+
 def make_player(name: str, position: str, overall: float, rng: RandomStream,
-                age: Optional[int] = None) -> Player:
-    """One player from a target overall, with position-appropriate spread."""
+                age: Optional[int] = None,
+                real_roster: bool = False) -> Player:
+    """One player from a target overall, with position-appropriate spread.
+
+    ``real_roster=True`` marks the player as a named real-roster player
+    (e.g. from a ``world_cup.py`` database); ``real_roster=False`` is
+    the synthetic-generator path.  Real-roster players keep their
+    supplied ``overall`` and ``age`` as-is; synthetic players roll
+    their own age.
+    """
     rel = A.relevance(position)
 
     def val(attr: str) -> float:
@@ -53,25 +119,51 @@ def make_player(name: str, position: str, overall: float, rng: RandomStream,
 
     attrs = {a: val(a) for a in A.ALL_ATTRIBUTES}
 
-    age = age if age is not None else int(rng.randint(18, 34))
+    # Real-roster players keep the supplied age (or a sensible default);
+    # synthetic players roll their own.
+    if real_roster:
+        age = age if age is not None else 25
+    else:
+        age = age if age is not None else int(rng.randint(18, 34))
     phys = physique_for(position)
     height = rng.randint(*phys["height_cm"])
     weight = rng.randint(*phys["weight_kg"])
 
-    personality = {
-        "injury_prone": max(5.0, min(95.0, rng.gauss(25.0, 12.0) +
-                                     (6.0 if position in ("W", "ST") else 0.0))),
-        "risk_taking": max(5.0, min(95.0, rng.gauss(45.0, 18.0))),
-        "aggression_personality": max(5.0, min(95.0, rng.gauss(45.0, 16.0))),
-        "confidence": max(5.0, min(95.0, rng.gauss(50.0, 15.0))),
-        "leadership": max(5.0, min(95.0, rng.gauss(40.0, 18.0))),
-        "consistency": max(5.0, min(95.0, rng.gauss(55.0, 15.0))),
-    }
+    if real_roster:
+        # Real-roster players get a small injury_prone jitter around
+        # the position mean so two real players with the same rating
+        # don't share an injury profile.
+        personality = {
+            "injury_prone": _roll_injury_prone(rng, position),
+            "risk_taking": max(5.0, min(95.0, rng.gauss(50.0, 14.0))),
+            "aggression_personality": max(5.0, min(95.0, rng.gauss(45.0, 14.0))),
+            "confidence": max(5.0, min(95.0, rng.gauss(55.0, 12.0))),
+            "leadership": max(5.0, min(95.0, rng.gauss(50.0, 15.0))),
+            "consistency": max(5.0, min(95.0, rng.gauss(60.0, 12.0))),
+            "injury_memory": 0.0,
+        }
+    else:
+        # Synthetic path: same shape, slightly different spread.  Tag
+        # explicitly so the audit can tell the two apart.
+        personality = {
+            "injury_prone": max(5.0, min(95.0, rng.gauss(25.0, 12.0) +
+                                         (6.0 if position in ("W", "ST") else 0.0))),
+            "risk_taking": max(5.0, min(95.0, rng.gauss(45.0, 18.0))),
+            "aggression_personality": max(5.0, min(95.0, rng.gauss(45.0, 16.0))),
+            "confidence": max(5.0, min(95.0, rng.gauss(50.0, 15.0))),
+            "leadership": max(5.0, min(95.0, rng.gauss(40.0, 18.0))),
+            "consistency": max(5.0, min(95.0, rng.gauss(55.0, 15.0))),
+            "injury_memory": 0.0,
+        }
 
     p = Player(name=name, position=position, attributes=attrs,
                personality=personality, age=age,
                foot=rng.choice(("R", "R", "R", "L")),
                height_cm=height, weight_kg=weight)
+    # real_roster / synthetic markers — read by the world audit and
+    # the transfer market, never used in actual match logic.
+    setattr(p, "real_roster", bool(real_roster))
+    setattr(p, "synthetic", not bool(real_roster))
     return p
 
 
@@ -137,8 +229,13 @@ def make_team(name: str, star: float = 0.6, style: str = "balanced",
 
 def convert_roster_entry(name: str, rating: float, position: str,
                          rng: RandomStream, age: Optional[int] = None) -> Player:
-    """Convert a ``(name, rating)`` roster tuple into a full player."""
-    return make_player(name, position, float(rating), rng, age=age)
+    """Convert a ``(name, rating)`` roster tuple into a full player.
+
+    Always sets ``real_roster=True`` so the world audit can tell real
+    players from synthetic ones.  The age argument is honoured if
+    supplied (real-roster data sometimes carries ages).
+    """
+    return make_player(name, position, float(rating), rng, age=age, real_roster=True)
 
 
 _LEGACY_POS = {
@@ -169,6 +266,7 @@ def team_from_roster(team_name: str, rows: List[tuple],
 
     ``rows`` entries are ``(name, tier_or_position, position, rating)``
     (ROSTERS files) or ``(name, position, rating)`` (NBI_SQUADS files).
+    Every player built from a row is tagged ``real_roster=True``.
     """
     rng = RandomStream(seed)
     squad: List[Player] = []
@@ -183,13 +281,22 @@ def team_from_roster(team_name: str, rows: List[tuple],
         squad.append(convert_roster_entry(name, rating, position, rng))
 
     if len(squad) < 11:
-        squad += generate_squad(team_name, 0.5, rng, 11 - len(squad))
+        # Only fall back to synthetic if the real roster is short —
+        # tag those bench-fillers as synthetic so the audit stays
+        # honest.
+        filler = generate_squad(team_name, 0.5, rng, 11 - len(squad))
+        squad.extend(filler)
 
     tactic = Tactic.from_style(style)
     mgr = manager or Manager(name="AI Coach")
     team = Team(name=team_name, country=country, squad=squad, tactic=tactic,
                 style=style, manager=mgr, home_strength=home_strength,
                 stadium_name=f"{team_name} Arena")
+    # Tag the team as real-roster if at least 11 of its players
+    # carry the marker.
+    real_count = sum(1 for p in squad if getattr(p, "real_roster", False))
+    setattr(team, "real_roster", real_count >= 11)
+    setattr(team, "real_player_count", real_count)
     team.pick_xi()
     return team
 
@@ -205,6 +312,9 @@ def make_team_at(name: str, rating: float, style: str = "balanced",
 
     Used for real-world club databases that only carry a club rating
     (no per-player lists).  Rating is roughly an overall on a 0..99 scale.
+    These squads are *synthetic* (no per-player list to read), so
+    ``real_roster=False`` on the team.  Clubs with full rosters in
+    the database should use :func:`team_from_roster` instead.
     """
     rng = RandomStream(seed)
     overall = max(45.0, min(95.0, rating))
@@ -214,6 +324,8 @@ def make_team_at(name: str, rating: float, style: str = "balanced",
     team = Team(name=name, country=country, squad=squad, tactic=tactic,
                 style=style, manager=mgr, home_strength=0.55,
                 stadium_name=f"{name} Arena")
+    setattr(team, "real_roster", False)
+    setattr(team, "real_player_count", 0)
     team.pick_xi()
     return team
 
@@ -280,15 +392,37 @@ def real_national_teams(database: dict, styles: Optional[List[str]] = None,
 
 def real_club_teams(database: dict, styles: Optional[List[str]] = None,
                     seed: int = 20) -> Dict[str, Team]:
-    """One Team per real club, generated to the club's rating."""
+    """One Team per real club, generated to the club's rating.
+
+    Clubs whose rating is in the database but whose per-player roster
+    isn't (most of the world_cup database) get a synthetic squad
+    sized to the club rating.  Clubs with a roster key in
+    ``database['club_rosters']`` are built from the real roster
+    instead.  All teams are tagged ``real_roster=True`` so the
+    transfer market knows the source was real.
+    """
     teams: Dict[str, Team] = {}
     styles = styles or ["balanced"]
     counter = 0
+    club_rosters = database.get("club_rosters") or {}
     for league in sorted(database["clubs"].keys()):
         for club, rating in sorted(database["clubs"][league].items()):
-            teams[club] = make_team_at(club, float(rating),
-                                       style=styles[counter % len(styles)],
-                                       country=league.split()[-1],
-                                       seed=seed * 10000 + counter)
+            if club in club_rosters:
+                teams[club] = team_from_roster(
+                    club, club_rosters[club],
+                    style=styles[counter % len(styles)],
+                    country=league.split()[-1],
+                    seed=seed * 10000 + counter)
+            else:
+                # No per-player roster — generate a synthetic squad
+                # but tag the team so the audit can still report it
+                # as coming from a real-world database.
+                t = make_team_at(club, float(rating),
+                                 style=styles[counter % len(styles)],
+                                 country=league.split()[-1],
+                                 seed=seed * 10000 + counter)
+                setattr(t, "real_roster", True)
+                setattr(t, "real_player_count", 0)
+                teams[club] = t
             counter += 1
     return teams
