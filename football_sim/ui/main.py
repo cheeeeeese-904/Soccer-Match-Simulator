@@ -6,14 +6,14 @@ watch live commentary, run explain on past matches.
 Realism improvements vs the simple base model:
 
 * **Real-roster default.**  When the loader can locate a
-  ``roster_*.py`` file (or a folder containing one) the UI loads
+  ``roster_*.py`` file (or a folder containing them) the UI loads
   the real clubs with their actual player names and ratings and
   passes them into :class:`WorldSim` with
   ``roster_files=...``.  The synthetic generator is only used as a
   fallback when no roster file is found.
 
 * **Permission prompt for the rosters folder / file.**  When the
-  loader can't auto-discover a ``roster_*.py`` next to the
+  loader can't auto-discover any ``roster_*.py`` next to the
   project, the UI asks the user to type the path.  The user is in
   control of whether the simulator can read the rosters; the
   loader does not assume read access to anywhere on the
@@ -46,16 +46,33 @@ STYLES = ["gegenpress", "possession", "counter_attacking", "tiki_taka", "direct"
 
 
 def find_db() -> str:
-    """Look for a ``roster_*.py`` file or ``rosters/`` folder near the project."""
+    """Look for a ``rosters/`` folder or a single ``roster_*.py`` file.
+
+    The candidates list covers the common layouts:
+      * a ``rosters/`` folder next to the working directory
+      * a ``rosters/`` folder next to the football_sim package
+      * a single ``roster_*.py`` file (e.g. ``roster_england_national.py``)
+        next to the working directory or the package
+    The user can also type a path manually via the permission prompt
+    when none of these exist.
+    """
+    base = os.path.abspath(".")
+    pkg = os.path.dirname(__file__)
     candidates = [
-        os.path.abspath("roster_england_national.py"),
-        os.path.abspath("rosters"),
-        os.path.join(os.path.dirname(__file__), "..", "..", "roster_england_national.py"),
-        os.path.join(os.path.dirname(__file__), "..", "..", "rosters"),
+        os.path.join(base, "rosters"),
+        os.path.join(base, "roster_england_national.py"),
+        os.path.join(pkg, "..", "..", "rosters"),
+        os.path.join(pkg, "..", "..", "roster_england_national.py"),
+        # the earlier ``find_db`` also tried absolute CWD + the specific
+        # one-file case; keep them for back-compat with previous runs.
+        os.path.join(pkg, "..", "..", "roster_england_national.py"),
     ]
     for c in candidates:
-        if os.path.exists(c):
-            return c
+        try:
+            if os.path.exists(c):
+                return os.path.abspath(c)
+        except OSError:
+            continue
     return ""
 
 
@@ -66,13 +83,18 @@ def _ask_user_for_rosters_path() -> str:
     rosters — the loader does not assume read access to anywhere
     on the filesystem beyond the project.
     """
-    print("Could not auto-locate a roster_*.py file or rosters/ folder.")
+    print("Could not auto-locate a rosters/ folder or any roster_*.py file.")
     print("If your rosters live in another folder (e.g. C:\\SFML-3.0.2\\rosters),")
     print("type the full path to either a single roster_*.py file or a folder")
     print("containing roster_*.py files.  Leave blank to fall back to synthetic teams.")
     typed = input("Path to roster file or folder: ").strip()
-    if typed and os.path.exists(typed):
-        return typed
+    if not typed:
+        return ""
+    try:
+        if os.path.exists(typed):
+            return os.path.abspath(typed)
+    except OSError:
+        pass
     return ""
 
 
@@ -113,7 +135,7 @@ def _build_real_world() -> Optional[WorldSim]:
     if wide in ("y", "yes"):
         names = [t.name for t in teams]
         seed = 1
-        world = WorldSim(teams, seed=seed, league_name="English League",
+        world = WorldSim(teams, seed=seed, league_name="World League",
                          cup_name="Champions Cup" if len(teams) >= 8 else None,
                          roster_files=[path])
         n_real = sum(getattr(t, "real_player_count", 0) for t in teams)
