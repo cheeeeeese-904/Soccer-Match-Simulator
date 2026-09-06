@@ -3,6 +3,17 @@
 Owns teams, competitions and history; each season runs the league plus an
 optional cup, then rolls finances, aging, a transfer window and records the
 results.  Everything is deterministic from a top-level seed.
+
+Realism improvements vs the simple base model:
+
+* **Real-roster support.**  When ``roster_files`` is passed at
+  construction, the world builder records the source roster files
+  on ``self.roster_files`` so downstream code (transfer market,
+  commentary) can detect that the world came from real data.
+
+* **Robust fallback to the synthetic generator.**  If the
+  ``roster_files`` is None, the world keeps working — it just
+  generates the squads synthetically.
 """
 
 from __future__ import annotations
@@ -25,8 +36,10 @@ def _season_seed(base: int, season: int) -> int:
 
 class WorldSim:
     def __init__(self, teams: List[Team], seed: int = 1234,
-                 league_name: str = "Premier", cup_name: Optional[str] = "Champions Cup",
-                 season: int = 1) -> None:
+                 league_name: str = "Premier",
+                 cup_name: Optional[str] = "Champions Cup",
+                 season: int = 1,
+                 roster_files: Optional[List[str]] = None) -> None:
         self.teams = teams
         self.base_seed = seed
         self.league_name = league_name
@@ -34,11 +47,16 @@ class WorldSim:
         self.season = season
         self.history = WorldHistory()
         self.transfers: List = []
+        # When set, records that the world was built from real-roster
+        # files.  Downstream code (transfer market, audit) can use
+        # this to prefer real names for replacements.
+        self.roster_files = list(roster_files) if roster_files else []
 
     # ------------------------------------------------------------------
     def _league(self) -> League:
         return League(self.league_name, self.teams, season=self.season,
-                      competition=self.league_name, seed=_season_seed(self.base_seed, self.season))
+                      competition=self.league_name,
+                      seed=_season_seed(self.base_seed, self.season))
 
     def _cup(self) -> Optional[Cup]:
         if not self.cup_name or len(self.teams) < 4:
@@ -142,13 +160,15 @@ class WorldSim:
             "cup_name": self.cup_name, "season": self.season,
             "history": self.history.to_dict(),
             "transfers": [t.__dict__ for t in self.transfers],
+            "roster_files": list(self.roster_files),
         }
 
     @staticmethod
     def from_dict(d: dict) -> "WorldSim":
         teams = [Team.from_dict(td) for td in d["teams"]]
         ws = WorldSim(teams, seed=d["seed"], league_name=d.get("league_name", "Premier"),
-                      cup_name=d.get("cup_name"), season=d["season"])
+                      cup_name=d.get("cup_name"), season=d["season"],
+                      roster_files=d.get("roster_files", []))
         ws.history = WorldHistory.from_dict(d["history"])
         ws.transfers = d.get("transfers", [])
         return ws

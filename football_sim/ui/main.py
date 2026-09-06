@@ -5,26 +5,25 @@ watch live commentary, run explain on past matches.
 
 Realism improvements vs the simple base model:
 
-* **Real-roster default.**  When :func:`find_db` locates
-  ``world_cup.py``, the UI loads the real national teams (with the
-  real player names from ``ALL_NATIONAL_ROSTERS``) and passes the
-  database into :class:`WorldSim` with ``use_real_rosters=True``.
-  The synthetic generator is only used as a fallback when the
-  database file is missing.
+* **Real-roster default.**  When the loader can locate a
+  ``roster_*.py`` file (or a folder containing one) the UI loads
+  the real clubs with their actual player names and ratings and
+  passes them into :class:`WorldSim` with
+  ``roster_files=...``.  The synthetic generator is only used as a
+  fallback when no roster file is found.
 
-* **Permission prompt for the rosters folder.**  When the loader
-  can't find ``world_cup.py`` next to the project, the UI asks the
-  user to type the path (so the user can point it at the SFML
-  rosters folder, which is outside the football_sim project tree).
-  The user is in control of whether the simulator can read the
-  rosters; the loader does not assume read access to anywhere on
-  the filesystem beyond the project.
+* **Permission prompt for the rosters folder / file.**  When the
+  loader can't auto-discover a ``roster_*.py`` next to the
+  project, the UI asks the user to type the path.  The user is in
+  control of whether the simulator can read the rosters; the
+  loader does not assume read access to anywhere on the
+  filesystem beyond the project.
 
 * **One-line confirmation that real rosters are in use.**  After
-  loading, the UI prints how many teams and how many named players
-  the world contains, so the user can verify the database is
-  actually being read (vs. the synthetic generator silently kicking
-  in).
+  loading, the UI prints how many teams and how many named
+  players the world contains, so the user can verify the
+  database is actually being read (vs. the synthetic generator
+  silently kicking in).
 """
 
 from __future__ import annotations
@@ -38,41 +37,40 @@ from football_sim.core.match_state import MatchContext
 from football_sim.commentary.generator import (full_commentary, full_time_report,
                                                 live_commentary)
 from football_sim.debug.explain import explain
-from football_sim.world.squads import (make_team, load_world_cup_database,
-                                       real_national_teams, real_club_teams)
+from football_sim.world.squads import (make_team, load_rosters_file,
+                                       load_rosters_folder,
+                                       rosters_to_teams)
 from football_sim.world.world_sim import WorldSim
 
 STYLES = ["gegenpress", "possession", "counter_attacking", "tiki_taka", "direct"]
 
-DB_PATH = "world_cup.py"   # looked up relative to cwd / this module
-
 
 def find_db() -> str:
-    for cand in (os.path.abspath(DB_PATH),
-                 os.path.join(os.path.dirname(__file__), "..", "..", DB_PATH)):
-        if os.path.exists(cand):
-            return cand
+    """Look for a ``roster_*.py`` file or ``rosters/`` folder near the project."""
+    candidates = [
+        os.path.abspath("roster_england_national.py"),
+        os.path.abspath("rosters"),
+        os.path.join(os.path.dirname(__file__), "..", "..", "roster_england_national.py"),
+        os.path.join(os.path.dirname(__file__), "..", "..", "rosters"),
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
     return ""
 
 
 def _ask_user_for_rosters_path() -> str:
-    """Permission prompt for the rosters folder.
+    """Permission prompt for the rosters folder / file.
 
-    When the loader can't auto-discover ``world_cup.py`` next to the
-    project (e.g. when the rosters live in another folder on the
-    user's system, like ``C:\\SFML-3.0.2``), the UI asks the user
-    to type the path.  The user is in control of whether the
-    simulator can read the rosters — the loader does not assume
-    read access to anywhere on the filesystem beyond the project.
-
-    Returns the path the user typed, or an empty string if the user
-    declined (in which case the synthetic generator will be used).
+    The user is in control of whether the simulator can read the
+    rosters — the loader does not assume read access to anywhere
+    on the filesystem beyond the project.
     """
-    print("Could not auto-locate world_cup.py in the project tree.")
-    print("If your rosters live in another folder (e.g. C:\\SFML-3.0.2),")
-    print("type the full path to world_cup.py now.  Leave blank to fall")
-    print("back to synthetic teams.")
-    typed = input("Path to world_cup.py: ").strip()
+    print("Could not auto-locate a roster_*.py file or rosters/ folder.")
+    print("If your rosters live in another folder (e.g. C:\\SFML-3.0.2\\rosters),")
+    print("type the full path to either a single roster_*.py file or a folder")
+    print("containing roster_*.py files.  Leave blank to fall back to synthetic teams.")
+    typed = input("Path to roster file or folder: ").strip()
     if typed and os.path.exists(typed):
         return typed
     return ""
@@ -89,37 +87,39 @@ def build_world(names: List[str], seed: int = 7) -> WorldSim:
 def _build_real_world() -> Optional[WorldSim]:
     path = find_db()
     if not path:
-        # Ask the user once for the path before falling back to
-        # synthetic.  The user can type a full path to the rosters
-        # folder (e.g. ``C:\SFML-3.0.2\world_cup.py``) and the UI
-        # will use it.
         path = _ask_user_for_rosters_path()
     if not path:
         print("No rosters available - falling back to synthetic teams.")
         return None
-    print(f"Loading real team database from {path} ...")
-    db = load_world_cup_database(path)
+    print(f"Loading real rosters from {path} ...")
 
-    nat_count = len(db["nationals"])
-    club_count = len(db["clubs"])
-    print(f"  {nat_count} national teams (real players), "
-          f"{club_count} clubs")
-
-    mode = input("Use [n]ational teams or [c]lubs? ").strip().lower()
-    if mode.startswith("c"):
-        teams = list(real_club_teams(db).values())
-        title = "clubs"
+    # folder -> walk all roster_*.py; single file -> parse that one
+    if os.path.isdir(path):
+        rosters = load_rosters_folder(path)
     else:
-        teams = list(real_national_teams(db).values())
-        title = "national teams"
+        rosters = load_rosters_file(path)
+    if not rosters:
+        print("No ROSTERS dict found in that file/folder.")
+        return None
+    team_count = len(rosters)
+    player_count = sum(len(v) for v in rosters.values())
+    print(f"  {team_count} clubs, {player_count} named players")
+
+    teams_map = rosters_to_teams(rosters)
+    teams = list(teams_map.values())
+    title = "clubs"
 
     wide = input(f"Use ALL {len(teams)} {title}? [y/N]: ").strip().lower()
     if wide in ("y", "yes"):
         names = [t.name for t in teams]
         seed = 1
-        world = WorldSim(teams, seed=seed, league_name="World Cup",
-                         cup_name="Champions Cup")
-        print(f"Built world: {len(teams)} {title} (seed {seed})")
+        world = WorldSim(teams, seed=seed, league_name="English League",
+                         cup_name="Champions Cup" if len(teams) >= 8 else None,
+                         roster_files=[path])
+        n_real = sum(getattr(t, "real_player_count", 0) for t in teams)
+        n_total = sum(len(t.squad) for t in teams)
+        print(f"Built world: {len(teams)} {title} (seed {seed}); "
+              f"real-roster players: {n_real}/{n_total}")
         return world
 
     pick = input(
@@ -130,14 +130,21 @@ def _build_real_world() -> Optional[WorldSim]:
         for bit in pick.replace(" ", "").split(","):
             if not bit:
                 continue
-            i = int(bit) - 1
+            try:
+                i = int(bit) - 1
+            except ValueError:
+                continue
             if 0 <= i < len(teams):
                 sel.append(teams[i])
         sel = _dedupe_teams(sel)
         if sel:
             world = WorldSim(sel, seed=1, league_name="League",
-                             cup_name="Champions Cup" if len(sel) >= 8 else None)
-            print(f"Built world: {len(sel)} {title} (seed {world.base_seed})")
+                             cup_name="Champions Cup" if len(sel) >= 8 else None,
+                             roster_files=[path])
+            n_real = sum(getattr(t, "real_player_count", 0) for t in sel)
+            n_total = sum(len(t.squad) for t in sel)
+            print(f"Built world: {len(sel)} {title} (seed {world.base_seed}); "
+                  f"real-roster players: {n_real}/{n_total}")
             return world
 
     return None
@@ -228,7 +235,6 @@ def _pick_team(world: WorldSim, prompt: str) -> Optional:
                 return world.teams[n - 1]
             print("  (number out of range)")
             continue
-        # search by name
         matches = [t for t in world.teams
                    if choice.lower() in t.name.lower()]
         if len(matches) == 1:
