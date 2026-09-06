@@ -369,17 +369,27 @@ class Match:
         if half_num == 1:
             self._kickoff_next = 1 - self._kickoff_next
 
+    # ------------------------------------------------------------------
+    #  Restart helpers — every helper returns a 2-tuple
+    #  ``(attacker, zone)``.  ``_restart_from`` is responsible for
+    #  turning each helper's return into the canonical 4-tuple
+    #  ``(attacker, zone, counter, counter_quality)`` the main loop
+    #  unpacks, so a mistake in one helper can't break the unpack.
+    # ------------------------------------------------------------------
     def _restart_from(self, result, attacker):
-        """Map a possession terminal to the next (attacker, zone, counter, quality)."""
+        """Map a possession terminal to the next 4-tuple
+        ``(attacker, zone, counter, counter_quality)``."""
         term = result.terminal
         if term == "turnover":
             return self._on_turnover(attacker, result)
         if term == "kickoff":
-            return (*self._on_goal_scored(attacker), 0.0)
+            nxt, zone = self._on_goal_scored(attacker)
+            return (nxt, zone, False, 0.0)
         if term == "goal_kick":
             nxt = 1 - attacker
-            return (nxt, buildup_mod.start_zone_for_restart(
-                self.rng, self.sim.tactic(nxt), "goal_kick"), False, 0.0)
+            zone = buildup_mod.start_zone_for_restart(
+                self.rng, self.sim.tactic(nxt), "goal_kick")
+            return (nxt, zone, False, 0.0)
         if term == "clearance":
             nxt = 1 - attacker
             zone = buildup_mod.start_zone_for_restart(
@@ -396,25 +406,36 @@ class Match:
             return (nxt, pitch.zone(pitch.ROW_MID, 1), False, 0.0)
         if term == "throw_in":
             nxt = 1 - attacker
-            return (nxt, buildup_mod.start_zone_for_restart(
-                self.rng, self.sim.tactic(nxt), "throw_in"), False, 0.0)
+            zone = buildup_mod.start_zone_for_restart(
+                self.rng, self.sim.tactic(nxt), "throw_in")
+            return (nxt, zone, False, 0.0)
         if term == "corner":
-            return (*self._on_corner(attacker), 0.0)
+            nxt, zone, is_counter = self._on_corner(attacker)
+            quality = (self.sim.counter_quality(nxt, attacker, zone)
+                       if is_counter else 0.0)
+            return (nxt, zone, is_counter, quality)
         if term == "penalty":
-            return (*self._on_penalty(attacker), 0.0)
+            nxt, zone = self._on_penalty(attacker)
+            return (nxt, zone, False, 0.0)
         if term == "free_kick":
-            return (*self._on_free_kick(attacker, result), 0.0)
+            nxt, zone = self._on_free_kick(attacker, result)
+            return (nxt, zone, False, 0.0)
+        # default: turnover-shaped restart
         nxt = 1 - attacker
-        return (nxt, buildup_mod.start_zone_for_restart(
-            self.rng, self.sim.tactic(nxt), "turnover"), False, 0.0)
+        zone = buildup_mod.start_zone_for_restart(
+            self.rng, self.sim.tactic(nxt), "turnover")
+        return (nxt, zone, False, 0.0)
 
     # ------------------------------------------------------------------
     def _on_turnover(self, attacker, result):
-        """Ball lost by ``attacker``; decide if opponents counter."""
+        """Ball lost by ``attacker``; decide if opponents counter.
+
+        Returns the canonical 4-tuple
+        ``(recovering, zone, counter, counter_quality)``.
+        """
         st = self.state
         rng = self.rng
         recovering = 1 - attacker
-        zone = pitch.kickoff_zone()
         z = pitch.zone(pitch.ROW_MID, 1)
         if result.events:
             pass
@@ -433,7 +454,10 @@ class Match:
         return (recovering, zone, False, 0.0)
 
     def _on_goal_scored(self, attacker):
-        """Team that conceded kicks off again (with VAR review except pens)."""
+        """Team that conceded kicks off again (with VAR review except pens).
+
+        Returns ``(attacker, zone)``.
+        """
         st = self.state
         if not self._last_pen_goal:
             situation = ("goal_handball" if self.rng.chance(0.4, "var_goal_kind")
@@ -453,6 +477,13 @@ class Match:
         return (conceding, pitch.kickoff_zone())
 
     def _on_corner(self, attacker):
+        """Resolve a corner kick.
+
+        Returns ``(attacker, zone, is_counter)`` — a 3-tuple.  The
+        ``is_counter`` flag is non-zero when the cleared corner turns
+        into a quick counter; ``_restart_from`` turns it into a
+        counter-quality value.
+        """
         st = self.state
         st.corners[attacker] += 1
         st.add_event("CORNER", team=attacker)
@@ -462,26 +493,35 @@ class Match:
             out = shootmod.resolve_shot(self.sim, attacker, c["chance"])
             restart = out.get("restart", "goal_kick")
             if restart == "corner":
-                return (attacker, pitch.corner_zone())
+                return (attacker, pitch.corner_zone(), False)
             if restart == "kickoff":
-                return self._on_goal_scored(attacker)
+                nxt, zone = self._on_goal_scored(attacker)
+                return (nxt, zone, False)
             return (1 - attacker,
                     buildup_mod.start_zone_for_restart(
-                        self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
+                        self.rng, self.sim.tactic(1 - attacker), "goal_kick"),
+                    False)
         if r == "penalty":
             st.add_event("PENALTY_AWARD", team=attacker, note="foul in box from corner")
-            return self._on_penalty(attacker)
+            nxt, zone = self._on_penalty(attacker)
+            return (nxt, zone, False)
         if r == "claim":
             return (1 - attacker,
                     buildup_mod.start_zone_for_restart(
-                        self.rng, self.sim.tactic(1 - attacker), "goal_kick_received"))
+                        self.rng, self.sim.tactic(1 - attacker), "goal_kick_received"),
+                    False)
+        # cleared
+        is_counter = self.rng.chance(0.15, "counter_from_corner_clear")
         return (1 - attacker,
                 buildup_mod.start_zone_for_restart(
                     self.rng, self.sim.tactic(1 - attacker), "clearance"),
-                self.rng.chance(0.15, "counter_from_corner_clear") and 1 or 0,
-                )
+                is_counter)
 
     def _on_penalty(self, attacker):
+        """Resolve a penalty.
+
+        Returns ``(attacker, zone)``.
+        """
         st = self.state
         v = maybe_var_check(st, "box_foul")
         if v and v["overturn"]:
@@ -497,6 +537,10 @@ class Match:
                     self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
 
     def _on_free_kick(self, attacker, result):
+        """Resolve a free kick.
+
+        Returns ``(attacker, zone)``.
+        """
         st = self.state
         zone = pitch.zone(pitch.ROW_MID, 1)
         fk = sp.resolve_free_kick(self.sim, attacker, zone, direct=False)
