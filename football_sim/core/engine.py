@@ -36,6 +36,8 @@ from football_sim.tactics import adjustments as adj
 from football_sim.tactics import pressing as pressing_mod
 from football_sim.tactics import buildup as buildup_mod
 from football_sim.tactics import matchups as matchup_mod
+from football_sim.players import fatigue as fatigue_mod
+from football_sim.players.player import Player
 
 REFEREE_NAMES = (
     "Pierluigi Collina Mehmed", "Howard Webb", "Pierluigi Pairetto",
@@ -56,6 +58,8 @@ class MatchSim:
                                        ts.strengths(state.away_team)]
         self._matchup: Dict[str, dict] = matchup_mod.matchup(
             self._tactics[0], self._tactics[1], state.home_team, state.away_team)
+        self.refresh_tactical_intensity()
+        self.refresh_high_line_exposure()
 
     # --- basic accessors ----------------------------------------------
     def team(self, idx: int) -> Team:
@@ -84,6 +88,58 @@ class MatchSim:
 
     def fatigue_mult(self) -> float:
         return self.state.weather_modifiers.get("fatigue_mult", 1.0)
+
+    def counter_quality(self, recovering_idx: int, losing_idx: int,
+                        zone: int) -> float:
+        """Quality of a counter chance (0..1).  See
+        :func:`football_sim.simulation.transitions.counter_quality`."""
+        return trans.counter_quality(
+            self.state, self.state.team(recovering_idx),
+            self.state.team(losing_idx), zone,
+        )
+
+    # --- fatigue routing ----------------------------------------------
+    def refresh_tactical_intensity(self) -> None:
+        """Cache the per-team 0..1 tactical intensity on
+        :class:`MatchState`.  Reads through
+        :meth:`Team.tactical_intensity` so there is one canonical
+        definition of the value."""
+        self.state.tactical_intensity = [
+            self.state.team(0).tactical_intensity(),
+            self.state.team(1).tactical_intensity(),
+        ]
+
+    def refresh_high_line_exposure(self) -> None:
+        """Cache per-team 0..1 high-line exposure.  Same canonical
+        helper pattern as tactical intensity."""
+        self.state.high_line_exposure = [
+            self.state.team(0).high_line_exposure(),
+            self.state.team(1).high_line_exposure(),
+        ]
+
+    def fatigue_cost(self, team_idx: int, action: str, player: Player) -> float:
+        """Compute the fatigue cost of an action for ``player`` on
+        ``team_idx``, scaling by the team's current tactical intensity.
+
+        All attribute reads go through ``Player.attr`` / ``Player.age``
+        — no more duck typing.
+        """
+        heat_mult = self.state.weather_modifiers.get("heat_fatigue", 1.0)
+        return fatigue_mod.cost(
+            action,
+            work_rate_attr=player.attr("work_rate"),
+            age=player.age,
+            heat_multiplier=heat_mult,
+            tactical_intensity=self.state.tactical_intensity[team_idx],
+        )
+
+    def apply_fatigue(self, team_idx: int, player: Optional[Player],
+                      action: str) -> None:
+        """Add the routed fatigue cost to ``player``."""
+        if player is None or not isinstance(player, Player):
+            return
+        cost = self.fatigue_cost(team_idx, action, player)
+        player.fatigue = fatigue_mod.clamp(player.fatigue + cost)
 
     # --- positional helpers -------------------------------------------
     def pick_holder(self, idx: int, zone: int):
@@ -142,11 +198,17 @@ class MatchSim:
         self.team(idx).set_tactic(tactic)
         self.team(idx).reassign_roles()
         self.regen_strengths()
+        # a fresh tactic often raises or lowers pressing intensity;
+        # re-derive the fatigue / high-line caches immediately.
+        self.refresh_tactical_intensity()
+        self.refresh_high_line_exposure()
 
     def regen_strengths(self) -> None:
         self._strengths = [ts.strengths(self.team(0)), ts.strengths(self.team(1))]
         self._matchup = matchup_mod.matchup(
             self._tactics[0], self._tactics[1], self.team(0), self.team(1))
+        self.refresh_tactical_intensity()
+        self.refresh_high_line_exposure()
 
 
 class Match:
@@ -236,14 +298,25 @@ class Match:
         attacker = self._kickoff_next
         zone = pitch.kickoff_zone()
         counter = False
+        counter_quality = 0.0
 
         while st.clock.minute < end_min:
             self._maybe_checkpoint(half_num)
 
             st.add_event("POSSESSION_START", team=attacker, zone=zone,
-                         data={"counter": bool(counter)})
+                         data={"counter": bool(counter),
+                               "counter_quality": counter_quality})
             result = poss.simulate_possession(self.sim, attacker, zone, counter)
             st.clock.advance(result.duration)
+            # possession just resolved: charge the holder for the
+            # actions that typically took place (sprint/dribble/tackle),
+            # and a light hold cost for the non-active side.
+            holder = getattr(result, "holder", None)
+            if holder is not None:
+                self.sim.apply_fatigue(attacker, holder, "dribble")
+                other_idx = 1 - attacker
+                for p in st.team(other_idx).on_pitch():
+                    self.sim.apply_fatigue(other_idx, p, "hold")
             self._maybe_character()
 
             # red cards / injuries may have reduced a side to 10 men
@@ -260,10 +333,10 @@ class Match:
             st.momentum = [max(0.0, min(1.0, m + dr)) for m in st.momentum]
 
             term = result.terminal
-            attacker, zone, counter = self._restart_from(result, attacker)
-
+            attacker, zone, counter, counter_quality = self._restart_from(
+                result, attacker)
             if st.clock.minute < end_min and st.clock.minute >= end_min - 0.5 and half_num in (1, 2):
-                pass  # (stoppage handling below)
+                pass
 
         # ---- stoppage time ----
         period_label = "1H" if half_num == 1 else "2H"
@@ -272,9 +345,16 @@ class Match:
         st.clock.phase = period_label + "+" if added > 0 else period_label
         while st.clock.minute < end_min + added:
             st.add_event("POSSESSION_START", team=attacker, zone=zone,
-                         data={"counter": bool(counter)})
+                         data={"counter": bool(counter),
+                               "counter_quality": counter_quality})
             result = poss.simulate_possession(self.sim, attacker, zone, counter)
             st.clock.advance(result.duration)
+            holder = getattr(result, "holder", None)
+            if holder is not None:
+                self.sim.apply_fatigue(attacker, holder, "dribble")
+                other_idx = 1 - attacker
+                for p in st.team(other_idx).on_pitch():
+                    self.sim.apply_fatigue(other_idx, p, "hold")
             self._maybe_character()
             counts = (len([p for p in st.team(0).on_pitch()]),
                       len([p for p in st.team(1).on_pitch()]))
@@ -283,46 +363,50 @@ class Match:
                 self.sim.regen_strengths()
                 self._react_tactical()
                 self._maybe_character(force=True)
-            attacker, zone, counter = self._restart_from(result, attacker)
+            attacker, zone, counter, counter_quality = self._restart_from(
+                result, attacker)
         st.clock.minute = min(st.clock.minute, end_min + added)
         if half_num == 1:
             self._kickoff_next = 1 - self._kickoff_next
 
     def _restart_from(self, result, attacker):
-        """Map a possession terminal to the next (attacker, zone, counter)."""
+        """Map a possession terminal to the next (attacker, zone, counter, quality)."""
         term = result.terminal
         if term == "turnover":
             return self._on_turnover(attacker, result)
         if term == "kickoff":
-            return self._on_goal_scored(attacker)
+            return (*self._on_goal_scored(attacker), 0.0)
         if term == "goal_kick":
             nxt = 1 - attacker
             return (nxt, buildup_mod.start_zone_for_restart(
-                self.rng, self.sim.tactic(nxt), "goal_kick"), False)
+                self.rng, self.sim.tactic(nxt), "goal_kick"), False, 0.0)
         if term == "clearance":
             nxt = 1 - attacker
-            return (nxt, buildup_mod.start_zone_for_restart(
-                self.rng, self.sim.tactic(nxt), "goal_kick_received"),
-                self.rng.chance(0.22, "counter_from_clearance"))
+            zone = buildup_mod.start_zone_for_restart(
+                self.rng, self.sim.tactic(nxt), "goal_kick_received")
+            is_counter = self.rng.chance(0.22, "counter_from_clearance")
+            quality = (self.sim.counter_quality(nxt, attacker, zone)
+                       if is_counter else 0.0)
+            return (nxt, zone, is_counter, quality)
         if term == "offside":
             self.state.offsides[attacker] += 1
             self.state.add_event("OFFSIDE", team=attacker,
                                  note="caught offside")
             nxt = 1 - attacker
-            return (nxt, pitch.zone(pitch.ROW_MID, 1), False)
+            return (nxt, pitch.zone(pitch.ROW_MID, 1), False, 0.0)
         if term == "throw_in":
             nxt = 1 - attacker
             return (nxt, buildup_mod.start_zone_for_restart(
-                self.rng, self.sim.tactic(nxt), "throw_in"), False)
+                self.rng, self.sim.tactic(nxt), "throw_in"), False, 0.0)
         if term == "corner":
-            return self._on_corner(attacker)
+            return (*self._on_corner(attacker), 0.0)
         if term == "penalty":
-            return self._on_penalty(attacker)
+            return (*self._on_penalty(attacker), 0.0)
         if term == "free_kick":
-            return self._on_free_kick(attacker, result)
+            return (*self._on_free_kick(attacker, result), 0.0)
         nxt = 1 - attacker
         return (nxt, buildup_mod.start_zone_for_restart(
-            self.rng, self.sim.tactic(nxt), "turnover"), False)
+            self.rng, self.sim.tactic(nxt), "turnover"), False, 0.0)
 
     # ------------------------------------------------------------------
     def _on_turnover(self, attacker, result):
@@ -331,18 +415,22 @@ class Match:
         rng = self.rng
         recovering = 1 - attacker
         zone = pitch.kickoff_zone()
-        # approximate zone where the ball was lost (from last shot note may be absent)
         z = pitch.zone(pitch.ROW_MID, 1)
         if result.events:
             pass
         recovered_in_att = rng.chance(0.5, "turnover_where")
-        p_counter = trans.counter_probability(st, st.team(recovering),
-                                              st.team(attacker), z if not recovered_in_att else 2 * 3 + 1)
+        p_counter = trans.counter_probability(
+            st, st.team(recovering), st.team(attacker),
+            z if not recovered_in_att else 2 * 3 + 1,
+        )
         if rng.chance(p_counter, "counter_launch"):
             start = trans.transition_start_zone(z, recovered_in_att)
-            return recovering, start, True
-        zone = buildup_mod.start_zone_for_restart(rng, self.sim.tactic(recovering), "turnover")
-        return recovering, zone, False
+            quality = trans.counter_quality(
+                st, st.team(recovering), st.team(attacker), start)
+            return (recovering, start, True, quality)
+        zone = buildup_mod.start_zone_for_restart(
+            rng, self.sim.tactic(recovering), "turnover")
+        return (recovering, zone, False, 0.0)
 
     def _on_goal_scored(self, attacker):
         """Team that conceded kicks off again (with VAR review except pens)."""
@@ -356,13 +444,13 @@ class Match:
                 st.add_event("VAR_OVERTURN", team=attacker,
                              note=f"goal disallowed ({situation})")
                 return (1 - attacker,
-                        buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "goal_kick"),
-                        False)
+                        buildup_mod.start_zone_for_restart(
+                            self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
         self._last_pen_goal = False
         conceding = 1 - attacker
         self._react_tactical(conceding)
         self._maybe_character(force=True)
-        return conceding, pitch.kickoff_zone(), False
+        return (conceding, pitch.kickoff_zone())
 
     def _on_corner(self, attacker):
         st = self.state
@@ -374,23 +462,24 @@ class Match:
             out = shootmod.resolve_shot(self.sim, attacker, c["chance"])
             restart = out.get("restart", "goal_kick")
             if restart == "corner":
-                return attacker, pitch.corner_zone(), False
+                return (attacker, pitch.corner_zone())
             if restart == "kickoff":
                 return self._on_goal_scored(attacker)
             return (1 - attacker,
-                    buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "goal_kick"),
-                    False)
+                    buildup_mod.start_zone_for_restart(
+                        self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
         if r == "penalty":
             st.add_event("PENALTY_AWARD", team=attacker, note="foul in box from corner")
             return self._on_penalty(attacker)
         if r == "claim":
             return (1 - attacker,
-                    buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "goal_kick_received"),
-                    False)
-        # cleared
+                    buildup_mod.start_zone_for_restart(
+                        self.rng, self.sim.tactic(1 - attacker), "goal_kick_received"))
         return (1 - attacker,
-                buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "clearance"),
-                self.rng.chance(0.15, "counter_from_corner_clear"))
+                buildup_mod.start_zone_for_restart(
+                    self.rng, self.sim.tactic(1 - attacker), "clearance"),
+                self.rng.chance(0.15, "counter_from_corner_clear") and 1 or 0,
+                )
 
     def _on_penalty(self, attacker):
         st = self.state
@@ -398,16 +487,14 @@ class Match:
         if v and v["overturn"]:
             st.add_event("VAR_OVERTURN", team=1 - attacker,
                          note="penalty overturned (box foul)")
-            # attacking team restarts from the edge of the box
-            return attacker, pitch.zone(pitch.ROW_MID, 1), False
+            return (attacker, pitch.zone(pitch.ROW_MID, 1))
         pen = sp.resolve_penalty(self.sim, attacker)
         if pen["result"] == "goal":
             self._last_pen_goal = True
             return self._on_goal_scored(attacker)
-        # miss / save → goal kick to the defending keeper
         return (1 - attacker,
-                buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "goal_kick"),
-                False)
+                buildup_mod.start_zone_for_restart(
+                    self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
 
     def _on_free_kick(self, attacker, result):
         st = self.state
@@ -417,15 +504,15 @@ class Match:
             out = shootmod.resolve_shot(self.sim, attacker, fk["chance"])
             restart = out.get("restart", "goal_kick")
             if restart == "corner":
-                return attacker, pitch.corner_zone(), False
+                return (attacker, pitch.corner_zone())
             if restart == "kickoff":
                 return self._on_goal_scored(attacker)
             return (1 - attacker,
-                    buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "goal_kick"),
-                    False)
+                    buildup_mod.start_zone_for_restart(
+                        self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
         return (1 - attacker,
-                buildup_mod.start_zone_for_restart(self.rng, self.sim.tactic(1 - attacker), "clearance"),
-                False)
+                buildup_mod.start_zone_for_restart(
+                    self.rng, self.sim.tactic(1 - attacker), "clearance"))
 
     # ------------------------------------------------------------------
     def _half_time(self) -> None:
@@ -447,12 +534,6 @@ class Match:
             self._tactical_checkpoint(force=0.7)
 
     def _react_tactical(self, team_filter=None) -> None:
-        """Immediate tactical response to a red card or a conceded goal.
-
-        Unlike :meth:`_tactical_checkpoint` this does *not* touch the
-        ``_force`` sentinel (so the scheduled 32'/60'/75' checkpoints still
-        fire), and it consumes no RNG to keep reproductions stable.
-        """
         st = self.state
         for idx in range(2):
             if team_filter is not None and idx != team_filter:
@@ -477,13 +558,6 @@ class Match:
         self._char_pending = None
 
     def _maybe_character(self, force: bool = False) -> None:
-        """Re-read the match character; log a transition when it changes.
-
-        Called every few minutes of play and immediately after goals, red
-        cards and the half-time reset.  Periodic boundary crossings need
-        two consecutive evaluations (one ~4-minute window) to agree, so
-        the label cannot flicker between checkpoints.
-        """
         st = self.state
         minute = st.clock.minute
         if not force and (self._char_last_eval is not None
@@ -526,15 +600,13 @@ class Match:
             return
         rule = st.context.tournament_rule
         if rule != "extra_time" and rule != "penalties":
-            st.winner = None  # away-goals / replay logic handled by caller
+            st.winner = None
             return
 
         st.extra_time_played = True
-        # first ET period
         st.clock.phase = "ET1"
         st.clock.period_end = 105.0
         self._play_et_period(105.0, "ET1")
-        # second ET period
         st.clock.phase = "ET2"
         st.clock.period_end = 120.0
         self._play_et_period(120.0, "ET2")
@@ -554,30 +626,37 @@ class Match:
         stg_time.reset_triggers(st)
         attacker = self._kickoff_next
         zone = pitch.kickoff_zone()
-        # extra-time kicks off from the opposite end; simplify by continuing sequence
         if phase == "ET2":
             attacker = 1 - attacker
         counter = False
+        counter_quality = 0.0
         self._tactical_checkpoint(force=0.85)
         while st.clock.minute < end_min:
             st.add_event("POSSESSION_START", team=attacker, zone=zone,
-                         data={"counter": bool(counter)})
+                         data={"counter": bool(counter),
+                               "counter_quality": counter_quality})
             result = poss.simulate_possession(self.sim, attacker, zone, counter)
             st.clock.advance(result.duration)
+            # possession-loop fatigue routing (same as in-play)
+            holder = getattr(result, "holder", None)
+            if holder is not None:
+                self.sim.apply_fatigue(attacker, holder, "dribble")
+                other_idx = 1 - attacker
+                for p in st.team(other_idx).on_pitch():
+                    self.sim.apply_fatigue(other_idx, p, "hold")
             counts = (len([p for p in st.team(0).on_pitch()]),
                       len([p for p in st.team(1).on_pitch()]))
             if counts != self._last_player_counts:
                 self._last_player_counts = counts
                 self.sim.regen_strengths()
                 self._react_tactical()
-            attacker, zone, counter = self._restart_from(result, attacker)
+            attacker, zone, counter, counter_quality = self._restart_from(
+                result, attacker)
         st.clock.minute = min(st.clock.minute, end_min)
 
     # ------------------------------------------------------------------
     def _finalize(self) -> None:
-        """Post-match: ratings per player, team morale deltas, xG from log."""
         st = self.state
-        # derive xG defensively (should equal the tracked value)
         from football_sim.statistics.match_stats import xg_from_events
         calc = xg_from_events(st)
         if abs(calc[0] - st.xg[0]) > 0.02 or abs(calc[1] - st.xg[1]) > 0.02:

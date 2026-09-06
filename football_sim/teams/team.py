@@ -61,6 +61,28 @@ class Team:
         self.style = tactic.settings.get("style", self.style)
         self.formation = tactic.formation()
 
+    def tactical_intensity(self) -> float:
+        """0..1 score of how physically demanding the team's shape is.
+
+        Single canonical helper — every other module (engine,
+        substitutions, injuries, transitions) goes through here rather
+        than recomputing the value or reading from a cached state
+        field.  Backed by :func:`football_sim.tactics.pressing.
+        tactical_intensity`.
+        """
+        from football_sim.tactics.pressing import tactical_intensity as _ti
+        return _ti(self)
+
+    def high_line_exposure(self) -> float:
+        """0..1 score of how much space is behind this team's back line.
+
+        Counter / transition code uses this to decide whether a
+        turnover against us becomes a clean run on goal.  Same
+        canonical-helper pattern as :meth:`tactical_intensity`.
+        """
+        from football_sim.tactics.pressing import high_line_exposure as _hle
+        return _hle(self)
+
     def pick_xi(self) -> None:
         """Select the best XI and bench from the squad for the current
         formation, respecting role compatibility."""
