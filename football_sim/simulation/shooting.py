@@ -3,6 +3,29 @@
 A shot has real outcomes: Goal / Save / Miss / Post / Block / Deflected.
 The outcome depends on the chance's xG, the finisher, the goalkeeper and
 the defenders — never on a pre-rolled 'shot count'.
+
+Realism improvements vs the simple base model:
+
+* **Long-shot conversion penalty.**  Off-target rate is *much* higher
+  for long shots than for in-box attempts — a 30-yard straight-on
+  attempt hits the target maybe ~15% of the time, while a 6-yard
+  header is on frame ~70% of the time.  We model this with a
+  distance- and angle-based bump on the off-target probability for
+  shots that originate outside the box.
+
+* **Set-piece conversion bump.**  Corners and direct free kicks
+  generate a small lift in the goal probability to reflect that
+  *conditional on being on target*, a set-piece header is harder for
+  keepers to deal with than a long-distance open-play strike.
+
+* **Central vs wide modulation.**  Central box chances (col 1) get
+  a small kicker over wide box chances, because the angle to the far
+  post is harder for the keeper to cover.
+
+* **Cross / header shot_type penalty.**  A header off a cross is
+  inherently harder to direct on target than a foot shot from the
+  same distance, so cross / corner_header shot types bump the
+  off-target rate.
 """
 
 from __future__ import annotations
@@ -14,6 +37,23 @@ from football_sim.simulation import goalkeeper as gk_engine
 from football_sim.simulation import xg as xg_engine
 
 
+# How much a long shot (>= 18m, not in the box) bumps the off-target
+# rate, per meter of distance.  ~0.012/m means a 25m straight-on
+# attempt adds ~0.30 to the off-target probability.
+_LONG_SHOT_OFF_TARGET_BUMP = 0.012
+
+# Set-piece goal bump: corners and direct free kicks are slightly
+# more dangerous on target than equivalent open-play chances.
+SET_PIECE_GOAL_BUMP = 0.05
+
+# Central-box chance conversion bump over wide-box.
+CENTRAL_GOAL_BUMP = 0.04
+
+# Header / cross shot_type: bump the off-target rate because the
+# finisher is using a different body part at speed.
+HEADER_OFF_TARGET_BUMP = 0.06
+
+
 def _shot_data(chance: "Chance", xg: float) -> Dict:
     return {"shot_type": chance.shot_type or "positional",
             "body_part": chance.body_part or "foot",
@@ -21,7 +61,25 @@ def _shot_data(chance: "Chance", xg: float) -> Dict:
             "xg": xg}
 
 
+def _is_set_piece(shot_type: str) -> bool:
+    return shot_type in ("set_piece", "corner_header", "free_kick_direct")
+
+
+def _is_long_shot(chance: Chance) -> bool:
+    """Rough heuristic: a long shot is any attempt with the explicit
+    long_shot shot_type, OR any shot that originates outside the
+    box (>18m from goal)."""
+    if chance.shot_type == "long_shot":
+        return True
+    return chance.distance > 18.0
+
+
 def off_target_probability(chance: Chance) -> float:
+    """Probability the shot misses the frame entirely.
+
+    Base ~22% for a neutral in-box chance.  Long shots and headers
+    push this up; composure / finishing push it down.
+    """
     t = chance.taker
     if t is None:
         p = 0.22 + chance.distance * 0.018
@@ -35,7 +93,12 @@ def off_target_probability(chance: Chance) -> float:
     if chance.shot_type == "long_shot":
         p += 0.08
     if chance.body_part == "head":
-        p += 0.03
+        p += HEADER_OFF_TARGET_BUMP
+    # long-shot distance penalty: outside the box, distance and
+    # angle matter a lot more for finding the target.
+    if _is_long_shot(chance):
+        extra_m = max(0.0, chance.distance - 18.0)
+        p += extra_m * _LONG_SHOT_OFF_TARGET_BUMP
     return max(0.04, min(0.88, p))
 
 
@@ -103,7 +166,6 @@ def resolve_shot(sim, team_idx: int, chance: Chance) -> Dict:
     taker.count("shots", 1)
 
     p_off = off_target_probability(chance)
-    p_goal = gk_engine.conversion_after_goalkeeper(xg, keeper)
     p_post = 0.025 + (0 if taker is None else
                       (taker.attr("shot_power") - 60) / 100.0 * 0.015)
 
@@ -113,7 +175,21 @@ def resolve_shot(sim, team_idx: int, chance: Chance) -> Dict:
     elif r < p_off + p_post:
         outcome, on_target = "POST", True
     else:
+        # remaining mass: on-target, decide Goal vs Save
         cond = (r - p_off - p_post) / max(0.001, 1.0 - p_off - p_post)
+        p_goal = gk_engine.conversion_after_goalkeeper(xg, keeper)
+        # set-piece bump: corners / direct free kicks are harder for
+        # the keeper to deal with, so lift the conversion a bit.
+        if _is_set_piece(chance.shot_type):
+            p_goal += SET_PIECE_GOAL_BUMP
+        # central box chance: a slightly better angle to the far post.
+        if chance.zone and pitch.is_attacking_third(zone) and pitch.col(zone) == 1:
+            p_goal += CENTRAL_GOAL_BUMP
+        # long-shot debuff: even on-target, a 30-yard strike is
+        # easier for the keeper to read than a 6-yard header.
+        if _is_long_shot(chance):
+            p_goal -= 0.06
+        p_goal = max(0.0, min(0.95, p_goal))
         outcome = "GOAL" if cond < p_goal else "SAVE"
         on_target = True
 
