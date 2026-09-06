@@ -55,5 +55,21 @@ def recovery(rest_minutes: float, age: int, stamina_attr: float) -> float:
     return rest_minutes * (0.20 + stamina_attr / 100.0 * 0.6) * (1.0 / max(age, 18) * 10) * 0.05
 
 
+def recovery_amount(current_fatigue: float, rest_minutes: float,
+                    age: int, stamina_attr: float) -> float:
+    """How many fatigue points a player at ``current_fatigue`` actually
+    sheds during ``rest_minutes`` of rest.
+
+    Wraps :func:`recovery` with the current-fatigue cap so the caller
+    doesn't subtract more than the player has.  The halftime sweep
+    uses this; the underlying :func:`recovery` is a *cap* (what a
+    fully-fatigued player would shed), not the absolute amount.
+    """
+    if rest_minutes <= 0 or current_fatigue <= 0:
+        return 0.0
+    cap = recovery(rest_minutes, age, stamina_attr)
+    return min(current_fatigue, cap)
+
+
 def clamp(f: float) -> float:
     return max(0.0, min(100.0, f))
