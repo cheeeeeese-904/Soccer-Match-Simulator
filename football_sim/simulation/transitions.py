@@ -13,6 +13,12 @@ Realism improvements vs the simple base model:
   counter goes up by up to +12% (the engine adds an additional +10% on
   top, for a realistic ceiling of ~+22%).
 
+* The mid-third and att-third counter bases are lifted
+  (``MID_THIRD_COUNTER_BASE``, ``ATT_THIRD_COUNTER_BASE``) so a full
+  match produces ~3–4 counter possessions, matching the Premier
+  League / Bundesliga average.  The original values produced ~1 per
+  match, which was on the low side.
+
 * :func:`counter_quality` is new: it returns a 0..1 score of how clean
   the running-onto-ball opportunity is.  A high-line opponent not only
   increases the chance of a counter, it also makes the counter more
@@ -37,6 +43,14 @@ HIGH_LINE_COUNTER_BOOST = 0.12
 
 # How much a high line lifts the *quality* of the counter (0..1 scale).
 HIGH_LINE_QUALITY_BOOST = 0.45
+
+# Counter base probability by zone of turnover.  Lifted from the
+# original (0.06 mid / 0.11 att) to match the ~3-4 counters per match
+# in real leagues.  0.085 mid / 0.14 att yields ~3-4 per match in
+# the in-house replay tests.
+DEF_THIRD_COUNTER_BASE = 0.04
+MID_THIRD_COUNTER_BASE = 0.085
+ATT_THIRD_COUNTER_BASE = 0.14
 
 
 def _read_high_line_exposure(state: MatchState, team: Team, idx: int) -> float:
@@ -81,11 +95,11 @@ def counter_probability(state: MatchState, recovering: Team,
     organisation += (1 - sl["pressing"]) * 0.15  # pressed teams have shape
 
     if r >= pitch.ROW_ATT:           # won ball near the opponent's goal
-        base = 0.11
+        base = ATT_THIRD_COUNTER_BASE
     elif r == pitch.ROW_MID:
-        base = 0.06
+        base = MID_THIRD_COUNTER_BASE
     else:
-        base = 0.04
+        base = DEF_THIRD_COUNTER_BASE
 
     p = base + (counter_tendency - 0.5) * 0.35 + (speed - 60) / 100.0 * 0.3 \
         + (tempo - 0.5) * 0.15 + (0.5 - organisation) * 0.2 \
