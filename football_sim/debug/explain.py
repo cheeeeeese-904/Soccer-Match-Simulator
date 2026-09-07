@@ -128,7 +128,17 @@ def goal_report(st: MatchState) -> List[str]:
                 pre = f"{actual[0]}-{actual[1]}"
                 actual[team] += 1
                 post = f"{actual[0]}-{actual[1]}"
-                assist = f" (assist {e.secondary})" if e.secondary else ""
+                # Realism correction:  suppress the "(assist X)" tag
+                # when X is the same player as the scorer.  This
+                # happens when the scorer is also the crosser or
+                # the assister of his own goal (e.g. a corner
+                # taken short, or a Fred-on-Fred goal where Fred
+                # both crossed and finished).  Real broadcasts
+                # never tag a player as "assisting himself".
+                assist = ""
+                if (e.secondary and e.player
+                        and e.secondary != e.player):
+                    assist = f" (assist {e.secondary})"
                 lines.append(f"{pre} -> {post}  {int(e.minute)}' "
                              f"{_team_name(st, team)} goal ({e.player}){assist}")
             lines.extend(_chain(opener, passes, last_pass, notable, shot,

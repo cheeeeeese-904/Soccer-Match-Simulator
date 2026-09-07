@@ -38,6 +38,18 @@ Realism corrections vs the simple first cut:
   lead shift their risk/line down from the default within a few
   minutes of scoring, so this matches the broadcast read.
 
+* **Shot-imbalance now feeds CONTROLLED and ONE-SIDED.**  A team
+  with 19 shots to the opposition's 6 (Fenerbahce vs LA Galaxy
+  in the most recent test) is clearly in control of the game,
+  even if the score is level and possession is 54-46.  The
+  original rules only looked at possession imbalance, which
+  missed matches where one side is generating all the chances
+  without dominating the ball.  We now check the
+  ``shots[lead] - shots[1-lead] >= 5`` (or whichever side has
+  more shots) and call it CONTROLLED for that side once we're
+  past minute 25.  The ONE-SIDED threshold for shot-imbalance
+  is 8.
+
 * **Opening exchanges are OPEN, not CONTROLLED, until minute 5.**
   Broadcasts rarely call the first few minutes "controlled" unless
   one side is dominating the ball; we keep that grace period so
@@ -94,10 +106,35 @@ DEFENSIVE_LINE_MAX = 0.55
 BUS_PARK_RISK_MAX = 0.40
 BUS_PARK_LINE_MAX = 0.45
 
+# Shot-imbalance thresholds.  A side with at least this many more
+# shots than the other is in "control" of the chances, even if
+# possession is roughly even.  5 is a meaningful gap (Premier
+# League matches average ~12 shots each, so 5 is roughly
+# 30% above the lower side); 8 is a one-sided shot count.
+SHOT_IMBALANCE_CONTROLLED = 5
+SHOT_IMBALANCE_ONE_SIDED = 8
+
+# Don't fire shot-imbalance CONTROLLED before this minute — the
+# opening 25 minutes are too volatile to call a one-sided match
+# from a 5-shot gap.
+SHOT_IMBALANCE_MIN_MINUTE = 25.0
+
 
 def _recent(state: MatchState, window: float = WINDOW) -> list:
     t = state.clock.minute
     return [e for e in state.events.events() if 0 <= t - e.minute <= window]
+
+
+def _shot_imbalance(state: MatchState) -> Tuple[int, int]:
+    """Return ``(lead_side, diff)`` where ``lead_side`` is the team
+    with more shots (0 or 1) and ``diff`` is the absolute gap.
+
+    Ties return ``(-1, 0)``.
+    """
+    s0, s1 = state.shots
+    if s0 == s1:
+        return -1, 0
+    return (0 if s0 > s1 else 1), abs(s0 - s1)
 
 
 def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
@@ -146,6 +183,19 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
     # a whipping
     if margin >= 3:
         return "ONE-SIDED", lead, "a one-sided rout is unfolding"
+
+    # Realism correction:  shot-imbalance is a strong signal of who
+    # is in control, even when the score is level and possession is
+    # roughly even.  A team with 19 shots to 6 is clearly the side
+    # dictating the game (Premier League matches average 12-13 each,
+    # so 19 is well above average while 6 is well below).  Fire
+    # ONE-SIDED first when the gap is huge, then CONTROLLED when it's
+    # just a clear edge.
+    shot_lead, shot_diff = _shot_imbalance(state)
+    if t >= SHOT_IMBALANCE_MIN_MINUTE and shot_diff >= SHOT_IMBALANCE_ONE_SIDED:
+        return "ONE-SIDED", shot_lead, "a one-sided chance count"
+    if t >= SHOT_IMBALANCE_MIN_MINUTE and shot_diff >= SHOT_IMBALANCE_CONTROLLED:
+        return "CONTROLLED", shot_lead, "is creating all the chances"
 
     # the leader is in command on the ball
     if lead is not None:
