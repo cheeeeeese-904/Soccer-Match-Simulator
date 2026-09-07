@@ -5,6 +5,27 @@ depends on context, losing = more aggressive — and the effect grows with
 time remaining.  A manager's tendencies (adaptability, defensive
 tendency, risk tolerance) decide how far they actually go, including
 formation changes.
+
+Realism corrections vs the previous cut:
+
+* **Man-advantage gating.**  The previous code derived the numerical
+  edge from on-pitch player counts via :func:`_pitch_counts`, which
+  can mismatch for any reason - injury, formation, late sub.  Real
+  Madrid could end up in 4-2-4 by minute 30 in a 1-1 just because
+  someone is on the deck.  The new code requires a real red card
+  (``state.reds[opp] > state.reds[own]``) before the
+  man-advantage shape / formation change applies.  Same gating on
+  the man-disadvantage side.
+
+* **Man-advantage formation change is now late.**  The formation
+  push happens only after minute 60, so an early red doesn't
+  immediately trigger a 4-2-4 from the bench.
+
+* **Protection wins over pushing.**  When a team is both leading
+  *and* a man up past minute 45, the protecting branch wins; the
+  4-2-4 push is suppressed.  The old code combined the two branches
+  and ended up attacking harder while already winning, which is
+  game-management 101 backwards.
 """
 
 from __future__ import annotations
@@ -33,6 +54,16 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
 
     mag = force_level * adapt * (0.5 + hour * 0.5)
 
+    # Detect a real man advantage / disadvantage via actual red cards.
+    # The previous code used on-pitch player counts, which can mismatch
+    # for any reason (injury, formation, late sub), and a 1-1 from
+    # minute 30 was ending up in 4-2-4.  Require a real red.
+    opp = 1 - team_idx
+    opp_reds = state.reds[opp]
+    own_reds = state.reds[team_idx]
+    real_man_advantage = opp_reds > own_reds
+    real_man_disadvantage = own_reds > opp_reds
+
     if diff < 0:
         # chasing
         need = min(1.0, 0.4 + (-diff) * 0.2 + urgency * 0.3)
@@ -48,7 +79,8 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
                 and state.clock.minute > 60:
             t.set_formation(_attack_formation(t.formation()))
     elif diff > 0:
-        # protecting
+        # protecting — only the protecting branch; never combine with
+        # the man-advantage push below.
         need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
         s["risk"] = clamp01(s["risk"] - need * 0.30)
         s["mentality"] = clamp01(s["mentality"] - need * 0.30)
@@ -65,10 +97,12 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         s["risk"] = clamp01(s["risk"] + (0.5 - risk_tol) * 0.05 * mag)
 
     # ---- numerical context: red cards & man advantage (s38-39) ----
-    own, their = _pitch_counts(state, team_idx)
-    if own < their:
+    # Only fire the formation / shape changes when a real red card has
+    # happened — never on injury-driven count mismatches.
+    if real_man_disadvantage and diff <= 0:
         # a man light: compact, safe, fewer men ahead of the ball
-        short = min(their - own, 2)
+        red_diff = own_reds - opp_reds
+        short = min(red_diff, 1)  # 1 or 2 reds, but at most 2 men light
         man_mag = 0.5 + 0.5 * mag
         s["risk"] = clamp01(s["risk"] - 0.18 * short * man_mag)
         s["defensive_line"] = clamp01(s["defensive_line"] - 0.20 * short * man_mag)
@@ -78,21 +112,30 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         s["counter_tendency"] = clamp01(s["counter_tendency"] + 0.10 * short * man_mag)
         if hour > 0.10 and adapt > 0.40 and state.clock.minute > 15:
             t.set_formation(_compact_formation(diff))
-    elif own > their:
-        # the stronger side by a man pushes its numerical edge
-        lift = min(own - their, 2)
+    elif real_man_advantage and diff >= 0 and not (diff > 0 and hour > 0.5):
+        # the stronger side by a man pushes its numerical edge — but
+        # only when drawing or behind.  If we're leading past minute 45
+        # we keep the protecting shape, not 4-2-4.
+        red_diff = opp_reds - own_reds
+        lift = min(red_diff, 1)
         man_mag = 0.5 + 0.5 * mag
         s["attacking_numbers"] = clamp01(s["attacking_numbers"] + 0.24 * lift * man_mag)
         s["width"] = clamp01(s["width"] + 0.14 * lift * man_mag)
         s["defensive_line"] = clamp01(s["defensive_line"] + 0.16 * lift * man_mag)
         s["pressing"] = clamp01(s["pressing"] + 0.10 * lift * man_mag)
-        if diff >= 0 and hour > 0.15 and state.clock.minute > 30:
+        if diff >= 0 and hour > 0.5 and state.clock.minute > 60:
             t.set_formation(_push_formation())
 
     return t
 
 
 def _pitch_counts(state: MatchState, team_idx: int) -> tuple:
+    """On-pitch player counts.
+
+    Kept for backwards compatibility (other modules import this), but
+    no longer used to drive the man-advantage / disadvantage branches
+    in :func:`tactical_response` — those now require real red cards.
+    """
     opp = 1 - team_idx
     own = len([p for p in state.team(team_idx).on_pitch()])
     their = len([p for p in state.team(opp).on_pitch()])
