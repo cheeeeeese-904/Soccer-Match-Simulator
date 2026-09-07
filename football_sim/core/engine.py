@@ -428,7 +428,7 @@ class Match:
 
             # update momentum drift
             dr = self.rng.gauss(0.0, 0.02)
-            st.momentum = [max(0.0, min(1.0, m + dr) for m in st.momentum)]
+            st.momentum = [max(0.0, min(1.0, m + dr)) for m in st.momentum]
 
             term = result.terminal
             attacker, zone, counter, counter_quality = self._restart_from(
