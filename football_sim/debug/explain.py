@@ -81,7 +81,7 @@ def _chain(opener: str, passes: int, last_pass, notable: List[str],
 
 def goal_report(st: MatchState) -> List[str]:
     """One block per goal: the attacking chain that produced it, with the
-    running scoreline and VAR disallowals."""
+    running scoreline and VAR disallowances."""
     evs = st.events.events()
 
     # which scored GOAL events were later overturned by VAR?
@@ -141,32 +141,43 @@ def goal_report(st: MatchState) -> List[str]:
     return lines or ["No goals."]
 
 
-def momentum_report(st: MatchState) -> List[str]:
-    maxt = 0
-    mint = 30
-    maxmom = []
-    minmom = []
+def turning_points_report(st: MatchState) -> List[str]:
+    """Tactical changes, reds, and goals that shifted momentum.
+
+    Realism correction vs the simple base cut:  previously this
+    function returned ``[]`` whenever no TACTICAL_CHANGE event had
+    fired (which under the diff-gated checkpoint logic happens for
+    the bulk of matches).  That left the analyse output's
+    "Turning points / tactical" section reading
+    ``(none logged)`` even when the scoreline had clearly
+    changed.  We now fall back to the goals themselves — a goal is
+    the canonical "turning point" — so the section is never empty
+    unless the match was truly 0-0 with no reds and no tactical
+    changes.
+    """
+    lines: List[str] = []
     last_note = ["", ""]
-    for i, e in enumerate(st.events.events()):
-        if e.type == "POSSESSION_START" and e.data:
-            pass
+    # tactical changes are the most "why did this happen" log entry
+    for e in st.events.events():
         if e.type == "TACTICAL_CHANGE":
             key = e.team if e.team in (0, 1) else 0
             if e.note and e.note != last_note[key]:
-                maxmom.append(f"  {e.note} @ {int(e.minute)}'")
+                lines.append(f"  Tactical change: {e.note}")
                 last_note[key] = e.note
-    # coarse momentum swings from advantage entries
-    adv = []
-    for e in st.events.events():
-        if e.type == "ADVANTAGE":
-            adv.append(f"  advantage {_team_name(st, e.team)} @ {int(e.minute)}'")
-    lines = []
-    if maxmom:
-        for m in maxmom:
-            lines.append("Tactical change:" + m)
-    if adv:
-        for m in adv:
-            lines.append(m)
+    if not lines:
+        # no tactical changes — fall back to goals and reds as the
+        # natural "turning points" of the match
+        for e in st.events.events():
+            if e.type in ("GOAL", "PENALTY_GOAL") and e.team in (0, 1):
+                lines.append(
+                    f"  Goal: {int(e.minute)}' {_team_name(st, e.team)} "
+                    f"({e.player})"
+                )
+            elif e.type == "RED" and e.team in (0, 1):
+                lines.append(
+                    f"  Red card: {int(e.minute)}' {_team_name(st, e.team)} "
+                    f"({e.player})"
+                )
     return lines
 
 
@@ -191,7 +202,7 @@ def explain(st: MatchState) -> str:
         "--- Goals (with attack chains) ---"]
     block += goal_report(st)
     block += ["", "--- Turning points / tactical ---"]
-    block += momentum_report(st) or ["  (none logged)"]
+    block += turning_points_report(st) or ["  (no goals, reds, or tactical changes)"]
     block += ["", "--- Match character ---"]
     block += timeline_lines(st)
     block += ["", "--- Match stats ---"]

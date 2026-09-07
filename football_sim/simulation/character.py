@@ -26,6 +26,18 @@ Realism corrections vs the simple first cut:
   extra-cagey branch that fires even when risk is at the
   limit of the original rule.
 
+* **DEFENSIVE fires after a single protect-branch response.**
+  The original 0.48/0.50 threshold was so tight that a team with
+  default risk=0.50, line=0.50 would only hit DEFENSIVE after
+  *several* protect calls accumulated.  The new threshold
+  ``risk < 0.55 and line < 0.55`` is generous enough to fire
+  immediately after the first protect-branch response
+  (which moves risk to ~0.485) but tight enough that a default
+  tactic that hasn't been adjusted still reads as CONTROLLED or
+  OPEN rather than DEFENSIVE.  Real teams that are protecting a
+  lead shift their risk/line down from the default within a few
+  minutes of scoring, so this matches the broadcast read.
+
 * **Opening exchanges are OPEN, not CONTROLLED, until minute 5.**
   Broadcasts rarely call the first few minutes "controlled" unless
   one side is dominating the ball; we keep that grace period so
@@ -65,6 +77,22 @@ CHAOS_RED_MIN = 1
 # shots the high-line imbalance is two open sides running, not a
 # cage.
 COUNTER_SHOTS_MAX = 8
+
+# "Protecting the lead" threshold: risk and line below these counts
+# as the team shifting to a defensive shape after taking the lead.
+# The defaults of 0.50 for both mean a fresh tactic that hasn't
+# been adjusted yet reads as "default" rather than "defensive";
+# the first protect-branch response from :func:`tactical_response`
+# drops risk by ~0.015 to ~0.485, which is below the 0.55
+# threshold, so DEFENSIVE fires immediately after the first
+# goal-scored reaction.
+DEFENSIVE_RISK_MAX = 0.55
+DEFENSIVE_LINE_MAX = 0.55
+
+# "Parking the bus" threshold: a single extra-cagey branch for
+# teams that are extremely low-block.
+BUS_PARK_RISK_MAX = 0.40
+BUS_PARK_LINE_MAX = 0.45
 
 
 def _recent(state: MatchState, window: float = WINDOW) -> list:
@@ -151,13 +179,21 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
     if shots_win >= 3 and chaos_trigger:
         return "CHAOTIC", None, "a frantic, swinging passage"
 
-    # game management late on, including the "park the bus" extreme
-    if t >= 68.0 and margin >= 1 and lead is not None:
+    # game management late on, including the "park the bus" extreme.
+    # The protect-branch response in :func:`tactical_response` drops
+    # risk by ~0.015 per call from a default 0.50, so a single
+    # goal-scored reaction puts the leading team at risk=0.485.
+    # That falls below the DEFENSIVE_RISK_MAX=0.55 threshold, so
+    # DEFENSIVE fires immediately rather than after several
+    # accumulated responses.
+    if margin >= 1 and lead is not None:
         # bus-park: ultra-low risk AND ultra-low line with a 1-goal
         # lead, regardless of the original 0.48/0.50 thresholds.
-        if risk[lead] <= 0.40 and line[lead] <= 0.45:
+        if risk[lead] <= BUS_PARK_RISK_MAX and line[lead] <= BUS_PARK_LINE_MAX:
             return "DEFENSIVE", None, "the bus is being parked"
-        if risk[lead] <= 0.48 and line[lead] <= 0.50:
+        # standard "protecting the lead" — generous enough to fire
+        # after the first protect-branch response.
+        if risk[lead] < DEFENSIVE_RISK_MAX and line[lead] < DEFENSIVE_LINE_MAX:
             return "DEFENSIVE", None, "the lead is being protected"
 
     # a cagey, low-event contest

@@ -516,6 +516,19 @@ class Match:
         """Team that conceded kicks off again (with VAR review except pens).
 
         Returns ``(attacker, zone)``.
+
+        Realism correction vs the simple base cut:  previously only
+        the *conceding* team got a tactical response after a goal,
+        so the leading side never logged a TACTICAL_CHANGE in the
+        event stream.  That left the analyse output's "Turning
+        points / tactical" section reading ``(none logged)`` for
+        matches where the scoreline had clearly shifted, and
+        prevented the match-character classifier from picking up
+        the "DEFENSIVE" label after the first protect-branch
+        response.  We now fire a response for *both* teams; the
+        :func:`tactical_response` helper picks the right branch
+        (chase vs. protect) from ``diff``, so we just need to
+        call it for both.
         """
         st = self.state
         if not self._last_pen_goal:
@@ -531,9 +544,11 @@ class Match:
                             self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
         self._last_pen_goal = False
         conceding = 1 - attacker
-        # The conceding team's manager reacts to going behind, but only
-        # if the goal was real (no VAR overturn).
-        self._react_tactical(team_filter=conceding, reason="conceded")
+        leading = attacker
+        if conceding is not None:
+            self._react_tactical(team_filter=conceding, reason="conceded")
+        if leading is not None and leading != conceding:
+            self._react_tactical(team_filter=leading, reason="leading")
         self._maybe_character(force=True)
         return (conceding, pitch.kickoff_zone())
 
