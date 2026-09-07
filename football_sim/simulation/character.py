@@ -1,0 +1,143 @@
+"""Match character: a hidden, evolving read of a match's complexion.
+
+Every match carries an identity drawn from a fixed vocabulary —
+``CONTROLLED``, ``OPEN``, ``CHAOTIC``, ``DEFENSIVE``, ``ONE-SIDED``,
+``COUNTERATTACKING``, ``END-TO-END`` — and it changes as the game ebbs
+and flows.  The label is derived deterministically from the current
+:class:`MatchState` (scoreline, possession, shot activity, momentum,
+tactical settings and a recent event window), so it is reproducible
+run-for-run and consumes no RNG.
+"""
+
+from __future__ import annotations
+
+from typing import List, Optional, Tuple
+
+from football_sim.core.match_state import MatchState
+
+MATCH_CHARACTERS = (
+    "CONTROLLED", "OPEN", "CHAOTIC", "DEFENSIVE", "ONE-SIDED",
+    "COUNTERATTACKING", "END-TO-END",
+)
+
+WINDOW = 6.0  # minutes of context used for the "recent activity" lens
+EVENT_TYPE = "MATCH_CHARACTER"
+
+
+def _recent(state: MatchState, window: float = WINDOW) -> list:
+    t = state.clock.minute
+    return [e for e in state.events.events() if 0 <= t - e.minute <= window]
+
+
+def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
+    """Return ``(label, controlling_team, reason)`` for the current moment.
+
+    ``controlling_team`` is only meaningful when ``label`` is
+    ``CONTROLLED`` (which side owns the game); every other label is
+    team-neutral.  Chosen by the first matching rule — deterministic.
+    """
+    t = state.clock.minute
+    sh, sa = state.score[0], state.score[1]
+    margin = abs(sh - sa)
+    lead = 1 if sa > sh else 0 if sh > sa else None
+    poss = state.possession_percentage()
+    imb = abs(poss[0] - poss[1]) / 100.0
+
+    t0 = state.team(0).tactic
+    t1 = state.team(1).tactic
+    risk = [t0.settings.get("risk", 0.5), t1.settings.get("risk", 0.5)]
+    line = [t0.settings.get("defensive_line", 0.5),
+            t1.settings.get("defensive_line", 0.5)]
+    press = [t0.settings.get("pressing", 0.5),
+             t1.settings.get("pressing", 0.5)]
+    risk_avg = (risk[0] + risk[1]) / 2.0
+
+    recent = _recent(state)
+    shots_win = sum(1 for e in recent if e.type == "SHOT")
+    through_win = sum(1 for e in recent if e.type == "THROUGH_BALL")
+    red_win = sum(1 for e in recent if e.type == "RED")
+    mom_spread = abs(state.momentum[0] - state.momentum[1])
+    shots_tot = sum(state.shots)
+
+    # opening exchanges: a calm, neutral control while nothing has happened
+    if t < 3.0:
+        return "CONTROLLED", None, "opening exchanges"
+
+    # a whipping
+    if margin >= 3:
+        return "ONE-SIDED", lead, "a one-sided rout is unfolding"
+
+    # the leader is in command on the ball
+    if lead is not None:
+        own = poss[lead]
+        if imb >= 0.26 and own >= poss[1 - lead]:
+            return "CONTROLLED", lead, "owns the ball and the tempo"
+        if state.momentum[lead] >= 0.60 and imb >= 0.14:
+            return "CONTROLLED", lead, "has the momentum after a goal"
+
+    # block-and-break setups (a leader sitting deep, opponent pressing)
+    if margin >= 1 and lead is not None:
+        deep = 0 if line[0] <= line[1] else 1
+        if deep == lead and press[1 - lead] >= 0.58 and line[lead] <= 0.42:
+            return "COUNTERATTACKING", None, "sits deep and hits on the break"
+        if line[1 - lead] - line[lead] >= 0.18 and imb >= 0.20:
+            return "COUNTERATTACKING", None, "low block breaking quickly"
+
+    # both sides committed with the ball moving end to end
+    if risk_avg >= 0.54 and imb <= 0.16 and shots_win >= 2:
+        return "END-TO-END", None, "both ends are open"
+
+    # frantic, swingy or man-down spells (incl. late-game scrambles)
+    if shots_win >= 3 and (mom_spread >= 0.30 or red_win or t >= 65.0):
+        return "CHAOTIC", None, "a frantic, swinging passage"
+
+    # game management late on
+    if t >= 68.0 and margin >= 1 and lead is not None:
+        if risk[lead] <= 0.48 and line[lead] <= 0.50:
+            return "DEFENSIVE", None, "the lead is being protected"
+
+    # a cagey, low-event contest
+    if risk_avg <= 0.45 and shots_tot <= 5 and imb <= 0.20:
+        return "DEFENSIVE", None, "a cagey, low-event match"
+
+    # a neutral default: control for a leading side with the ball, otherwise open
+    if imb >= 0.20 and lead is not None:
+        return "CONTROLLED", lead, "is in command of the game"
+    return "OPEN", None, "an even-looking contest"
+
+
+def character_title(label: str, team_name: Optional[str]) -> str:
+    """Render a label for humans: CONTROL gets attributed to its owner."""
+    if label == "CONTROLLED" and team_name:
+        return f"{team_name.upper()} CONTROL"
+    return label
+
+
+def timeline_rows(state: MatchState) -> List[tuple]:
+    """Ordered ``(minute, title, reason)`` rows from the event log."""
+    return [(int(e.minute), e.note, e.data.get("reason", ""))
+            for e in state.events.events() if e.type == EVENT_TYPE]
+
+
+def final_character(state: MatchState) -> str:
+    rows = timeline_rows(state)
+    return rows[-1][1] if rows else "OPEN"
+
+
+def timeline_lines(state: MatchState) -> List[str]:
+    """Report-ready lines, e.g.::
+
+        0' CONTROLLED
+        5' BRAZIL CONTROL  [has the momentum after a goal]
+        ...
+        Flow: CONTROLLED -> BRAZIL CONTROL -> ...
+    """
+    rows = timeline_rows(state)
+    if not rows:
+        return ["  (no character logged)"]
+    lines = [f"  {m}' {title}" + (f"  [{reason}]" if reason else "")
+             for m, title, reason in rows]
+    if len(rows) > 1:
+        seq = " -> ".join(title for _, title, _ in rows)
+        lines.append(f"  Flow: {seq}")
+    return lines
