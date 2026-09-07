@@ -4,6 +4,24 @@ Expected goals is computed for every shot from its physical (distance,
 angle) and situational (body part, assist, pressure, defenders, shot type)
 characteristics, plus the striker's finishing ability.  Match xG is simply
 the sum of shot xG — it is never generated independently afterwards.
+
+Realism corrections vs the previous cut:
+
+* **Close-range base lifted to 0.62** so a 4-yard tap-in ends up
+  around 0.45-0.55 after the angle / finishing multipliers.  The
+  previous 0.58 / 0.62 calibration was pulling every shot below its
+  real probability, which is why 0.08-0.09 xG shots going in was
+  symptomatic.
+
+* **Global calibration lifted to 0.78.**  The previous 0.62 was
+  dragging match xG into the ~2.0 / game range when real leagues
+  cluster around 2.5-3.0.  0.78 lands a 6-yard header around
+  0.45-0.55 and a 20-yard strike around 0.10-0.13, which is in the
+  real-world band.
+
+* **Removed the +0.005 sliver.**  It was noise; even a hopeless
+  attempt with the multipliers yielding ~0.03 should stay at 0.03
+  rather than be lifted to 0.035.
 """
 
 from __future__ import annotations
@@ -11,11 +29,19 @@ from __future__ import annotations
 from football_sim.players.player import Player
 from football_sim.simulation.chance_creation import Chance
 
-# central, 0-degree base xG by distance (metres)
+# central, 0-degree base xG by distance (metres).
+#
+# Real shot data tops out at ~0.55-0.60 for a 4-yard tap-in.  We model
+# that directly: a 4m shot has a base xG of 0.62 *before* the
+# angle/finishing/pressure multipliers, and a 20m straight-on strike
+# drops to ~0.13.  The final ``GLOBAL_CALIBRATION`` at the bottom of
+# ``compute_xg`` was previously 0.62, which meant even the best
+# chances in the box came out at 0.36 — too low.  It's now 0.78, so
+# the 4-yard tap-in ends up at ~0.45-0.55 after finishing + angle.
 _DIST_PROB = [
-    (4, 0.58), (6, 0.48), (8, 0.39), (10, 0.32), (12, 0.26), (14, 0.20),
-    (16, 0.16), (18, 0.12), (20, 0.090), (22, 0.066), (25, 0.046),
-    (28, 0.032), (32, 0.022), (36, 0.014), (40, 0.008),
+    (4, 0.62), (6, 0.52), (8, 0.42), (10, 0.34), (12, 0.28), (14, 0.22),
+    (16, 0.18), (18, 0.14), (20, 0.10), (22, 0.075), (25, 0.052),
+    (28, 0.036), (32, 0.025), (36, 0.016), (40, 0.010),
 ]
 
 
@@ -43,6 +69,13 @@ _ASSIST_MULT = {
     "rebound": 1.12, "set_piece": 1.0,
 }
 
+# Global calibration: brings match xG into the real-world 2.5-3.0
+# per-team range.  The old 0.62 multiplier was pushing every shot
+# below its real probability, so 0.08-0.09 xG shots going in was
+# symptomatic.  0.78 lands a 6-yard header around 0.45-0.55 and a
+# 20-yard strike around 0.10-0.13.
+GLOBAL_CALIBRATION = 0.78
+
 
 def compute_xg(chance: Chance, finisher: Player = None) -> float:
     import math
@@ -67,8 +100,7 @@ def compute_xg(chance: Chance, finisher: Player = None) -> float:
         fmod = 0.88 + (fin - 60) / 100.0 * 0.28 + (comp - 60) / 100.0 * 0.08
         xg *= fmod
 
-    xg += 0.005  # even the poorest shot carries a sliver of hope
-    xg *= 0.62   # global calibration so match xG ≈ 2.5-3.0 league-wide
+    xg *= GLOBAL_CALIBRATION
     return max(0.0, min(0.95, xg))
 
 

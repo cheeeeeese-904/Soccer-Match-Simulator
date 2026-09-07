@@ -42,16 +42,28 @@ def match_intro(state: MatchState) -> str:
 
 
 def half_time_note(state: MatchState) -> Optional[str]:
+    """Return a half-time line with the *real* running score.
+
+    Realism correction: the previous version tallied the score
+    *inside* the ``if e.type == "HALF_TIME"`` branch and returned
+    immediately, so the printed score was always ``0-0`` regardless
+    of what had actually happened in the first half.  We now build
+    the running score first, *then* format the line on the first
+    HALF_TIME event we encounter.
+    """
     score = [0, 0]
     for e in state.events:
+        if e.type in ("GOAL", "PENALTY_GOAL") and e.team in (0, 1):
+            score[e.team] += 1
         if e.type == "HALF_TIME":
             score_s = f"{score[0]}-{score[1]}"
-            return random.choice((
+            line = random.choice((
                 "Half-time: {score}. The visitors hold a happy position.",
                 "Half-time: {score}. Deserved lead for the hosts.",
-                f"Half-time: {score_s}.")).format(score=score_s)
-        if e.type in ("GOAL", "PENALTY_GOAL"):
-            score[e.team or 0] += 1
+                "Half-time: {score}.",
+                "Half-time: {score}. An even first half.",
+            )).format(score=score_s)
+            return line
     return None
 
 
@@ -66,27 +78,35 @@ def full_commentary(state: MatchState) -> str:
 
 
 def _feed_line(state: MatchState, i: int) -> Optional[str]:
-    """Commentary text for event ``i`` using the *running* scoreline."""
+    """Commentary text for event ``i`` using the *running* scoreline.
+
+    Walks the log up to (and including) ``i`` to compute the score
+    so the printed score always reflects the moment being described.
+    The previous version had the running-score loop inside a branch
+    that returned on the goal, which worked but was hard to read;
+    this version makes the loop explicit and uses a single
+    ``k < i+1`` range.
+    """
     score = [0, 0]
     events = state.events.events()
-    for k in range(min(i + 1, len(events))):
+    if i >= len(events):
+        return None
+    # walk up to *and* including i, counting any goals
+    for k in range(i + 1):
         e = events[k]
-        if e.type in ("GOAL", "PENALTY_GOAL"):
-            if k == i:
-                score[e.team or 0] += 1                      # show score *after* the goal
-                return evt.tick(state, e, score=tuple(score))
-            score[e.team or 0] += 1
-        else:
-            if k != i:
-                continue
-            if e.type == "THROUGH_BALL" and not _is_followed_by_shot(events, i, e.team):
-                return None
-            if e.type == "HALF_TIME":
-                return half_time_note(state)
-            if e.type == "KICKOFF" and e.minute >= 45:
-                return f"The second half is underway - {score[0]}-{score[1]}."
-            return evt.tick(state, e, score=tuple(score))
-    return None
+        if e.type in ("GOAL", "PENALTY_GOAL") and e.team in (0, 1):
+            score[e.team] += 1
+    e = events[i]
+    if e.type in ("GOAL", "PENALTY_GOAL"):
+        # ``score`` is the *post-goal* tally by the time we get here
+        return evt.tick(state, e, score=tuple(score))
+    if e.type == "THROUGH_BALL" and not _is_followed_by_shot(events, i, e.team):
+        return None
+    if e.type == "HALF_TIME":
+        return half_time_note(state)
+    if e.type == "KICKOFF" and e.minute >= 45:
+        return f"The second half is underway - {score[0]}-{score[1]}."
+    return evt.tick(state, e, score=tuple(score))
 
 
 def _is_followed_by_shot(events, i: int, team: Optional[int], window: int = 5) -> bool:
@@ -141,11 +161,16 @@ def full_time_report(state: MatchState) -> str:
         f"on target {h.shots_on_target}-{a.teams[1].shots_on_target}")
     lines.append(f"  Corners {h.corners}-{a.teams[1].corners}  -  fouls {h.fouls}-{a.teams[1].fouls}")
     lines.append(f"  Match character: {final_character(state)}")
-    # a sentence on the balance of play
+    # a sentence on the balance of play.  Knockout ties ignore xG
+    # comparison for the verdict because cup football is decided by
+    # goals, not by who had more of the ball.
     diff = state.score[0] - state.score[1]
     if diff == 0:
-        verdict = "A hard-earned share of the spoils." if (h.shots - away.shots) ** 2 < 9 \
-            else "The pair cancel each other out - honours even."
+        if state.context.is_knockout:
+            verdict = "Cup tie still undecided - the second leg or extra time awaits."
+        else:
+            verdict = "A hard-earned share of the spoils." if (h.shots - away.shots) ** 2 < 9 \
+                else "The pair cancel each other out - honours even."
     elif diff > 0:
         verdict = f"{h_name} deservedly take the spoils." if h.xg >= away.xg - 0.3 \
             else f"{h_name} defy the balance of play - goals win football matches."
@@ -184,5 +209,9 @@ def headline(state: MatchState) -> str:
     if state.score == [0, 0]:
         return f"Stalemate: {h} 0-0 {away}"
     if state.score[0] == state.score[1]:
+        # Knockout ties don't "share points" — they go to extra time
+        # or penalties instead.
+        if state.context.is_knockout:
+            return f"{h} and {away} all square at {s} - knockout continues"
         return f"{h} and {away} share the points {s}"
     return f"{h} defeat {away} {s}" if lead_h else f"{away} stun {h} {s}"

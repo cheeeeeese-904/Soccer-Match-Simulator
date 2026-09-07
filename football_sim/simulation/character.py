@@ -7,6 +7,29 @@ and flows.  The label is derived deterministically from the current
 :class:`MatchState` (scoreline, possession, shot activity, momentum,
 tactical settings and a recent event window), so it is reproducible
 run-for-run and consumes no RNG.
+
+Realism corrections vs the simple first cut:
+
+* **CHAOTIC no longer fires on time alone.**  The original rule let
+  `t >= 65.0 + shots_win >= 3` flip a 1-1 into CHAOTIC just because
+  the match was getting old.  Real chaos is a red card, a 2-goal
+  swing, a wide momentum gap, or extra-time.  Late 1-1s with shots
+  flowing are END-TO-END, not chaotic.
+
+* **COUNTERATTACKING now requires low event volume.**  A high-line
+  imbalance with lots of shots is two open sides running at each
+  other, not a counter-attacking cage.  We require ``shots_tot <= 8``
+  for the counter label to win over END-TO-END.
+
+* **DEFENSIVE recognises parking-the-bus.**  A 1-0 lead with
+  ``risk <= 0.40 and line <= 0.45`` is the bus-park: a single
+  extra-cagey branch that fires even when risk is at the
+  limit of the original rule.
+
+* **Opening exchanges are OPEN, not CONTROLLED, until minute 5.**
+  Broadcasts rarely call the first few minutes "controlled" unless
+  one side is dominating the ball; we keep that grace period so
+  CONTROLLED has to be earned.
 """
 
 from __future__ import annotations
@@ -22,6 +45,26 @@ MATCH_CHARACTERS = (
 
 WINDOW = 6.0  # minutes of context used for the "recent activity" lens
 EVENT_TYPE = "MATCH_CHARACTER"
+
+# How long the opening "neutral control" grace period lasts.  Real
+# matches need 3-5 minutes before anyone is willing to call the
+# complexion; before that the label is OPEN regardless of possession.
+OPENING_GRACE_MINUTES = 5.0
+
+# END-TO-END requires at least this many shots in the recent window
+# so a slow 1-1 doesn't get called end-to-end just because it's late.
+END_TO_END_SHOTS_MIN = 2
+
+# Chaos needs real volatility, not just the late whistle.  Without
+# one of these, the match reads as END-TO-END instead.
+CHAOS_GOAL_MIN = 1
+CHAOS_MOMENTUM_MIN = 0.45
+CHAOS_RED_MIN = 1
+
+# Counter-attacking games are low-event.  Above this many total
+# shots the high-line imbalance is two open sides running, not a
+# cage.
+COUNTER_SHOTS_MAX = 8
 
 
 def _recent(state: MatchState, window: float = WINDOW) -> list:
@@ -56,12 +99,21 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
     shots_win = sum(1 for e in recent if e.type == "SHOT")
     through_win = sum(1 for e in recent if e.type == "THROUGH_BALL")
     red_win = sum(1 for e in recent if e.type == "RED")
+    # a goal in the recent window flips a tied match into chaos
+    # territory even without a red card.
+    goal_win = sum(1 for e in recent if e.type in ("GOAL",))
     mom_spread = abs(state.momentum[0] - state.momentum[1])
     shots_tot = sum(state.shots)
 
-    # opening exchanges: a calm, neutral control while nothing has happened
-    if t < 3.0:
-        return "CONTROLLED", None, "opening exchanges"
+    # opening exchanges: OPEN until both sides have had a chance to
+    # settle.  Real broadcasts don't call a 0-0 controlled unless
+    # possession is already lopsided.
+    if t < OPENING_GRACE_MINUTES:
+        if imb >= 0.20:
+            # someone is dominating from the off
+            early_lead = 0 if poss[0] > poss[1] else 1
+            return "CONTROLLED", early_lead, "an early tempo setter"
+        return "OPEN", None, "an even-looking contest"
 
     # a whipping
     if margin >= 3:
@@ -75,8 +127,10 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
         if state.momentum[lead] >= 0.60 and imb >= 0.14:
             return "CONTROLLED", lead, "has the momentum after a goal"
 
-    # block-and-break setups (a leader sitting deep, opponent pressing)
-    if margin >= 1 and lead is not None:
+    # block-and-break setups (a leader sitting deep, opponent pressing).
+    # Require a *low-event* cage — a high-line imbalance with lots of
+    # shots is END-TO-END, not a counter-attacking game.
+    if margin >= 1 and lead is not None and shots_tot <= COUNTER_SHOTS_MAX:
         deep = 0 if line[0] <= line[1] else 1
         if deep == lead and press[1 - lead] >= 0.58 and line[lead] <= 0.42:
             return "COUNTERATTACKING", None, "sits deep and hits on the break"
@@ -84,15 +138,25 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
             return "COUNTERATTACKING", None, "low block breaking quickly"
 
     # both sides committed with the ball moving end to end
-    if risk_avg >= 0.54 and imb <= 0.16 and shots_win >= 2:
+    if (risk_avg >= 0.54 and imb <= 0.16
+            and shots_win >= END_TO_END_SHOTS_MIN):
         return "END-TO-END", None, "both ends are open"
 
-    # frantic, swingy or man-down spells (incl. late-game scrambles)
-    if shots_win >= 3 and (mom_spread >= 0.30 or red_win or t >= 65.0):
+    # chaos: real volatility, not just the late whistle.  Require at
+    # least one of a goal, a red, a wide momentum gap, or extra time.
+    chaos_trigger = (goal_win >= CHAOS_GOAL_MIN
+                     or red_win >= CHAOS_RED_MIN
+                     or mom_spread >= CHAOS_MOMENTUM_MIN
+                     or t >= 91.0)
+    if shots_win >= 3 and chaos_trigger:
         return "CHAOTIC", None, "a frantic, swinging passage"
 
-    # game management late on
+    # game management late on, including the "park the bus" extreme
     if t >= 68.0 and margin >= 1 and lead is not None:
+        # bus-park: ultra-low risk AND ultra-low line with a 1-goal
+        # lead, regardless of the original 0.48/0.50 thresholds.
+        if risk[lead] <= 0.40 and line[lead] <= 0.45:
+            return "DEFENSIVE", None, "the bus is being parked"
         if risk[lead] <= 0.48 and line[lead] <= 0.50:
             return "DEFENSIVE", None, "the lead is being protected"
 

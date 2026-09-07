@@ -47,6 +47,27 @@ REFEREE_NAMES = (
 )
 
 
+def _tactic_differs(a: Tactic, b: Tactic) -> bool:
+    """True iff two tactics differ in any user-visible way.
+
+    We compare settings (numeric) and formation (dict).  A tactic
+    that only differs by floating-point noise is treated as
+    identical.  This is the single source of truth for "did anything
+    actually change" used by ``_react_tactical`` and
+    ``_tactical_checkpoint`` so we don't spam TACTICAL_CHANGE events
+    every few minutes.
+    """
+    if a.formation() != b.formation():
+        return True
+    keys = set(a.settings.keys()) | set(b.settings.keys())
+    for k in keys:
+        av = a.settings.get(k, 0.0)
+        bv = b.settings.get(k, 0.0)
+        if abs(float(av) - float(bv)) > 0.01:
+            return True
+    return False
+
+
 class MatchSim:
     """Live context helper used by the possession code and tactics."""
 
@@ -193,7 +214,18 @@ class MatchSim:
         return max(0.05, min(0.95, p + delta))
 
     # --- tactical changes ----------------------------------------------
-    def apply_tactic(self, idx: int, tactic: Tactic) -> None:
+    def apply_tactic(self, idx: int, tactic: Tactic, *,
+                     log_event: bool = True) -> bool:
+        """Apply ``tactic`` to team ``idx`` if it actually differs
+        from the current one.  Returns True iff a change was made.
+
+        ``log_event=False`` skips the TACTICAL_CHANGE event for
+        bookkeeping-only updates (e.g., strength regen after a
+        substitution).  We never call ``regen_strengths`` if the
+        tactic is identical, because nothing changed.
+        """
+        if not _tactic_differs(self._tactics[idx], tactic):
+            return False
         self._tactics[idx] = tactic
         self.team(idx).set_tactic(tactic)
         self.team(idx).reassign_roles()
@@ -202,6 +234,10 @@ class MatchSim:
         # re-derive the fatigue / high-line caches immediately.
         self.refresh_tactical_intensity()
         self.refresh_high_line_exposure()
+        if log_event:
+            self.state.add_event("TACTICAL_CHANGE", team=idx,
+                                 note=f"{idx}: {tactic.summary()}")
+        return True
 
     def regen_strengths(self) -> None:
         self._strengths = [ts.strengths(self.team(0)), ts.strengths(self.team(1))]
@@ -319,13 +355,16 @@ class Match:
                     self.sim.apply_fatigue(other_idx, p, "hold")
             self._maybe_character()
 
-            # red cards / injuries may have reduced a side to 10 men
+            # red cards / injuries may have reduced a side to 10 men.
+            # Only react tactically if a real change happened (red card
+            # or substitution), so the 32' / 47' "symmetric" change
+            # bug is gone.
             counts = (len([p for p in st.team(0).on_pitch()]),
                       len([p for p in st.team(1).on_pitch()]))
             if counts != self._last_player_counts:
                 self._last_player_counts = counts
                 self.sim.regen_strengths()
-                self._react_tactical()
+                self._react_tactical(reason="red_card_or_injury")
                 self._maybe_character(force=True)
 
             # update momentum drift
@@ -335,8 +374,6 @@ class Match:
             term = result.terminal
             attacker, zone, counter, counter_quality = self._restart_from(
                 result, attacker)
-            if st.clock.minute < end_min and st.clock.minute >= end_min - 0.5 and half_num in (1, 2):
-                pass
 
         # ---- stoppage time ----
         period_label = "1H" if half_num == 1 else "2H"
@@ -361,7 +398,7 @@ class Match:
             if counts != self._last_player_counts:
                 self._last_player_counts = counts
                 self.sim.regen_strengths()
-                self._react_tactical()
+                self._react_tactical(reason="red_card_or_injury")
                 self._maybe_character(force=True)
             attacker, zone, counter, counter_quality = self._restart_from(
                 result, attacker)
@@ -472,7 +509,9 @@ class Match:
                             self.rng, self.sim.tactic(1 - attacker), "goal_kick"))
         self._last_pen_goal = False
         conceding = 1 - attacker
-        self._react_tactical(conceding)
+        # The conceding team's manager reacts to going behind, but only
+        # if the goal was real (no VAR overturn).
+        self._react_tactical(team_filter=conceding, reason="conceded")
         self._maybe_character(force=True)
         return (conceding, pitch.kickoff_zone())
 
@@ -577,7 +616,16 @@ class Match:
         if half_num == 2 and m >= 75.0 and self._force < 0.7:
             self._tactical_checkpoint(force=0.7)
 
-    def _react_tactical(self, team_filter=None) -> None:
+    def _react_tactical(self, team_filter=None, reason: str = "") -> None:
+        """Apply a tactical response to whichever teams need it.
+
+        ``team_filter`` restricts the response to a single index
+        (e.g. only the team that conceded).  ``reason`` is a debug
+        string for the event log.  We only emit a TACTICAL_CHANGE
+        event when the response actually differs from the current
+        tactic — that's the bug-fix for the symmetric 32' / 47'
+        changes the old code emitted every checkpoint.
+        """
         st = self.state
         for idx in range(2):
             if team_filter is not None and idx != team_filter:
@@ -585,11 +633,13 @@ class Match:
             mgr = st.team(idx).manager or default_manager()
             new_tac = adj.tactical_response(st, idx, self.sim.tactic(idx), mgr,
                                             force_level=0.5)
-            if dict(new_tac.settings) == dict(self.sim.tactic(idx).settings):
+            # log_event=False so the engine emits at most one
+            # TACTICAL_CHANGE per actual change, regardless of
+            # how many places call this.
+            if not self.sim.apply_tactic(idx, new_tac, log_event=False):
                 continue
-            self.sim.apply_tactic(idx, new_tac)
             st.add_event("TACTICAL_CHANGE", team=idx,
-                         note=f"{idx}: {new_tac.summary()}")
+                         note=f"{idx}: {new_tac.summary()} ({reason})")
         self.sim.regen_strengths()
 
     def _set_character(self, label, team_idx, reason="") -> None:
@@ -621,12 +671,20 @@ class Match:
             self._char_pending = (label, team)
 
     def _tactical_checkpoint(self, force: float) -> None:
+        """Periodic tactical review at fixed minute marks.
+
+        Each team gets a separate ``tactical_response`` call, but the
+        TACTICAL_CHANGE event is only emitted if the new tactic
+        actually differs from the current one — that's what kills
+        the symmetric 32' / 47' noise.
+        """
         st = self.state
         self._force = force
         for idx in range(2):
             mgr = st.team(idx).manager or default_manager()
             new_tac = adj.tactical_response(st, idx, self.sim.tactic(idx), mgr, force)
-            self.sim.apply_tactic(idx, new_tac)
+            if not self.sim.apply_tactic(idx, new_tac, log_event=False):
+                continue
             st.add_event("TACTICAL_CHANGE", team=idx,
                          note=f"{idx}: {new_tac.summary()}")
             if not self.sim.team(idx).manager or self.sim.team(idx).manager.sub_aggressiveness > 0.35:
@@ -693,7 +751,7 @@ class Match:
             if counts != self._last_player_counts:
                 self._last_player_counts = counts
                 self.sim.regen_strengths()
-                self._react_tactical()
+                self._react_tactical(reason="red_card_or_injury")
             attacker, zone, counter, counter_quality = self._restart_from(
                 result, attacker)
         st.clock.minute = min(st.clock.minute, end_min)

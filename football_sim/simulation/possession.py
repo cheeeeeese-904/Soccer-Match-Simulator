@@ -31,6 +31,13 @@ _ACTION_TIME = {
     "hold": 0.24, "shot": 0.12, "end": 0.08,
 }
 
+# A counter-attack is a fast transition that started in our own half
+# (or just past the halfway line) and reaches the final third within
+# a small number of actions.  This is the action-count threshold past
+# which a possession has clearly developed into a slow buildup, even
+# if the caller flagged it as a counter.
+_COUNTER_MAX_ACTIONS = 3
+
 
 @dataclass
 class PossessionResult:
@@ -53,6 +60,18 @@ def _time(action: str, tempo: float) -> float:
     return base * (1.7 - tempo)
 
 
+def _started_in_own_half(start_zone: int) -> bool:
+    """A counter only counts as a counter if the regen was in our own
+    half (or just past the centre line).  Otherwise it's a slow build."""
+    from football_sim.simulation.pitch import ROW_DEF, ROW_MID
+    return pitch.row(start_zone) <= ROW_MID
+
+
+def _is_counter(start_zone: int, actions: int) -> bool:
+    """Counter = regen in our own half AND fewer than a few actions in."""
+    return _started_in_own_half(start_zone) and actions <= _COUNTER_MAX_ACTIONS
+
+
 def simulate_possession(sim, attacker: int, start_zone: int,
                         counter: bool = False) -> PossessionResult:
     """Run one possession for team ``attacker`` from ``start_zone``."""
@@ -62,7 +81,7 @@ def simulate_possession(sim, attacker: int, start_zone: int,
     settings = tactic.settings
     tempo = settings["tempo"]
 
-    res = PossessionResult(attacker=attacker, counter=counter)
+    res = PossessionResult(attacker=attacker, counter=False)
     zone = start_zone
     entered_final = pitch.is_attacking_third(zone)
     holder = None
@@ -79,18 +98,24 @@ def simulate_possession(sim, attacker: int, start_zone: int,
         action_pressure = sim.pressure_on(attacker, zone)
         holder_is_wide = pitch.is_wide(zone)
 
-        decision = choose_action(sim, attacker, zone, counter, action_pressure,
-                                 holder, actions)
+        # Re-evaluate the "is this still a counter?" question every
+        # action: a slow buildup stops being a counter after a few
+        # touches, even if the caller originally flagged it.
+        is_counter_now = counter and _is_counter(start_zone, actions)
+
+        decision = choose_action(sim, attacker, zone, is_counter_now,
+                                 action_pressure, holder, actions)
         res.touches += 1
 
         if decision == "shoot":
-            shot_type = pick_shot_type(sim, attacker, zone, counter, holder_is_wide)
-            assist_type = assist_for(holder, how_came(zone, counter))
+            shot_type = pick_shot_type(sim, attacker, zone, is_counter_now,
+                                       holder_is_wide)
+            assist_type = assist_for(holder, how_came(zone, is_counter_now))
             defenders = sim.defenders_close(1 - attacker, zone)
             press = action_pressure
             chance = build_chance(state, attacker, sim.team(attacker), zone,
                                   shot_type, assist_type, holder, press,
-                                  len(defenders), counter=counter)
+                                  len(defenders), counter=is_counter_now)
             if chance_goes_to_shot(state, chance):
                 out = shootmod.resolve_shot(sim, attacker, chance)
                 res.shot = out
@@ -109,7 +134,7 @@ def simulate_possession(sim, attacker: int, start_zone: int,
                 continue
 
         elif decision == "cross":
-            c_out = do_cross(sim, attacker, zone, holder, counter)
+            c_out = do_cross(sim, attacker, zone, holder, is_counter_now)
             res.duration += _time("cross", tempo)
             res.events.append("CROSS")
             if c_out["type"] == "chance":
@@ -146,7 +171,7 @@ def simulate_possession(sim, attacker: int, start_zone: int,
             res.events.append("DRIBBLE")
             if d_out["type"] == "advance":
                 zone = d_out["zone"]
-                counter = counter or rng.chance(0.12, "dribble_confounds")
+                # a successful dribble doesn't create a counter on its own
             elif d_out["type"] == "foul":
                 res.terminal = foul_terminal(state, attacker, zone, d_out)
                 if res.terminal == "continue":
@@ -158,7 +183,8 @@ def simulate_possession(sim, attacker: int, start_zone: int,
                 break
 
         elif decision == "through":
-            t_out = do_through_ball(sim, attacker, zone, holder, action_pressure)
+            t_out = do_through_ball(sim, attacker, zone, holder,
+                                    action_pressure)
             res.duration += _time("through", tempo)
             res.touches += 1
             res.events.append("THROUGH_BALL")
@@ -168,7 +194,11 @@ def simulate_possession(sim, attacker: int, start_zone: int,
                 holder.count("through_balls", 1)
                 zone = t_out["zone"]
                 progressed_now = True
-                counter = True  # through balls create quick chances
+                # a through-ball *during* a counter keeps it a counter,
+                # but only if the regen started in our own half AND
+                # we're still within the action-count budget.
+                if not is_counter_now:
+                    counter = False
             elif t_out["type"] == "offside":
                 res.terminal = "offside"
                 res.events.append("OFFSIDE")
@@ -186,7 +216,7 @@ def simulate_possession(sim, attacker: int, start_zone: int,
         else:  # pass / recycle / hold
             if decision == "pass":
                 target = passmod.choose_target_zone(
-                    rng, tactic, zone, counter, holder_is_wide)
+                    rng, tactic, zone, is_counter_now, holder_is_wide)
                 pass_type = passmod.passing_length_for(tactic, zone, rng)
                 p_succ = passmod.pass_success_probability(
                     holder, action_pressure, pass_type, tempo,
@@ -250,6 +280,9 @@ def simulate_possession(sim, attacker: int, start_zone: int,
     if not shot_taken and res.terminal not in ("corner", "penalty", "offside",
                                                "goal_kick", "clearance"):
         res.terminal = "turnover"
+
+    # Final counter flag: only if it remained a counter throughout
+    res.counter = counter and _is_counter(start_zone, actions)
 
     # apply possession time to the team
     state.possession_time[attacker] += res.duration
@@ -360,13 +393,20 @@ def offside_prob(sim, attacker: int, zone: int) -> float:
 
 
 def turnover_drift(sim, attacker: int, zone: int) -> float:
-    """Small per-action probability of losing possession without drama."""
+    """Small per-action probability of losing possession without drama.
+
+    Base drift is small; the per-action pressure term dominates when a
+    team is being pressed.  Previously the base was 0.085 - tech*0.05,
+    which gave 0.04+ even for high-tech teams and meant many
+    possessions died at 3-4 actions.  We drop the base and only
+    escalate when actual pressure is present.
+    """
     pressure = sim.pressure_on(attacker, zone)
     tech = sim.team(attacker).mean_ability() / 100.0
-    p = 0.085 - tech * 0.05 + pressure * 0.04
+    p = 0.04 - tech * 0.02 + pressure * 0.06
     if pitch.row(zone) == pitch.ROW_ATT:
         p += 0.05
-    return max(0.02, min(0.30, p))
+    return max(0.015, min(0.30, p))
 
 
 # ---------------------------------------------------------------------------
