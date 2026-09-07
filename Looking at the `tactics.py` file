@@ -1,0 +1,7 @@
+"low_block": {
+    "style": "low_block", "formation": "5-4-1",
+    "pressing": 0.10, "defensive_line": 0.05, "width": 0.35,
+    "tempo": 0.30, "risk": 0.10, "passing_length": 0.80,
+    "attacking_numbers": 0.20, "counter_tendency": 0.70,
+    "mentality": 0.15, "set_piece_risk": 0.30,
+},

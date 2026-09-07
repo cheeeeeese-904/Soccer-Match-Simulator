@@ -66,6 +66,14 @@ Realism corrections vs the previous cut:
   like ``press=3%`` and ``line=1%`` over the course of a few
   checkpoints.
 
+* **Minimum-value guards in the protect branch.**  Same
+  treatment for the protect branch: a leading team that has
+  already shifted to a deep low block doesn't get driven below
+  :data:`MIN_PRESS`/ :data:`MIN_LINE`/ :data:`MIN_RISK` over a
+  few checkpoints.  Real managers that go ultra-defensive stop
+  *lowering* their line at some point — a real 5-4-1 against
+  1-0 is not 1% line / 9% press.
+
 * **Compact formation priority for a man-down team behind.**
   The previous :func:`_compact_formation` for ``diff <= 0`` put
   ``4-3-2-1`` first, which is a midfield diamond — not a
@@ -97,16 +105,18 @@ MAX_PER_CALL_KNOB_DELTA = 0.04
 NOISE_FLOOR = 0.04
 
 # Minimum values for a team's tactical settings.  When a team is
-# a man down (or chasing), the per-knob delta is scaled by the
-# distance to the minimum so the value can't be driven below
-# sensible levels by accumulated per-checkpoint subtractions.
-# Real teams that go a man down sit deeper, but not so deep that
-# the press / line drop to 0.03 — that would be parking the bus
-# so hard the team can't even try to play.
-MIN_PRESS = 0.05
+# in a protect (leading) or man-disadvantage (red) state, the
+# per-knob delta is scaled by the distance to the minimum so the
+# value can't be driven below sensible levels by accumulated
+# per-checkpoint subtractions.  Real teams that go a man down
+# sit deeper, but not so deep that the press / line drop to 0.03
+# — that would be parking the bus so hard the team can't even
+# try to play.
+MIN_PRESS = 0.10
 MIN_LINE = 0.05
-MIN_RISK = 0.05
-MIN_TEMP = 0.10
+MIN_RISK = 0.10
+MIN_TEMP = 0.20
+MIN_WIDTH = 0.20
 
 
 def _scale_to_min(delta: float, current: float, minimum: float) -> float:
@@ -193,16 +203,31 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
                 and max(d_risk, d_ment, d_line) > NOISE_FLOOR):
             t.set_formation(_attack_formation(t.formation()))
     elif diff > 0:
-        # protecting — only the protecting branch; never combine with
-        # the man-advantage push below.
+        # protecting — small per-call deltas, accumulate over checkpoints.
+        # Realism correction:  a leading team that has already
+        # shifted to a deep low block doesn't get driven below
+        # sensible levels by accumulated protect-branch responses.
+        # The per-knob deltas now scale by the distance to a minimum
+        # (0.10 for press/risk, 0.05 for line, 0.20 for tempo/width)
+        # so a low_block style stays a low_block but doesn't become
+        # a "everyone-in-the-keeper's-box" shape.
         need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
-        d_risk  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
-        d_ment  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
-        d_line  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05)
-        d_temp  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
-        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
-        d_press = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
-        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
+        d_risk_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
+        d_ment_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
+        d_line_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05)
+        d_temp_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
+        d_atk_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
+        d_press_raw = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
+        d_wid_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
+        # scale by the distance to the minimum so a low_block
+        # style doesn't get driven into nonsensical values
+        d_risk  = _scale_to_min(d_risk_raw,  s["risk"],            MIN_RISK)
+        d_ment  = _scale_to_min(d_ment_raw,  s["mentality"],       0.10)
+        d_line  = _scale_to_min(d_line_raw,  s["defensive_line"],  MIN_LINE)
+        d_temp  = _scale_to_min(d_temp_raw,  s["tempo"],           MIN_TEMP)
+        d_atk   = _scale_to_min(d_atk_raw,   s["attacking_numbers"], 0.15)
+        d_press = _scale_to_min(d_press_raw, s["pressing"],        MIN_PRESS)
+        d_wid   = _scale_to_min(d_wid_raw,   s["width"],           MIN_WIDTH)
         s["risk"]              = clamp01(s["risk"]              - d_risk)
         s["mentality"]         = clamp01(s["mentality"]         - d_ment)
         s["defensive_line"]    = clamp01(s["defensive_line"]    - d_line)
@@ -239,8 +264,8 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         # style doesn't get driven into nonsensical values
         d_risk = _scale_to_min(d_risk_raw, s["risk"], MIN_RISK)
         d_line = _scale_to_min(d_line_raw, s["defensive_line"], MIN_LINE)
-        d_atk  = _scale_to_min(d_atk_raw,  s["attacking_numbers"], 0.10)
-        d_wid  = _scale_to_min(d_wid_raw,  s["width"], 0.20)
+        d_atk  = _scale_to_min(d_atk_raw,  s["attacking_numbers"], 0.15)
+        d_wid  = _scale_to_min(d_wid_raw,  s["width"], MIN_WIDTH)
         d_temp = _scale_to_min(d_temp_raw, s["tempo"], MIN_TEMP)
         # press: scale by distance to MIN_PRESS (only reduces if
         # currently above the minimum)
