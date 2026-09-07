@@ -224,19 +224,21 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         # protecting — single-call deltas sized to cross the noise
         # floor so a goal-scored reaction fires a TACTICAL_CHANGE
         # event.  Realism correction:  the per-knob base
-        # multipliers were 0.03-0.06 (too small); they are now
-        # 0.15-0.30 so the protect branch moves risk / line /
-        # press by ~0.04-0.07 per call.  The minimum-value guards
-        # prevent a low_block style from being driven into
-        # nonsensical values (e.g. line=1%).
+        # multipliers were 0.03-0.06 (too small — the protect
+        # branch was missed in the v.22 round and is fixed here);
+        # they are now 0.20-0.30 so the protect branch moves
+        # risk / line / press by ~0.04-0.07 per call, crossing
+        # the 0.04 noise floor in a single goal-scored reaction.
+        # The minimum-value guards prevent a low_block style from
+        # being driven into nonsensical values (e.g. line=1%).
         need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
         d_risk_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30)
         d_ment_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30)
         d_line_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.25)
         d_temp_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20)
         d_atk_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20)
-        d_press_raw = min(MAX_PER_CALL_KNOB_DELTA, need * 0.15)
-        d_wid_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.15)
+        d_press_raw = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20)
+        d_wid_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20)
         # scale by the distance to the minimum so a low_block
         # style doesn't get driven into nonsensical values
         d_risk  = _scale_to_min(d_risk_raw,  s["risk"],            MIN_RISK)
