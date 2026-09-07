@@ -2586,7 +2586,3 @@ ROSTERS = {
         ("Paul Mullin", "Good Striker", "ST", 73),
     ],
 }```
-
-## What I fixed
-
-Removed the trailing markdown text (lines 2590-2598) that was inadvertently appended to the file after the closing `}` of the `ROSTERS` dict. That markdown text contained an em-dash character (U+2014) and other non-Python content, which caused the `SyntaxError: invalid character '—' (U+2014)` at line 2593. The rosters data is unchanged; only the stray text was removed.
