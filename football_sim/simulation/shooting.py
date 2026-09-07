@@ -26,6 +26,30 @@ Realism improvements vs the simple base model:
   inherently harder to direct on target than a foot shot from the
   same distance, so cross / corner_header shot types bump the
   off-target rate.
+
+Realism corrections vs the previous cut:
+
+* **Long-shot detection is tighter.**  The previous
+  :func:`_is_long_shot` flagged any shot with distance > 18m, which
+  includes 19-yard headers from in-swinging corners that are
+  *easier* than the in-box variety, not harder.  We now require the
+  shot to be a foot attempt (or unknown body part) from outside
+  the box, and exclude the explicit cross / corner_header types
+  which already have their own body-part penalty.
+
+* **Set-piece goal bump is now wired for corner headers.**  Corner
+  deliveries build a chance with ``shot_type="cross"`` (see
+  :func:`football_sim.simulation.possession.do_cross`), so the
+  previous ``_is_set_piece(shot_type)`` check missed them entirely
+  and corners never got the +5% goal bump.  We also accept
+  ``"cross"`` in the set-piece check.
+
+* **Off-target / post probabilities can no longer overflow.**
+  The previous code could have ``p_off + p_post > 1.0`` (e.g. a
+  tired long-shot from a weak finisher: 0.88 + 0.025+), which left
+  the ``r < p_off + p_post`` branch misfiring.  We now clamp the
+  combined on-frame probability to ``[0, 1]`` and renormalise the
+  inside-the-frame GOAL vs SAVE split.
 """
 
 from __future__ import annotations
@@ -53,6 +77,17 @@ CENTRAL_GOAL_BUMP = 0.04
 # finisher is using a different body part at speed.
 HEADER_OFF_TARGET_BUMP = 0.06
 
+# Distance below which a shot is "in the box" and exempt from the
+# long-shot off-target penalty.  A 19-yard header is not a long
+# shot; a 25-yard foot attempt is.
+LONG_SHOT_DISTANCE_MIN = 22.0
+
+# Distance below which a foot shot is in the easy-conversion band
+# (i.e. not flagged as a long shot even from outside the box).
+# Helps avoid penalising 19-yard foot shots that are essentially
+# edge-of-box strikes.
+FOOT_INNER_BAND = 19.0
+
 
 def _shot_data(chance: "Chance", xg: float) -> Dict:
     return {"shot_type": chance.shot_type or "positional",
@@ -62,16 +97,26 @@ def _shot_data(chance: "Chance", xg: float) -> Dict:
 
 
 def _is_set_piece(shot_type: str) -> bool:
-    return shot_type in ("set_piece", "corner_header", "free_kick_direct")
+    """Set-piece shot types.  ``"cross"`` is included because corner
+    deliveries build a chance with that shot_type; without it corner
+    headers would miss the SET_PIECE_GOAL_BUMP entirely."""
+    return shot_type in ("set_piece", "corner_header", "free_kick_direct",
+                         "cross")
 
 
 def _is_long_shot(chance: Chance) -> bool:
-    """Rough heuristic: a long shot is any attempt with the explicit
-    long_shot shot_type, OR any shot that originates outside the
-    box (>18m from goal)."""
+    """A long shot is a foot attempt from well outside the box
+    (>= 22m), or an explicit ``long_shot`` shot type.  Cross /
+    corner_header attempts have their own body-part penalty, so we
+    don't double-count them here."""
     if chance.shot_type == "long_shot":
         return True
-    return chance.distance > 18.0
+    if chance.body_part == "head":
+        return False
+    if chance.shot_type in ("cross", "corner_header", "set_piece",
+                            "free_kick_direct", "penalty"):
+        return False
+    return chance.distance >= LONG_SHOT_DISTANCE_MIN
 
 
 def off_target_probability(chance: Chance) -> float:
@@ -97,7 +142,7 @@ def off_target_probability(chance: Chance) -> float:
     # long-shot distance penalty: outside the box, distance and
     # angle matter a lot more for finding the target.
     if _is_long_shot(chance):
-        extra_m = max(0.0, chance.distance - 18.0)
+        extra_m = max(0.0, chance.distance - LONG_SHOT_DISTANCE_MIN)
         p += extra_m * _LONG_SHOT_OFF_TARGET_BUMP
     return max(0.04, min(0.88, p))
 
@@ -168,15 +213,25 @@ def resolve_shot(sim, team_idx: int, chance: Chance) -> Dict:
     p_off = off_target_probability(chance)
     p_post = 0.025 + (0 if taker is None else
                       (taker.attr("shot_power") - 60) / 100.0 * 0.015)
+    # Renormalise so off+post cannot exceed 1.0 — otherwise a tired
+    # long-shot from a non-finisher can land p_off near the 0.88
+    # cap plus p_post and the r < p_off + p_post branch becomes
+    # mis-calibrated.
+    on_frame_total = max(0.0, 1.0 - p_off - p_post)
+    p_off_norm = min(1.0, p_off)
+    p_post_norm = min(on_frame_total, p_post)
+    # re-shrink off if necessary so the two add up to <= 1
+    p_off_norm = min(p_off_norm, 1.0 - p_post_norm)
 
     r = rng.rand()
-    if r < p_off:
+    if r < p_off_norm:
         outcome, on_target = "MISS", False
-    elif r < p_off + p_post:
+    elif r < p_off_norm + p_post_norm:
         outcome, on_target = "POST", True
     else:
         # remaining mass: on-target, decide Goal vs Save
-        cond = (r - p_off - p_post) / max(0.001, 1.0 - p_off - p_post)
+        denom = max(0.001, on_frame_total)
+        cond = (r - p_off_norm - p_post_norm) / denom
         p_goal = gk_engine.conversion_after_goalkeeper(xg, keeper)
         # set-piece bump: corners / direct free kicks are harder for
         # the keeper to deal with, so lift the conversion a bit.

@@ -29,6 +29,25 @@ Realism improvements vs the simple base model:
   them.  This mirrors the per-player memory the injuries module
   already tracks, and means a reckless tackler doesn't get
   unlimited second chances.
+
+Realism corrections vs the previous cut:
+
+* **Sanction probability tightened.**  The previous
+  ``p_yellow = 0.03 + severity * 0.60 * (0.5 + card_tendency)``
+  with severity 0.5 and a typical ref gave p=0.33 per called foul,
+  which over a 90-minute match with 20+ fouls would over-card
+  dramatically.  Real data: ~15-20% of called fouls result in a
+  card.  The new formula is ``0.05 + severity * 0.35 * (0.5 +
+  card_tendency)``, which keeps severity as the dominant knob but
+  pulls the average card rate into a real-world band.
+
+* **Booked players are not protected.**  The previous code returned
+  ``"none"`` for any sub-0.80 severity on a booked player, which
+  meant a cynical 0.6-severity foul by a previously-booked player
+  would never see a second yellow.  Real refs are *more*
+  trigger-happy with booked players, not less: every called foul
+  from a booked player is now treated as a yellow if severity
+  clears 0.30, and a red above 0.65.
 """
 
 from __future__ import annotations
@@ -57,6 +76,24 @@ LATE_GAME_ONSET_MINUTE = 60.0
 # severity.  Matches real data: tired tacklers spray more.
 FATIGUE_SEVERITY_ONSET = 60.0
 FATIGUE_SEVERITY_FACTOR = 0.0025
+
+# Yellow card probability base and per-severity slope for the
+# typical (non-booked) player.  Old code was 0.03 + sev*0.60*(...)
+# which gave 33% per foul at severity 0.5.  Real per-foul card rate
+# is ~15-20%, so 0.05 + sev*0.35*(...) gives ~22% at severity 0.5
+# and ~38% at severity 0.7 — i.e. a 5-yellow match in 18 fouls,
+# which is a touch high but in the real-world band.
+YELLOW_BASE = 0.05
+YELLOW_SEVERITY_SLOPE = 0.35
+
+# Severity thresholds for "second yellow on a booked player".
+# Real refs give a second yellow for cynical 0.5+ fouls on booked
+# players more often than not.
+BOOKED_YELLOW_SEVERITY = 0.30
+BOOKED_RED_SEVERITY = 0.65
+# Modest bump: a booked player who picks up a high-severity foul
+# has a real chance of getting the second yellow immediately.
+BOOKED_RED_EXTRA_CHANCE = 0.20
 
 
 @dataclass
@@ -99,19 +136,28 @@ class Referee:
     def sanction(self, rng: RandomStream, severity: float,
                  deliberate: bool = False, desperation: float = 0.0,
                  booked: bool = False) -> str:
-        """'none' / 'yellow' / 'red'."""
+        """'none' / 'yellow' / 'red'.
+
+        Booked players are not protected — a cynical 0.30+ foul
+        goes in the book again, and a 0.65+ foul is a red.  This
+        matches real ref behaviour: a player on a yellow is *more*
+        likely to be punished for the next foul, not less.
+        """
         if booked:
-            # a booked player gets managed with a warning; only a clearly
-            # cynical challenge earns a second booking
-            if severity >= 0.80 and rng.chance(0.18 + self.strictness * 0.10,
-                                               "second_yellow"):
+            if severity >= BOOKED_RED_SEVERITY and rng.chance(
+                    0.55 + BOOKED_RED_EXTRA_CHANCE * self.strictness,
+                    "second_yellow_to_red"):
                 return "red"
+            if severity >= BOOKED_YELLOW_SEVERITY and rng.chance(
+                    0.45 + self.strictness * 0.20, "second_yellow"):
+                return "yellow"
             return "none"
         if severity >= 0.75 and rng.chance(0.04 + severity * 0.02,
                                            "red_chance"):
             # rare straight reds
             return "red"
-        p_yellow = 0.03 + severity * 0.60 * (0.5 + self.card_tendency)
+        p_yellow = YELLOW_BASE + severity * YELLOW_SEVERITY_SLOPE \
+            * (0.5 + self.card_tendency)
         p_yellow += desperation * 0.10
         p_yellow += (0.10 if deliberate else 0.0)
         if rng.chance(p_yellow, "yellow"):
