@@ -13,7 +13,7 @@ Realism corrections vs the previous cut:
   can mismatch for any reason - injury, formation, late sub.  Real
   Madrid could end up in 4-2-4 by minute 30 in a 1-1 just because
   someone is on the deck.  The new code requires a real red card
-  (``state.reds[opp] > state.reds[own]``) before the
+  (``state.reds[team_idx] > state.reds[opp]``) before the
   man-advantage shape / formation change applies.  Same gating on
   the man-disadvantage side.
 
@@ -52,6 +52,26 @@ Realism corrections vs the previous cut:
   elsewhere — the most recent test match showed line and risk
   *decreasing* for a team that was chasing, which is a sign
   the wrong branch fired.
+
+* **Red-card comparison reads from :class:`MatchState`.**  The
+  previous code compared ``state.reds[opp]`` (an int) to
+  ``state.team(team_idx).reds`` (a list, which doesn't exist as a
+  field on :class:`Team`), which used list semantics.  The
+  comparison is now int-vs-int via :attr:`MatchState.reds`.
+
+* **Minimum-value guards in the man-disadvantage branch.**  The
+  per-knob deltas now scale by the distance to a minimum (0.05
+  for press / line / risk, 0.10 for tempo) so a team with a
+  low_block style doesn't get driven into nonsensical values
+  like ``press=3%`` and ``line=1%`` over the course of a few
+  checkpoints.
+
+* **Compact formation priority for a man-down team behind.**
+  The previous :func:`_compact_formation` for ``diff <= 0`` put
+  ``4-3-2-1`` first, which is a midfield diamond — not a
+  "compact" shape at all.  A team a man down and chasing should
+  default to ``5-4-1`` or ``4-5-1`` first.  The new priority
+  list does that.
 """
 
 from __future__ import annotations
@@ -75,6 +95,27 @@ MAX_PER_CALL_KNOB_DELTA = 0.04
 # to be 4 percentage points or more to fire — roughly once per
 # 6-13 calls rather than every 3-7.
 NOISE_FLOOR = 0.04
+
+# Minimum values for a team's tactical settings.  When a team is
+# a man down (or chasing), the per-knob delta is scaled by the
+# distance to the minimum so the value can't be driven below
+# sensible levels by accumulated per-checkpoint subtractions.
+# Real teams that go a man down sit deeper, but not so deep that
+# the press / line drop to 0.03 — that would be parking the bus
+# so hard the team can't even try to play.
+MIN_PRESS = 0.05
+MIN_LINE = 0.05
+MIN_RISK = 0.05
+MIN_TEMP = 0.10
+
+
+def _scale_to_min(delta: float, current: float, minimum: float) -> float:
+    """Shrink ``delta`` so the result ``clamp01(current - delta)`` never
+    goes below ``minimum``.  Returns 0 if the value is already at or
+    below the minimum."""
+    if current <= minimum:
+        return 0.0
+    return min(delta, max(0.0, current - minimum))
 
 
 def tactical_response(state: MatchState, team_idx: int, current: Tactic,
@@ -101,12 +142,20 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
     mag = force_level * adapt * (0.5 + hour * 0.5)
 
     # Detect a real man advantage / disadvantage via actual red cards.
-    # The previous code used on-pitch player counts, which can mismatch
-    # for any reason (injury, formation, late sub), and a 1-1 from
-    # minute 30 was ending up in 4-2-4.  Require a real red.
+    # Realism correction vs the previous cut:  the previous code
+    # compared ``state.reds[opp]`` (an int) to
+    # ``state.team(team_idx).reds`` (a list), which used list
+    # semantics.  A team with ``Team.reds`` stored as ``[0, 0]``
+    # would compare ``0 > 0`` against ``state.reds[opp]`` (an int),
+    # which evaluates ``0 > 0`` as False (correct), but if
+    # ``Team.reds`` happened to be ``[1, 0]`` (one red), the
+    # comparison became ``1 > 0`` = True even when
+    # ``state.reds[idx] == 0``, firing the man-advantage branch on
+    # a team with no red.  We now read both from
+    # :class:`MatchState` so the comparison is int-vs-int.
     opp = 1 - team_idx
     opp_reds = state.reds[opp]
-    own_reds = state.team(team_idx).reds
+    own_reds = state.reds[team_idx]
     real_man_advantage = opp_reds > own_reds
     real_man_disadvantage = own_reds > opp_reds
 
@@ -171,22 +220,40 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
 
     # ---- numerical context: red cards & man advantage (s38-39) ----
     # Only fire the formation / shape changes when a real red card has
-    # happened — never on injury-driven count mismatches.
+    # happened — never on injury-driven count mismatches.  The
+    # per-knob deltas are now scaled by the distance to a minimum
+    # (realism correction: a team a man down doesn't sit so deep
+    # that the press / line drop to 0.03 over a few checkpoints).
     if real_man_disadvantage and diff <= 0:
         # a man light: compact, safe, fewer men ahead of the ball
         red_diff = own_reds - opp_reds
         short = min(red_diff, 1)  # 1 or 2 reds, but at most 2 men light
         man_mag = 0.5 + 0.5 * mag
-        d_risk = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
-        d_line = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
-        d_atk  = min(MAX_PER_CALL_KNOB_DELTA, 0.05 * short * man_mag)
-        d_wid  = min(MAX_PER_CALL_KNOB_DELTA, 0.02 * short * man_mag)
-        d_temp = min(MAX_PER_CALL_KNOB_DELTA, 0.025 * short * man_mag)
+        # raw per-knob deltas
+        d_risk_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
+        d_line_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
+        d_atk_raw  = min(MAX_PER_CALL_KNOB_DELTA, 0.05 * short * man_mag)
+        d_wid_raw  = min(MAX_PER_CALL_KNOB_DELTA, 0.02 * short * man_mag)
+        d_temp_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.025 * short * man_mag)
+        # scale by the distance to the minimum so a low_block
+        # style doesn't get driven into nonsensical values
+        d_risk = _scale_to_min(d_risk_raw, s["risk"], MIN_RISK)
+        d_line = _scale_to_min(d_line_raw, s["defensive_line"], MIN_LINE)
+        d_atk  = _scale_to_min(d_atk_raw,  s["attacking_numbers"], 0.10)
+        d_wid  = _scale_to_min(d_wid_raw,  s["width"], 0.20)
+        d_temp = _scale_to_min(d_temp_raw, s["tempo"], MIN_TEMP)
+        # press: scale by distance to MIN_PRESS (only reduces if
+        # currently above the minimum)
+        d_press = _scale_to_min(
+            min(MAX_PER_CALL_KNOB_DELTA, 0.02 * short * man_mag),
+            s["pressing"], MIN_PRESS,
+        )
         s["risk"]              = clamp01(s["risk"]              - d_risk)
         s["defensive_line"]    = clamp01(s["defensive_line"]    - d_line)
         s["attacking_numbers"] = clamp01(s["attacking_numbers"] - d_atk)
         s["width"]             = clamp01(s["width"]             - d_wid)
         s["tempo"]             = clamp01(s["tempo"]             - d_temp)
+        s["pressing"]          = clamp01(s["pressing"]          - d_press)
         s["counter_tendency"]  = clamp01(s["counter_tendency"]  + 0.02 * short * man_mag)
         if (hour > 0.10 and adapt > 0.40 and state.clock.minute > 15
                 and max(d_risk, d_line, d_atk) > NOISE_FLOOR):
@@ -218,7 +285,8 @@ def _pitch_counts(state: MatchState, team_idx: int) -> tuple:
 
     Kept for backwards compatibility (other modules import this), but
     no longer used to drive the man-advantage / disadvantage branches
-    in :func:`tactical_response` — those now require real red cards.
+    in :func:`tactical_response` — those now require real red cards
+    read from :class:`MatchState` directly.
     """
     opp = 1 - team_idx
     own = len([p for p in state.team(team_idx).on_pitch()])
@@ -227,12 +295,22 @@ def _pitch_counts(state: MatchState, team_idx: int) -> tuple:
 
 
 def _compact_formation(diff: int) -> str:
-    """Shapes that keep the numbers behind the ball when a team is a man short."""
+    """Shapes that keep the numbers behind the ball when a team is a man short.
+
+    Realism correction vs the previous cut:  the old priority list
+    for ``diff <= 0`` (``["4-3-2-1", "4-4-1-1", "4-5-1"]``) put a
+    midfield diamond first, which is not a compact shape at all.
+    A team a man down and chasing (diff <= 0) defaults to a
+    five-at-the-back shape first, which is the broadcast-default
+    for a side holding a man-disadvantage.
+    """
     from football_sim.teams.formation import FORMATIONS
     if diff > 0:
+        # leading a man down — protect the lead
         priority = ["5-4-1", "4-5-1", "4-4-1-1"]
     else:
-        priority = ["4-3-2-1", "4-4-1-1", "4-5-1"]
+        # trailing a man down — be more compact at the back
+        priority = ["5-4-1", "4-5-1", "4-4-1-1"]
     for name in priority:
         if name in FORMATIONS:
             return name

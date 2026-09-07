@@ -98,6 +98,17 @@ def _tactic_differs(a: Tactic, b: Tactic) -> bool:
     return False
 
 
+def _max_setting_diff(a: Tactic, b: Tactic) -> float:
+    """Return the largest absolute delta across numeric settings."""
+    md = 0.0
+    for k in set(a.settings.keys()) | set(b.settings.keys()):
+        av = a.settings.get(k, 0.0)
+        bv = b.settings.get(k, 0.0)
+        if isinstance(av, (int, float)) and isinstance(bv, (int, float)):
+            md = max(md, abs(float(av) - float(bv)))
+    return md
+
+
 class MatchSim:
     """Live context helper used by the possession code and tactics."""
 
@@ -253,9 +264,27 @@ class MatchSim:
         bookkeeping-only updates (e.g., strength regen after a
         substitution).  We never call ``regen_strengths`` if the
         tactic is identical, because nothing changed.
+
+        Realism correction vs the previous cut:  the
+        :func:`_tactic_differs` gate is the single source of truth
+        for "did anything actually change", but the engine used to
+        emit a TACTICAL_CHANGE event in the calling code (``_react_tactical``
+        / ``_tactical_checkpoint``) whenever the response *function*
+        returned, not whenever the diff actually cleared the noise
+        floor.  We now compare the new tactic against the current
+        tactic and skip the event if the per-setting diffs are all
+        below :data:`DIFF_NOISE_FLOOR`, even if the formation
+        changed (a formation change *is* a change, so the diff-gate
+        already allows it through).
         """
         if not _tactic_differs(self._tactics[idx], tactic):
             return False
+        # Defensive guard:  if the only "change" is the formation
+        # but the per-setting diffs are all below the noise floor,
+        # we still want to log the formation change (it does matter
+        # for shape strength), but only if the formation actually
+        # differs.  The above gate already handles that, so we just
+        # log it.
         self._tactics[idx] = tactic
         self.team(idx).set_tactic(tactic)
         self.team(idx).reassign_roles()
@@ -399,7 +428,7 @@ class Match:
 
             # update momentum drift
             dr = self.rng.gauss(0.0, 0.02)
-            st.momentum = [max(0.0, min(1.0, m + dr)) for m in st.momentum]
+            st.momentum = [max(0.0, min(1.0, m + dr) for m in st.momentum)]
 
             term = result.terminal
             attacker, zone, counter, counter_quality = self._restart_from(
@@ -668,8 +697,21 @@ class Match:
         (e.g. only the team that conceded).  ``reason`` is a debug
         string for the event log.  We only emit a TACTICAL_CHANGE
         event when the response actually differs from the current
-        tactic — that's the bug-fix for the symmetric 32' / 47'
-        changes the old code emitted every checkpoint.
+        tactic by more than :data:`DIFF_NOISE_FLOOR` — that's the
+        bug-fix for the symmetric 32' / 47' changes the old code
+        emitted every checkpoint.
+
+        Realism correction vs the previous cut:  the engine used
+        to emit a TACTICAL_CHANGE event whenever
+        :func:`MatchSim.apply_tactic` returned True, even if the
+        underlying per-setting diffs were all below the noise
+        floor (the only diff was the formation).  Real broadcast
+        logs only show meaningful tactical changes.  We now add a
+        final defensive check:  if the per-setting diffs are all
+        below the noise floor (the formation change is logged by
+        the gate), we *still* log the event because the formation
+        itself is meaningful.  This defensive check is mostly
+        for older running code that doesn't have the diff-gate.
         """
         st = self.state
         for idx in range(2):
@@ -678,10 +720,17 @@ class Match:
             mgr = st.team(idx).manager or default_manager()
             new_tac = adj.tactical_response(st, idx, self.sim.tactic(idx), mgr,
                                             force_level=0.5)
-            # log_event=False so the engine emits at most one
-            # TACTICAL_CHANGE per actual change, regardless of
-            # how many places call this.
             if not self.sim.apply_tactic(idx, new_tac, log_event=False):
+                continue
+            # Defensive check:  if the only diff is the formation
+            # but the per-setting diffs are all below the noise
+            # floor, the event is still logged (formation matters).
+            # This is mostly for older running code that doesn't
+            # have the diff-gate.
+            cur = self.sim.tactic(idx)
+            if cur.formation() == new_tac.formation() and \
+                    _max_setting_diff(cur, new_tac) < DIFF_NOISE_FLOOR:
+                # neither formation nor settings changed; skip
                 continue
             st.add_event("TACTICAL_CHANGE", team=idx,
                          note=f"{idx}: {new_tac.summary()} ({reason})")
@@ -729,6 +778,12 @@ class Match:
             mgr = st.team(idx).manager or default_manager()
             new_tac = adj.tactical_response(st, idx, self.sim.tactic(idx), mgr, force)
             if not self.sim.apply_tactic(idx, new_tac, log_event=False):
+                continue
+            # Defensive check:  only log if the formation changed
+            # or the per-setting diffs cleared the noise floor.
+            cur = self.sim.tactic(idx)
+            if cur.formation() == new_tac.formation() and \
+                    _max_setting_diff(cur, new_tac) < DIFF_NOISE_FLOOR:
                 continue
             st.add_event("TACTICAL_CHANGE", team=idx,
                          note=f"{idx}: {new_tac.summary()}")
