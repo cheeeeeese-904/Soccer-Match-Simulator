@@ -1,0 +1,144 @@
+"""Dynamic tactical adjustments (sections 21, 38, 39 of the blueprint).
+
+The score shapes behaviour: winning = more conservative, drawing =
+depends on context, losing = more aggressive — and the effect grows with
+time remaining.  A manager's tendencies (adaptability, defensive
+tendency, risk tolerance) decide how far they actually go, including
+formation changes.
+"""
+
+from __future__ import annotations
+
+from football_sim.core.match_state import MatchState
+from football_sim.teams.tactics import Tactic
+from football_sim.world.manager import Manager
+
+
+def tactical_response(state: MatchState, team_idx: int, current: Tactic,
+                      manager: Manager, force_level: float = 1.0) -> Tactic:
+    """Produce the tactic the team *wants* to play now, given the score.
+
+    ``force_level`` 0..1 (how late/desperate).  Returns a copied tactic.
+    """
+    t = current.copy()
+    s = t.settings
+    diff = state.goal_differential(team_idx)
+    minutes = state.clock.minute
+    urgency = state.team_urgency(team_idx)
+    hour = min(minutes, 90.0) / 90.0
+
+    adapt = manager.adaptability * 0.7 + 0.3
+    def_tend = manager.defensive_tendency
+    risk_tol = manager.risk_tolerance
+
+    mag = force_level * adapt * (0.5 + hour * 0.5)
+
+    if diff < 0:
+        # chasing
+        need = min(1.0, 0.4 + (-diff) * 0.2 + urgency * 0.3)
+        s["risk"] = clamp01(s["risk"] + need * 0.30 * mag)
+        s["mentality"] = clamp01(s["mentality"] + need * 0.35 * mag)
+        s["defensive_line"] = clamp01(s["defensive_line"] + need * 0.20 * mag)
+        s["tempo"] = clamp01(s["tempo"] + need * 0.25 * mag)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] + need * 0.25 * mag)
+        s["pressing"] = clamp01(s["pressing"] + need * 0.15 * mag)
+        s["width"] = clamp01(s["width"] + need * 0.15 * mag)
+        # desperate managers try a formation change late
+        if diff <= -1 and hour > 0.55 and adapt > 0.45 \
+                and state.clock.minute > 60:
+            t.set_formation(_attack_formation(t.formation()))
+    elif diff > 0:
+        # protecting
+        need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
+        s["risk"] = clamp01(s["risk"] - need * 0.30)
+        s["mentality"] = clamp01(s["mentality"] - need * 0.30)
+        s["defensive_line"] = clamp01(s["defensive_line"] - need * 0.25)
+        s["tempo"] = clamp01(s["tempo"] - need * 0.20)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] - need * 0.20)
+        s["pressing"] = clamp01(s["pressing"] - need * 0.15)
+        s["width"] = clamp01(s["width"] - need * 0.15)
+        if diff >= 1 and hour > 0.6 and def_tend > 0.5 \
+                and state.clock.minute > 70:
+            t.set_formation(_defensive_formation(t.formation()))
+    else:
+        # level: slight home advantage / risk of losing big derby
+        s["risk"] = clamp01(s["risk"] + (0.5 - risk_tol) * 0.05 * mag)
+
+    # ---- numerical context: red cards & man advantage (s38-39) ----
+    own, their = _pitch_counts(state, team_idx)
+    if own < their:
+        # a man light: compact, safe, fewer men ahead of the ball
+        short = min(their - own, 2)
+        man_mag = 0.5 + 0.5 * mag
+        s["risk"] = clamp01(s["risk"] - 0.18 * short * man_mag)
+        s["defensive_line"] = clamp01(s["defensive_line"] - 0.20 * short * man_mag)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] - 0.25 * short * man_mag)
+        s["width"] = clamp01(s["width"] - 0.10 * short * man_mag)
+        s["tempo"] = clamp01(s["tempo"] - 0.12 * short * man_mag)
+        s["counter_tendency"] = clamp01(s["counter_tendency"] + 0.10 * short * man_mag)
+        if hour > 0.10 and adapt > 0.40 and state.clock.minute > 15:
+            t.set_formation(_compact_formation(diff))
+    elif own > their:
+        # the stronger side by a man pushes its numerical edge
+        lift = min(own - their, 2)
+        man_mag = 0.5 + 0.5 * mag
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] + 0.24 * lift * man_mag)
+        s["width"] = clamp01(s["width"] + 0.14 * lift * man_mag)
+        s["defensive_line"] = clamp01(s["defensive_line"] + 0.16 * lift * man_mag)
+        s["pressing"] = clamp01(s["pressing"] + 0.10 * lift * man_mag)
+        if diff >= 0 and hour > 0.15 and state.clock.minute > 30:
+            t.set_formation(_push_formation())
+
+    return t
+
+
+def _pitch_counts(state: MatchState, team_idx: int) -> tuple:
+    opp = 1 - team_idx
+    own = len([p for p in state.team(team_idx).on_pitch()])
+    their = len([p for p in state.team(opp).on_pitch()])
+    return own, their
+
+
+def _compact_formation(diff: int) -> str:
+    """Shapes that keep the numbers behind the ball when a team is a man short."""
+    from football_sim.teams.formation import FORMATIONS
+    if diff > 0:
+        priority = ["5-4-1", "4-5-1", "4-4-1-1"]
+    else:
+        priority = ["4-3-2-1", "4-4-1-1", "4-5-1"]
+    for name in priority:
+        if name in FORMATIONS:
+            return name
+    return next(iter(FORMATIONS))
+
+
+def _push_formation() -> str:
+    """Shapes that get more bodies forward for the man-advantage side."""
+    from football_sim.teams.formation import FORMATIONS
+    for name in ("4-2-4", "3-4-3", "4-2-2-2"):
+        if name in FORMATIONS:
+            return name
+    return next(iter(FORMATIONS))
+
+
+def _attack_formation(current: dict) -> str:
+    from football_sim.teams.formation import FORMATIONS
+    priority = ["4-2-4", "4-3-3", "4-2-3-1", "3-5-2", "4-4-2"]
+    for name in priority:
+        if name in FORMATIONS:
+            # prefers a shape with 2 strikers when applicable
+            return name
+    return next(iter(FORMATIONS))
+
+
+def _defensive_formation(current: dict) -> str:
+    from football_sim.teams.formation import FORMATIONS
+    priority = ["5-4-1", "5-3-2", "4-5-1", "4-4-2"]
+    for name in priority:
+        if name in FORMATIONS:
+            return name
+    return next(iter(FORMATIONS))
+
+
+def clamp01(v: float) -> float:
+    return max(0.0, min(1.0, float(v)))
