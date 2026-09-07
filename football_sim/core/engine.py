@@ -48,11 +48,19 @@ REFEREE_NAMES = (
 
 
 # Tactic-diff noise floor.  Two tactics are treated as identical if
-# every setting differs by less than this.  Set to 0.02 to align with
+# every setting differs by less than this.  Set to 0.04 to align with
 # :data:`football_sim.tactics.adjustments.NOISE_FLOOR`, so a single
 # checkpoint whose total per-knob moves are below the floor gets
 # dropped silently instead of polluting the log.
-DIFF_NOISE_FLOOR = 0.02
+#
+# Realism correction vs the previous 0.02 floor:  the per-knob deltas
+# in :func:`tactical_response` are ~0.003-0.006 per call, so with
+# 0.02 the diff-gate fires every 3-7 calls, producing
+# TACTICAL_CHANGE events for changes of 0.01-0.02 that aren't
+# meaningful to a viewer.  0.04 means a change needs to be 0.04
+# or more to fire, which is roughly once per 6-13 calls — a more
+# broadcast-like cadence.
+DIFF_NOISE_FLOOR = 0.04
 
 
 def _tactic_differs(a: Tactic, b: Tactic) -> bool:

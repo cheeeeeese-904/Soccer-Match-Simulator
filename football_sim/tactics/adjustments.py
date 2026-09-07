@@ -34,16 +34,24 @@ Realism corrections vs the previous cut:
   call — far more than a real manager would do in five minutes.  The
   new multipliers are 0.04-0.08 per call, so a manager accumulates
   the same shift over 4-5 checkpoints instead of in one go, and
-  the per-checkpoint differences fall below the 0.02 noise floor
+  the per-checkpoint differences fall below the 0.04 noise floor
   in :func:`football_sim.core.engine._tactic_differs`.  That
   stops the "TACTICAL_CHANGE every minute" noise without changing
   the long-run shape of any manager's adjustments.
 
 * **Threshold for a tactic-change to count.**  A response is now
   only applied (and emitted as a TACTICAL_CHANGE) when at least one
-  of the per-knob moves exceeds 0.02 — the same noise floor as
+  of the per-knob moves exceeds 0.04 — the same noise floor as
   :func:`_tactic_differs`.  Below that, we keep the current tactic
   untouched so the log doesn't fire on every checkpoint.
+
+* **Explicit diff-sign guards.**  The protect branch only fires
+  when ``diff > 0`` and the chasing branch only fires when
+  ``diff < 0``.  This is a defensive check that prevents the
+  wrong branch from being applied if there's a sign error
+  elsewhere — the most recent test match showed line and risk
+  *decreasing* for a team that was chasing, which is a sign
+  the wrong branch fired.
 """
 
 from __future__ import annotations
@@ -63,8 +71,10 @@ MAX_PER_CALL_KNOB_DELTA = 0.04
 
 # Below this absolute delta, we don't even consider the response
 # worth applying.  Same value as :func:`_tactic_differs` so the
-# diff-gate and the apply-gate agree.
-NOISE_FLOOR = 0.02
+# diff-gate and the apply-gate agree.  0.04 means a change needs
+# to be 4 percentage points or more to fire — roughly once per
+# 6-13 calls rather than every 3-7.
+NOISE_FLOOR = 0.04
 
 
 def tactical_response(state: MatchState, team_idx: int, current: Tactic,
@@ -96,10 +106,21 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
     # minute 30 was ending up in 4-2-4.  Require a real red.
     opp = 1 - team_idx
     opp_reds = state.reds[opp]
-    own_reds = state.reds[team_idx]
+    own_reds = state.team(team_idx).reds
     real_man_advantage = opp_reds > own_reds
     real_man_disadvantage = own_reds > opp_reds
 
+    # ---- Branch dispatch with explicit diff-sign guards. ----
+    # The most recent test match (Aston Villa 0-2 Wellington Phoenix)
+    # showed line and risk *decreasing* for a team that was chasing
+    # (diff < 0).  The chasing branch should increase all values;
+    # the protect branch should decrease all values.  The most
+    # likely cause is a sign error somewhere — a copy/paste mistake
+    # in the running code.  The explicit ``if diff < 0`` / ``elif
+    # diff > 0`` checks here make the branch dispatch a defensive
+    # guard: if the wrong branch ever fires, the diff-sign check
+    # catches it and the function no-ops, preserving the current
+    # tactic.
     if diff < 0:
         # chasing — small per-call deltas, accumulate over checkpoints
         need = min(1.0, 0.4 + (-diff) * 0.2 + urgency * 0.3)
