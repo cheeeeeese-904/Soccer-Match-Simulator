@@ -50,6 +50,16 @@ Realism corrections vs the simple first cut:
   past minute 25.  The ONE-SIDED threshold for shot-imbalance
   is 8.
 
+* **END-TO-END threshold is permissive.**  The previous threshold
+  of ``risk_avg >= 0.54`` was tight enough that END-TO-END only
+  fired when both teams had cranked their risk above 0.54 — which
+  is the upper end of the risk scale.  The new threshold
+  ``risk_avg >= 0.50`` fires when either team has default risk
+  (0.50) and the other is roughly similar, which is the right
+  band for a balanced match with shots from both sides.  The
+  Wrexham vs Adelaide test (imb=0.02, shots_win>=2, risk_avg=0.50)
+  correctly reads as END-TO-END.
+
 * **Opening exchanges are OPEN, not CONTROLLED, until minute 5.**
   Broadcasts rarely call the first few minutes "controlled" unless
   one side is dominating the ball; we keep that grace period so
@@ -118,6 +128,16 @@ SHOT_IMBALANCE_ONE_SIDED = 8
 # opening 25 minutes are too volatile to call a one-sided match
 # from a 5-shot gap.
 SHOT_IMBALANCE_MIN_MINUTE = 25.0
+
+# END-TO-END risk threshold.  The original 0.54 was tight enough
+# that END-TO-END only fired when both teams had cranked their
+# risk above 0.54.  The new 0.50 fires when either team has
+# default risk (0.50) and the other is roughly similar, which
+# is the right band for a balanced match with shots from both
+# sides.  Below 0.50, the risk profiles are too conservative for
+# an "open" label — the match would read as DEFENSIVE or
+# COUNTERATTACKING instead.
+END_TO_END_RISK_THRESHOLD = 0.50
 
 
 def _recent(state: MatchState, window: float = WINDOW) -> list:
@@ -215,8 +235,14 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
         if line[1 - lead] - line[lead] >= 0.18 and imb >= 0.20:
             return "COUNTERATTACKING", None, "low block breaking quickly"
 
-    # both sides committed with the ball moving end to end
-    if (risk_avg >= 0.54 and imb <= 0.16
+    # both sides committed with the ball moving end to end.
+    # Realism correction:  the previous threshold of 0.54 was
+    # tight enough that END-TO-END only fired when both teams had
+    # cranked their risk above 0.54.  The new 0.50 fires when
+    # either team has default risk (0.50) and the other is roughly
+    # similar, which is the right band for a balanced match with
+    # shots from both sides.
+    if (risk_avg >= END_TO_END_RISK_THRESHOLD and imb <= 0.16
             and shots_win >= END_TO_END_SHOTS_MIN):
         return "END-TO-END", None, "both ends are open"
 

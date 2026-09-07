@@ -32,17 +32,15 @@ Realism improvements vs the simple base model:
 
 Realism corrections vs the previous cut:
 
-* **Sanction probability tightened up to real-world bands.**  The
-  previous cut had ``YELLOW_BASE=0.05, YELLOW_SEVERITY_SLOPE=0.35``,
-  which gives ~22% per foul at severity 0.5 and ~38% at severity 0.7.
-  Real Premier League matches see ~20-25% of called fouls earn a
-  card, with most cards going to the higher-severity fouls.  The
-  new ``YELLOW_BASE=0.07, YELLOW_SEVERITY_SLOPE=0.40`` gives ~25%
-  at severity 0.5 and ~45% at severity 0.7 — closer to the
-  real-world distribution and enough that 19 fouls in a match
-  yields 3-5 cards instead of 1-2.  This was the bug where the
-  most recent test match (Wellington 1-0 Morocco) had 19 fouls and
-  only 2 yellows.
+* **Sanction probability calibrated to real-world bands.**  The
+  previous cut had ``YELLOW_BASE=0.07, YELLOW_SEVERITY_SLOPE=0.40``,
+  which gives ~27% per foul at severity 0.5 and ~45% at severity
+  0.7.  That was a touch high — the Wrexham vs Adelaide test match
+  saw 10 fouls produce 5 yellows, which is ~50% per foul — well
+  above the real-world ~20-25% rate.  The new
+  ``YELLOW_BASE=0.04, YELLOW_SEVERITY_SLOPE=0.25`` gives ~17% at
+  severity 0.5 and ~33% at severity 0.7 — so 10 fouls yields
+  1-3 cards, matching the real-world distribution.
 
 * **Booked players are not protected.**  The previous code returned
   ``"none"`` for any sub-0.80 severity on a booked player, which
@@ -81,17 +79,16 @@ FATIGUE_SEVERITY_ONSET = 60.0
 FATIGUE_SEVERITY_FACTOR = 0.0025
 
 # Yellow card probability base and per-severity slope for the
-# typical (non-booked) player.  Old code was 0.03 + sev*0.60*(...)
-# which gave 33% per foul at severity 0.5.  Real per-foul card rate
-# is ~20-25%, so 0.05 + sev*0.35*(...) gives ~22% at severity 0.5
-# and ~38% at severity 0.7 — i.e. a 5-yellow match in 18 fouls,
-# which is a touch high but in the real-world band.  Bumped to
-# 0.07 + sev*0.40 so 19 fouls yields 3-5 cards (real-world
-# average) rather than 1-2 (previous bug).  Severity is still the
-# dominant knob — a 0.3-severity tactical foul has a much lower
-# card rate than a 0.7-severity reckless challenge.
-YELLOW_BASE = 0.07
-YELLOW_SEVERITY_SLOPE = 0.40
+# typical (non-booked) player.  Real Premier League matches see
+# ~20-25% of called fouls earn a card, with most cards going to
+# the higher-severity fouls.  The new ``YELLOW_BASE=0.04,
+# YELLOW_SEVERITY_SLOPE=0.25`` gives ~17% at severity 0.5 and
+# ~33% at severity 0.7 — so 10 fouls yields 1-3 cards, matching
+# the real-world distribution.  Severity is still the dominant
+# knob — a 0.3-severity tactical foul has a much lower card rate
+# than a 0.7-severity reckless challenge.
+YELLOW_BASE = 0.04
+YELLOW_SEVERITY_SLOPE = 0.25
 
 # Severity thresholds for "second yellow on a booked player".
 # Real refs give a second yellow for cynical 0.5+ fouls on booked
