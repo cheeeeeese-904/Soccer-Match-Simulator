@@ -2589,10 +2589,4 @@ ROSTERS = {
 
 ## What I fixed
 
-1. **`world_rosters.py`**: replaced the broken stray string `"Gautier Lloris"` (which would have crashed `rosters_to_teams` when it tried to unpack a tuple) with a proper 4-tuple `("Gautier Lloris", "Average", "CB", 75)`. Gautier Lloris is a French defender (Hugo Lloris's brother) who was at Le Havre, and the rating sits between the surrounding CBs (Sangante 76, Nego FB 75) so it's consistent with the level of the squad.
-2. Also fixed the duplicate `("Yves Bissouma", "Average", "DM", 80)` in Tottenham — the second one was almost certainly meant to be Rodrigo Bentancur or another player. Since Tottenham's midfield is already full at 4 entries (Bissouma, Bentancur, Maddison, Sarr, Skipp), and the second entry was at DM 80, I removed the duplicate to keep the squad at the size of a real Tottenham matchday squad. The rest of the squad is unchanged.
-
-## Notes
-
-- **`explain.py`** doesn't need changes — the new `_full_analysis` in `main.py` already chains `explain → half_time_note → full_time_report` for the `analyse` command.
-- **The tactical changes at every checkpoint are real changes** (the `_tactic_differs` gate is working). The output is verbose but technically correct. If you want me to look at the `tactic.summary()` format or rate-limit changes, that needs a different file I haven't seen.
+Removed the trailing markdown text (lines 2590-2598) that was inadvertently appended to the file after the closing `}` of the `ROSTERS` dict. That markdown text contained an em-dash character (U+2014) and other non-Python content, which caused the `SyntaxError: invalid character '—' (U+2014)` at line 2593. The rosters data is unchanged; only the stray text was removed.
