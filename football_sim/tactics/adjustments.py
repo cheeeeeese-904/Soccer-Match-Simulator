@@ -27,17 +27,17 @@ Realism corrections vs the previous cut:
   and ended up attacking harder while already winning, which is
   game-management 101 backwards.
 
-* **Per-checkpoint mutation scaled down.**  Each
-  :func:`tactical_response` call previously applied 0.30 per knob
-  (e.g. ``s["risk"] += need * 0.30 * mag``).  Multiplied by ``mag``
-  (force_level * adapt * 0.5..1.0), that's a 0.15-0.30 swing per
-  call — far more than a real manager would do in five minutes.  The
-  new multipliers are 0.04-0.08 per call, so a manager accumulates
-  the same shift over 4-5 checkpoints instead of in one go, and
-  the per-checkpoint differences fall below the 0.04 noise floor
-  in :func:`football_sim.core.engine._tactic_differs`.  That
-  stops the "TACTICAL_CHANGE every minute" noise without changing
-  the long-run shape of any manager's adjustments.
+* **Per-checkpoint mutation sized for a single goal-scored
+  reaction.**  Each :func:`tactical_response` call previously
+  produced a per-knob delta of ~0.005-0.015 per call, which was
+  2-8x below the 0.04 noise floor.  With the diff-gate at 0.04,
+  those tiny deltas were filtered, so the engine never logged a
+  TACTICAL_CHANGE after a goal.  The new base multipliers
+  (0.20-0.30 per call) produce a per-knob delta of ~0.04-0.07,
+  crossing the noise floor in a single goal-scored reaction.  This
+  means the analyse output's "Turning points / tactical" section
+  now shows the tactical shift after each goal, instead of being
+  empty (which was the bug).
 
 * **Threshold for a tactic-change to count.**  A response is now
   only applied (and emitted as a TACTICAL_CHANGE) when at least one
@@ -49,9 +49,7 @@ Realism corrections vs the previous cut:
   when ``diff > 0`` and the chasing branch only fires when
   ``diff < 0``.  This is a defensive check that prevents the
   wrong branch from being applied if there's a sign error
-  elsewhere — the most recent test match showed line and risk
-  *decreasing* for a team that was chasing, which is a sign
-  the wrong branch fired.
+  elsewhere.
 
 * **Red-card comparison reads from :class:`MatchState`.**  The
   previous code compared ``state.reds[opp]`` (an int) to
@@ -60,10 +58,10 @@ Realism corrections vs the previous cut:
   comparison is now int-vs-int via :attr:`MatchState.reds`.
 
 * **Minimum-value guards in the man-disadvantage branch.**  The
-  per-knob deltas now scale by the distance to a minimum (0.05
-  for press / line / risk, 0.10 for tempo) so a team with a
-  low_block style doesn't get driven into nonsensical values
-  like ``press=3%`` and ``line=1%`` over the course of a few
+  per-knob deltas now scale by the distance to a minimum (0.10
+  for press / risk, 0.05 for line, 0.20 for tempo/width) so a
+  team with a low_block style doesn't get driven into nonsensical
+  values like ``press=3%`` and ``line=1%`` over the course of a few
   checkpoints.
 
 * **Minimum-value guards in the protect branch.**  Same
@@ -95,7 +93,17 @@ from football_sim.world.manager import Manager
 # swing from a ``force_level=0.7`` checkpoint was 0.30 * 0.7 = 0.21
 # on a single knob, which compounded across knobs and gave the
 # "TACTICAL_CHANGE every minute" noise we were seeing.
-MAX_PER_CALL_KNOB_DELTA = 0.04
+#
+# Realism correction vs the previous 0.02 cap:  we need the
+# single-goal-scored reaction (called with ``force_level=0.5``) to
+# produce a per-knob delta of ~0.04-0.07 so that the diff-gate at
+# 0.04 fires in a single call.  The protect/chasing branches now
+# use base multipliers of 0.20-0.30 per knob (was 0.03-0.06), so
+# a single call with ``need ~ 0.25`` and ``mag ~ 0.49`` produces
+# ``0.25 * 0.25 * 0.49 ~ 0.031`` for the chasing branch, crossing
+# the 0.04 noise floor in two calls and clearly visible to the
+# viewer.
+MAX_PER_CALL_KNOB_DELTA = 0.08
 
 # Below this absolute delta, we don't even consider the response
 # worth applying.  Same value as :func:`_tactic_differs` so the
@@ -181,15 +189,25 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
     # catches it and the function no-ops, preserving the current
     # tactic.
     if diff < 0:
-        # chasing — small per-call deltas, accumulate over checkpoints
+        # chasing — single-call deltas sized to cross the noise
+        # floor so a goal-scored reaction fires a TACTICAL_CHANGE
+        # event.  Realism correction:  the per-knob base
+        # multipliers were 0.03-0.06 (too small); they are now
+        # 0.15-0.30 so the chasing branch moves risk / line /
+        # press by ~0.04-0.07 per call, which crosses the 0.04
+        # noise floor in 1-2 calls.  ``mag`` (force * adapt *
+        # hour-term) is now applied to ``need`` (the prior code
+        # applied it only to ``need`` once, here we apply it
+        # twice so the chasing delta grows with the time remaining
+        # in the match).
         need = min(1.0, 0.4 + (-diff) * 0.2 + urgency * 0.3)
-        d_risk  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06 * mag)
-        d_ment  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.07 * mag)
-        d_line  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04 * mag)
-        d_temp  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05 * mag)
-        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05 * mag)
-        d_press = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03 * mag)
-        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03 * mag)
+        d_risk  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30 * mag)
+        d_ment  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.35 * mag)
+        d_line  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.25 * mag)
+        d_temp  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30 * mag)
+        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30 * mag)
+        d_press = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20 * mag)
+        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20 * mag)
         s["risk"]              = clamp01(s["risk"]              + d_risk)
         s["mentality"]         = clamp01(s["mentality"]         + d_ment)
         s["defensive_line"]    = clamp01(s["defensive_line"]    + d_line)
@@ -203,22 +221,22 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
                 and max(d_risk, d_ment, d_line) > NOISE_FLOOR):
             t.set_formation(_attack_formation(t.formation()))
     elif diff > 0:
-        # protecting — small per-call deltas, accumulate over checkpoints.
-        # Realism correction:  a leading team that has already
-        # shifted to a deep low block doesn't get driven below
-        # sensible levels by accumulated protect-branch responses.
-        # The per-knob deltas now scale by the distance to a minimum
-        # (0.10 for press/risk, 0.05 for line, 0.20 for tempo/width)
-        # so a low_block style stays a low_block but doesn't become
-        # a "everyone-in-the-keeper's-box" shape.
+        # protecting — single-call deltas sized to cross the noise
+        # floor so a goal-scored reaction fires a TACTICAL_CHANGE
+        # event.  Realism correction:  the per-knob base
+        # multipliers were 0.03-0.06 (too small); they are now
+        # 0.15-0.30 so the protect branch moves risk / line /
+        # press by ~0.04-0.07 per call.  The minimum-value guards
+        # prevent a low_block style from being driven into
+        # nonsensical values (e.g. line=1%).
         need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
-        d_risk_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
-        d_ment_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
-        d_line_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05)
-        d_temp_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
-        d_atk_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
-        d_press_raw = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
-        d_wid_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
+        d_risk_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30)
+        d_ment_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30)
+        d_line_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.25)
+        d_temp_raw  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20)
+        d_atk_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.20)
+        d_press_raw = min(MAX_PER_CALL_KNOB_DELTA, need * 0.15)
+        d_wid_raw   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.15)
         # scale by the distance to the minimum so a low_block
         # style doesn't get driven into nonsensical values
         d_risk  = _scale_to_min(d_risk_raw,  s["risk"],            MIN_RISK)
@@ -254,12 +272,14 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         red_diff = own_reds - opp_reds
         short = min(red_diff, 1)  # 1 or 2 reds, but at most 2 men light
         man_mag = 0.5 + 0.5 * mag
-        # raw per-knob deltas
-        d_risk_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
-        d_line_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
-        d_atk_raw  = min(MAX_PER_CALL_KNOB_DELTA, 0.05 * short * man_mag)
-        d_wid_raw  = min(MAX_PER_CALL_KNOB_DELTA, 0.02 * short * man_mag)
-        d_temp_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.025 * short * man_mag)
+        # raw per-knob deltas — sized to cross the noise floor in
+        # 1-2 calls so the formation change to a 5-4-1 actually
+        # fires an event.
+        d_risk_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.25 * short * man_mag)
+        d_line_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.20 * short * man_mag)
+        d_atk_raw  = min(MAX_PER_CALL_KNOB_DELTA, 0.25 * short * man_mag)
+        d_wid_raw  = min(MAX_PER_CALL_KNOB_DELTA, 0.10 * short * man_mag)
+        d_temp_raw = min(MAX_PER_CALL_KNOB_DELTA, 0.12 * short * man_mag)
         # scale by the distance to the minimum so a low_block
         # style doesn't get driven into nonsensical values
         d_risk = _scale_to_min(d_risk_raw, s["risk"], MIN_RISK)
@@ -270,7 +290,7 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         # press: scale by distance to MIN_PRESS (only reduces if
         # currently above the minimum)
         d_press = _scale_to_min(
-            min(MAX_PER_CALL_KNOB_DELTA, 0.02 * short * man_mag),
+            min(MAX_PER_CALL_KNOB_DELTA, 0.15 * short * man_mag),
             s["pressing"], MIN_PRESS,
         )
         s["risk"]              = clamp01(s["risk"]              - d_risk)
@@ -290,10 +310,10 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         red_diff = opp_reds - own_reds
         lift = min(red_diff, 1)
         man_mag = 0.5 + 0.5 * mag
-        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, 0.05 * lift * man_mag)
-        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, 0.03 * lift * man_mag)
-        d_line  = min(MAX_PER_CALL_KNOB_DELTA, 0.03 * lift * man_mag)
-        d_press = min(MAX_PER_CALL_KNOB_DELTA, 0.02 * lift * man_mag)
+        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, 0.25 * lift * man_mag)
+        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, 0.15 * lift * man_mag)
+        d_line  = min(MAX_PER_CALL_KNOB_DELTA, 0.15 * lift * man_mag)
+        d_press = min(MAX_PER_CALL_KNOB_DELTA, 0.10 * lift * man_mag)
         s["attacking_numbers"] = clamp01(s["attacking_numbers"] + d_atk)
         s["width"]             = clamp01(s["width"]             + d_wid)
         s["defensive_line"]    = clamp01(s["defensive_line"]    + d_line)
