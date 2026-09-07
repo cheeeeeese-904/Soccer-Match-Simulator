@@ -1,0 +1,6 @@
+if not self.sim.apply_tactic(idx, new_tac, log_event=False):
+    continue
+cur = self.sim.tactic(idx)
+if cur.formation() == new_tac.formation() and \
+        _max_setting_diff(cur, new_tac) < DIFF_NOISE_FLOOR:
+    continue

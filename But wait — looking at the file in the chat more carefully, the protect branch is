@@ -1,0 +1,2 @@
+need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
+d_risk_raw = min(MAX_PER_CALL_KNOB_DELTA, need * 0.30)
