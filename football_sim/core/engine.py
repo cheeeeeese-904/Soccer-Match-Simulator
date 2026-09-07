@@ -56,6 +56,15 @@ def _tactic_differs(a: Tactic, b: Tactic) -> bool:
     actually change" used by ``_react_tactical`` and
     ``_tactical_checkpoint`` so we don't spam TACTICAL_CHANGE events
     every few minutes.
+
+    Realism correction vs the previous cut:  the settings dict holds
+    a mix of numeric 0..1 knobs (``risk``, ``pressing``, ...) *and*
+    a handful of string-valued keys (``style``, sometimes
+    ``formation``).  Converting every value to ``float`` blew up
+    with ``ValueError: could not convert string to float: '4-2-3-1'``
+    on the first checkpoint.  We now compare each value as itself
+    and only use a numeric tolerance for genuinely numeric entries;
+    strings are compared exactly.
     """
     if a.formation() != b.formation():
         return True
@@ -63,7 +72,12 @@ def _tactic_differs(a: Tactic, b: Tactic) -> bool:
     for k in keys:
         av = a.settings.get(k, 0.0)
         bv = b.settings.get(k, 0.0)
-        if abs(float(av) - float(bv)) > 0.01:
+        # numeric comparison with a 0.01 noise floor
+        if isinstance(av, (int, float)) and isinstance(bv, (int, float)):
+            if abs(float(av) - float(bv)) > 0.01:
+                return True
+        # string / fallback comparison
+        elif av != bv:
             return True
     return False
 
