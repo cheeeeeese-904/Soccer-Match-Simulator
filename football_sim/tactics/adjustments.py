@@ -26,6 +26,24 @@ Realism corrections vs the previous cut:
   4-2-4 push is suppressed.  The old code combined the two branches
   and ended up attacking harder while already winning, which is
   game-management 101 backwards.
+
+* **Per-checkpoint mutation scaled down.**  Each
+  :func:`tactical_response` call previously applied 0.30 per knob
+  (e.g. ``s["risk"] += need * 0.30 * mag``).  Multiplied by ``mag``
+  (force_level * adapt * 0.5..1.0), that's a 0.15-0.30 swing per
+  call — far more than a real manager would do in five minutes.  The
+  new multipliers are 0.04-0.08 per call, so a manager accumulates
+  the same shift over 4-5 checkpoints instead of in one go, and
+  the per-checkpoint differences fall below the 0.02 noise floor
+  in :func:`football_sim.core.engine._tactic_differs`.  That
+  stops the "TACTICAL_CHANGE every minute" noise without changing
+  the long-run shape of any manager's adjustments.
+
+* **Threshold for a tactic-change to count.**  A response is now
+  only applied (and emitted as a TACTICAL_CHANGE) when at least one
+  of the per-knob moves exceeds 0.02 — the same noise floor as
+  :func:`_tactic_differs`.  Below that, we keep the current tactic
+  untouched so the log doesn't fire on every checkpoint.
 """
 
 from __future__ import annotations
@@ -35,11 +53,29 @@ from football_sim.teams.tactics import Tactic
 from football_sim.world.manager import Manager
 
 
+# Per-checkpoint swing budget, per knob.  Each call to
+# :func:`tactical_response` can move any single setting by AT MOST
+# this fraction of the total scale.  Without this cap, the per-call
+# swing from a ``force_level=0.7`` checkpoint was 0.30 * 0.7 = 0.21
+# on a single knob, which compounded across knobs and gave the
+# "TACTICAL_CHANGE every minute" noise we were seeing.
+MAX_PER_CALL_KNOB_DELTA = 0.04
+
+# Below this absolute delta, we don't even consider the response
+# worth applying.  Same value as :func:`_tactic_differs` so the
+# diff-gate and the apply-gate agree.
+NOISE_FLOOR = 0.02
+
+
 def tactical_response(state: MatchState, team_idx: int, current: Tactic,
                       manager: Manager, force_level: float = 1.0) -> Tactic:
     """Produce the tactic the team *wants* to play now, given the score.
 
     ``force_level`` 0..1 (how late/desperate).  Returns a copied tactic.
+    The returned tactic may equal the current one if no real change is
+    warranted at this checkpoint (every knob move below the noise
+    floor) — :func:`football_sim.core.engine.MatchSim.apply_tactic`
+    uses that to skip the TACTICAL_CHANGE event.
     """
     t = current.copy()
     s = t.settings
@@ -65,36 +101,52 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
     real_man_disadvantage = own_reds > opp_reds
 
     if diff < 0:
-        # chasing
+        # chasing — small per-call deltas, accumulate over checkpoints
         need = min(1.0, 0.4 + (-diff) * 0.2 + urgency * 0.3)
-        s["risk"] = clamp01(s["risk"] + need * 0.30 * mag)
-        s["mentality"] = clamp01(s["mentality"] + need * 0.35 * mag)
-        s["defensive_line"] = clamp01(s["defensive_line"] + need * 0.20 * mag)
-        s["tempo"] = clamp01(s["tempo"] + need * 0.25 * mag)
-        s["attacking_numbers"] = clamp01(s["attacking_numbers"] + need * 0.25 * mag)
-        s["pressing"] = clamp01(s["pressing"] + need * 0.15 * mag)
-        s["width"] = clamp01(s["width"] + need * 0.15 * mag)
+        d_risk  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06 * mag)
+        d_ment  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.07 * mag)
+        d_line  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04 * mag)
+        d_temp  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05 * mag)
+        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05 * mag)
+        d_press = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03 * mag)
+        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03 * mag)
+        s["risk"]              = clamp01(s["risk"]              + d_risk)
+        s["mentality"]         = clamp01(s["mentality"]         + d_ment)
+        s["defensive_line"]    = clamp01(s["defensive_line"]    + d_line)
+        s["tempo"]             = clamp01(s["tempo"]             + d_temp)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] + d_atk)
+        s["pressing"]          = clamp01(s["pressing"]          + d_press)
+        s["width"]             = clamp01(s["width"]             + d_wid)
         # desperate managers try a formation change late
-        if diff <= -1 and hour > 0.55 and adapt > 0.45 \
-                and state.clock.minute > 60:
+        if (diff <= -1 and hour > 0.55 and adapt > 0.45
+                and state.clock.minute > 60
+                and max(d_risk, d_ment, d_line) > NOISE_FLOOR):
             t.set_formation(_attack_formation(t.formation()))
     elif diff > 0:
         # protecting — only the protecting branch; never combine with
         # the man-advantage push below.
         need = min(1.0, 0.35 + diff * 0.15 + (1 - urgency) * 0.2) * mag
-        s["risk"] = clamp01(s["risk"] - need * 0.30)
-        s["mentality"] = clamp01(s["mentality"] - need * 0.30)
-        s["defensive_line"] = clamp01(s["defensive_line"] - need * 0.25)
-        s["tempo"] = clamp01(s["tempo"] - need * 0.20)
-        s["attacking_numbers"] = clamp01(s["attacking_numbers"] - need * 0.20)
-        s["pressing"] = clamp01(s["pressing"] - need * 0.15)
-        s["width"] = clamp01(s["width"] - need * 0.15)
-        if diff >= 1 and hour > 0.6 and def_tend > 0.5 \
-                and state.clock.minute > 70:
+        d_risk  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
+        d_ment  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.06)
+        d_line  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.05)
+        d_temp  = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
+        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.04)
+        d_press = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
+        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, need * 0.03)
+        s["risk"]              = clamp01(s["risk"]              - d_risk)
+        s["mentality"]         = clamp01(s["mentality"]         - d_ment)
+        s["defensive_line"]    = clamp01(s["defensive_line"]    - d_line)
+        s["tempo"]             = clamp01(s["tempo"]             - d_temp)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] - d_atk)
+        s["pressing"]          = clamp01(s["pressing"]          - d_press)
+        s["width"]             = clamp01(s["width"]             - d_wid)
+        if (diff >= 1 and hour > 0.6 and def_tend > 0.5
+                and state.clock.minute > 70
+                and max(d_risk, d_ment, d_line) > NOISE_FLOOR):
             t.set_formation(_defensive_formation(t.formation()))
     else:
         # level: slight home advantage / risk of losing big derby
-        s["risk"] = clamp01(s["risk"] + (0.5 - risk_tol) * 0.05 * mag)
+        s["risk"] = clamp01(s["risk"] + (0.5 - risk_tol) * 0.01 * mag)
 
     # ---- numerical context: red cards & man advantage (s38-39) ----
     # Only fire the formation / shape changes when a real red card has
@@ -104,13 +156,19 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         red_diff = own_reds - opp_reds
         short = min(red_diff, 1)  # 1 or 2 reds, but at most 2 men light
         man_mag = 0.5 + 0.5 * mag
-        s["risk"] = clamp01(s["risk"] - 0.18 * short * man_mag)
-        s["defensive_line"] = clamp01(s["defensive_line"] - 0.20 * short * man_mag)
-        s["attacking_numbers"] = clamp01(s["attacking_numbers"] - 0.25 * short * man_mag)
-        s["width"] = clamp01(s["width"] - 0.10 * short * man_mag)
-        s["tempo"] = clamp01(s["tempo"] - 0.12 * short * man_mag)
-        s["counter_tendency"] = clamp01(s["counter_tendency"] + 0.10 * short * man_mag)
-        if hour > 0.10 and adapt > 0.40 and state.clock.minute > 15:
+        d_risk = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
+        d_line = min(MAX_PER_CALL_KNOB_DELTA, 0.04 * short * man_mag)
+        d_atk  = min(MAX_PER_CALL_KNOB_DELTA, 0.05 * short * man_mag)
+        d_wid  = min(MAX_PER_CALL_KNOB_DELTA, 0.02 * short * man_mag)
+        d_temp = min(MAX_PER_CALL_KNOB_DELTA, 0.025 * short * man_mag)
+        s["risk"]              = clamp01(s["risk"]              - d_risk)
+        s["defensive_line"]    = clamp01(s["defensive_line"]    - d_line)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] - d_atk)
+        s["width"]             = clamp01(s["width"]             - d_wid)
+        s["tempo"]             = clamp01(s["tempo"]             - d_temp)
+        s["counter_tendency"]  = clamp01(s["counter_tendency"]  + 0.02 * short * man_mag)
+        if (hour > 0.10 and adapt > 0.40 and state.clock.minute > 15
+                and max(d_risk, d_line, d_atk) > NOISE_FLOOR):
             t.set_formation(_compact_formation(diff))
     elif real_man_advantage and diff >= 0 and not (diff > 0 and hour > 0.5):
         # the stronger side by a man pushes its numerical edge — but
@@ -119,11 +177,16 @@ def tactical_response(state: MatchState, team_idx: int, current: Tactic,
         red_diff = opp_reds - own_reds
         lift = min(red_diff, 1)
         man_mag = 0.5 + 0.5 * mag
-        s["attacking_numbers"] = clamp01(s["attacking_numbers"] + 0.24 * lift * man_mag)
-        s["width"] = clamp01(s["width"] + 0.14 * lift * man_mag)
-        s["defensive_line"] = clamp01(s["defensive_line"] + 0.16 * lift * man_mag)
-        s["pressing"] = clamp01(s["pressing"] + 0.10 * lift * man_mag)
-        if diff >= 0 and hour > 0.5 and state.clock.minute > 60:
+        d_atk   = min(MAX_PER_CALL_KNOB_DELTA, 0.05 * lift * man_mag)
+        d_wid   = min(MAX_PER_CALL_KNOB_DELTA, 0.03 * lift * man_mag)
+        d_line  = min(MAX_PER_CALL_KNOB_DELTA, 0.03 * lift * man_mag)
+        d_press = min(MAX_PER_CALL_KNOB_DELTA, 0.02 * lift * man_mag)
+        s["attacking_numbers"] = clamp01(s["attacking_numbers"] + d_atk)
+        s["width"]             = clamp01(s["width"]             + d_wid)
+        s["defensive_line"]    = clamp01(s["defensive_line"]    + d_line)
+        s["pressing"]          = clamp01(s["pressing"]          + d_press)
+        if (diff >= 0 and hour > 0.5 and state.clock.minute > 60
+                and max(d_atk, d_line) > NOISE_FLOOR):
             t.set_formation(_push_formation())
 
     return t

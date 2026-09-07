@@ -47,6 +47,14 @@ REFEREE_NAMES = (
 )
 
 
+# Tactic-diff noise floor.  Two tactics are treated as identical if
+# every setting differs by less than this.  Set to 0.02 to align with
+# :data:`football_sim.tactics.adjustments.NOISE_FLOOR`, so a single
+# checkpoint whose total per-knob moves are below the floor gets
+# dropped silently instead of polluting the log.
+DIFF_NOISE_FLOOR = 0.02
+
+
 def _tactic_differs(a: Tactic, b: Tactic) -> bool:
     """True iff two tactics differ in any user-visible way.
 
@@ -72,9 +80,9 @@ def _tactic_differs(a: Tactic, b: Tactic) -> bool:
     for k in keys:
         av = a.settings.get(k, 0.0)
         bv = b.settings.get(k, 0.0)
-        # numeric comparison with a 0.01 noise floor
+        # numeric comparison with the noise floor
         if isinstance(av, (int, float)) and isinstance(bv, (int, float)):
-            if abs(float(av) - float(bv)) > 0.01:
+            if abs(float(av) - float(bv)) > DIFF_NOISE_FLOOR:
                 return True
         # string / fallback comparison
         elif av != bv:
