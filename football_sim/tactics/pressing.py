@@ -77,11 +77,19 @@ def effective_press(sim, defending_idx: int, zone: int) -> float:
         avg_fat = sum(p.fatigue for p in pressers) / len(pressers)
         base *= (1.0 - avg_fat / 100.0 * 0.35)
 
+    # Pressing effect is capped by the *relative* quality gap: an elite
+    # back line pressing a weak side is suffocating; a weak side's high
+    # press against a vastly better team is a mirage.  The tactical
+    # ``pressing`` setting alone over-values the underdog's intensity,
+    # so modulate by (def_mean - att_mean)/100 (zero for balanced games).
+    quality_gap = (def_team.mean_ability() - att_team.mean_ability()) / 100.0
+    base += quality_gap * 0.90
+
     # tactical matchup: press intensity vs opponent build-up resilience
     s = def_team.tactic.settings
     intensity = s["pressing"]
     pos = sim.strength(1 - defending_idx)["possession"]
     resilience = (pos / 100.0)
-    matchup = (intensity - 0.5) * 0.15 + (0.5 - resilience) * 0.1
+    matchup = (intensity - 0.5) * 0.08 + (0.5 - resilience) * 0.08
     base += matchup
     return max(0.05, min(0.95, base))

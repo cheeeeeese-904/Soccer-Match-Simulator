@@ -1,0 +1,32 @@
+[Event "Play vs Bot"]
+[Site "Chess.com"]
+[Date "2026.03.17"]
+[Round "-"]
+[White "iamnitgreat"]
+[Black "judit-age9-BOT"]
+[Result "1-0"]
+[CurrentPosition "r1bQkb1r/p4p1p/6p1/2n1P3/6n1/7P/PP6/2KR2NR b - - 3 23"]
+[Timezone "UTC"]
+[ECO "D70"]
+[ECOUrl "https://www.chess.com/openings/Kings-Indian-Defense-Alekhine-Anti-Grunfeld-Neo-Grunfeld-Defense-Goglidze-Attack-4.cxd5"]
+[UTCDate "2026.03.17"]
+[UTCTime "01:02:59"]
+[WhiteElo "404"]
+[BlackElo "1900"]
+[TimeControl "?"]
+[Termination "iamnitgreat won by checkmate"]
+[StartTime "01:02:59"]
+[EndDate "2026.03.17"]
+[EndTime "01:16:09"]
+[Link "https://www.chess.com/analysis/game/computer/927670219/analysis?move=44"]
+[WhiteUrl "https://www.chess.com/bundles/web/images/noavatar_l.84a92436.gif"]
+[WhiteCountry "2"]
+[WhiteTitle ""]
+[BlackUrl "https://images.chesscomfiles.com/uploads/v1/user/529211867.5a22ef04.50x50o.d5e326fb8cfb.png"]
+[BlackCountry "67"]
+[BlackTitle ""]
+
+1. d4 Nf6 2. c4 g6 3. f3 d5 4. cxd5 Qxd5 $2 5. e4 Qd7 6. Nc3 Nc6 $2 7. d5 Ne5 $2 8.
+f4 $1 Neg4 9. e5 Nh5 10. Qf3 c6 11. h3 Nh6 12. g4 Ng7 13. Be3 cxd5 14. Bb5 Qc6 15.
+Nxd5 $3 Ne6 (15... Qxb5 16. Nc7+ $1) 16. Bxc6+ bxc6 17. Nf6+ exf6 18. Qxc6+ Ke7 19.
+O-O-O fxe5 20. fxe5 Nxg4 $2 21. Bc5+ Nxc5 22. Qd6+ Ke8 23. Qd8# 1-0

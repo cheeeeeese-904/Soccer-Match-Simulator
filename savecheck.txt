@@ -1,0 +1,13 @@
+keeper-games: 300  mismatches: 19  with-og: 0  none-gk: 4
+('India', 'Gurpreet Singh Sandhu', 3, 4, 6, 2, 0)
+('Bahrain', 'Sayed Shubbar', 2, 3, 4, 1, 0)
+('Hong Kong', 'Yip Hung Fai', 5, 6, 8, 2, 0)
+('Central African Republic', 'Goroh', 2, 3, 5, 2, 0)
+('Slovakia', 'Dúbravka', 1, 2, 2, 0, 0)
+('Madagascar', 'Melinas', 5, 6, 9, 3, 0)
+('San Marino', 'Elia Benedettini', 4, 5, 6, 1, 0)
+('Faroe Islands', 'Rónaldsson', 2, 3, 9, 6, 0)
+('Faroe Islands', 'Rónaldsson', 3, 4, 5, 1, 0)
+('Austria', 'Alexander Schlager', 2, 3, 6, 3, 0)
+('Russia', 'Safonov', 4, 5, 6, 1, 0)
+('Bangladesh', 'Anisur Rahman', 3, 4, 5, 1, 0)

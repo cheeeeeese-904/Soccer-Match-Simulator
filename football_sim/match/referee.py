@@ -93,11 +93,98 @@ YELLOW_SEVERITY_SLOPE = 0.25
 # Severity thresholds for "second yellow on a booked player".
 # Real refs give a second yellow for cynical 0.5+ fouls on booked
 # players more often than not.
-BOOKED_YELLOW_SEVERITY = 0.30
+BOOKED_YELLOW_SEVERITY = 0.34
 BOOKED_RED_SEVERITY = 0.65
 # Modest bump: a booked player who picks up a high-severity foul
 # has a real chance of getting the second yellow immediately.
 BOOKED_RED_EXTRA_CHANCE = 0.20
+
+# How readily a player who is *already* on a yellow gets booked again.
+#
+# This used to be an implicit 1.0, i.e. roughly a 0.65 chance that any
+# 0.30+ foul by a booked player was a second booking.  At ~21 fouls a
+# match that manufactured so many repeat offences that the yellow and
+# red-card bands could not be satisfied at the same time: every attempt
+# to raise yellows into 3.4-4.6 a match dragged reds up with it, and
+# every attempt to cut reds pushed yellows under 3.4.
+#
+# In real football a second yellow is rare -- total sending-offs are only
+# 0.03-0.15 a match, and only a minority of those are second yellows.
+# Once a booked player *is* cautioned again it must be a dismissal (see
+# foul_terminal in simulation/possession.py), so this scale alone decides
+# the red-card rate: at 0.25 a ca. 6.3 fouls a match by already-booked
+# players produced ~0.34 reds -- every one a second yellow -- roughly
+# treble the real band.  0.025 lands the booking-of-a-booked-player rate
+# near 0.10 a match, which is where the total red count belongs.
+BOOKED_SECOND_YELLOW_SCALE = 0.025
+
+# Late-game card pressure.  The same challenge is worth more to a
+# referee after the 70th, when a point matters to both sides and
+# challenges get spicier.  Ramps in over 70-85' then fades in injury
+# time, when refs start letting things go.
+LATE_CARD_ONSET_MINUTE = 70.0
+LATE_CARD_PEAK_MINUTE = 85.0
+LATE_CARD_PEAK_MULTIPLIER = 0.15
+
+# Home support is real and refs are not blind to it: the away side is
+# booked marginally more often, and marginally more often whistled.
+AWAY_CARD_BIAS = 0.06
+AWAY_FOUL_CALL_BIAS = 0.05
+
+# Global card-rate scales.  These change what the referee *does* once a
+# foul has been given; the foul rate itself is untouched.  Real Premier
+# League referees show roughly 4 yellows and 0.1 reds a side per match,
+# which is well under what raw severity produces.
+RED_CARD_SCALE = 0.12
+YELLOW_CARD_SCALE = 2.05
+
+# How readily a *take-on* challenge is whistled at all.  The card scales
+# above only change what the referee does once a foul exists.  The bulk
+# of the 19-25 fouls a match now arrives from the contact-foul path in
+# possession (see CONTACT_FOUL_BASE), so the dribble-DUEL whistle can be
+# the minority outcome it really is instead of 0.55 - which made three of
+# every four challenges a foul, starved clean tackles (some sides
+# finished with none), and left PPDA, whose denominator is tackles, with
+# no signal.  Lowering this raises clean tackles without moving the foul
+# count, which the contact path holds in band.
+FOUL_CALL_BASE = 0.115
+FOUL_CALL_SEVERITY_SCALE = 0.45
+
+
+# Late-game foul drift.  The same legs that make a referee reach for the
+# card also make the game scrappier, so set-piece scrambles and open-play
+# duels both foul a little more often late on.  Ramps in over 60-85' then
+# fades in injury time.
+FOUL_DRIFT_ONSET_MINUTE = 60.0
+FOUL_DRIFT_PEAK_MINUTE = 85.0
+FOUL_DRIFT_PEAK_MULTIPLIER = 0.18
+
+
+def _late_ramp(minute: float, onset: float, peak: float) -> float:
+    """0..1 ramp up to `peak` between `onset` and `peak`, then back down."""
+    if minute <= onset:
+        return 0.0
+    if minute <= peak:
+        return (minute - onset) / (peak - onset)
+    post_span = max(1.0, 95.0 - peak)
+    return max(0.0, 1.0 - (minute - peak) / post_span)
+
+
+def _foul_minute_drift(minute: float) -> float:
+    """Late-match multiplier on the foul rate.
+
+    A multiplier rather than a probability so a caller can fold it into
+    whatever base rate it already holds.  Shared with the set-piece code,
+    where a corner late in the game is a scrappier affair for exactly the
+    same reason an open-play challenge is.
+    """
+    return 1.0 + _late_ramp(minute, FOUL_DRIFT_ONSET_MINUTE,
+                            FOUL_DRIFT_PEAK_MINUTE) * FOUL_DRIFT_PEAK_MULTIPLIER
+
+
+def late_card_ramp(minute: float) -> float:
+    """0..1 pressure ramp for late-game cards and whistle leniency."""
+    return _late_ramp(minute, LATE_CARD_ONSET_MINUTE, LATE_CARD_PEAK_MINUTE)
 
 
 @dataclass
@@ -107,6 +194,7 @@ class Referee:
     card_tendency: float = 0.5     # willingness to book
     penalty_tendency: float = 0.5  # willingness to point to the spot
     advantage_tendency: float = 0.5
+    home_lean: float = 0.5        # home-team bias in this referee's eye
     fouls_called: int = 0
     yellows: int = 0
     reds: int = 0
@@ -120,14 +208,24 @@ class Referee:
             card_tendency=clamp01(rng.gauss(0.5, 0.16)),
             penalty_tendency=clamp01(rng.gauss(0.5, 0.12)),
             advantage_tendency=clamp01(rng.gauss(0.5, 0.15)),
+            home_lean=clamp01(rng.gauss(0.5, 0.10)),
         )
 
     # ------------------------------------------------------------------
     def foul_call(self, rng: RandomStream, severity: float,
                   in_attacking_third: bool = False,
-                  team_fouls: int = 0) -> bool:
-        """P(foul is actually given) from the severity 0..1 of a challenge."""
-        p = 0.30 + severity * 0.45
+                  team_fouls: int = 0, tackle_bonus: float = 0.0,
+                  minute: float = 0.0,
+                  fouling_team_is_home: bool = True) -> bool:
+        """P(foul is actually given) from the severity 0..1 of a challenge.
+
+        *tackle_bonus* adds straight to the call probability: it carries
+        the matchup context the referee cannot see (an overrun side
+        chasing a loose ball, a carrier who earns fouls).  *minute*
+        brings the late-game tightening, and an away offender is
+        whistled slightly more often than a home one.
+        """
+        p = FOUL_CALL_BASE + severity * FOUL_CALL_SEVERITY_SCALE + max(0.0, tackle_bonus)
         p *= 0.6 + 0.8 * self.strictness
         if in_attacking_third:
             p *= 0.9   # refs let stuff go in the box, slightly
@@ -135,35 +233,55 @@ class Referee:
             # ref "lets it flow" once a team is drawing blood constantly;
             # this keeps abuse / mismatch blowouts off UFO territory
             p *= max(0.40, 1.0 - (team_fouls - 24) * 0.06)
-        return rng.chance(p, "foul_call")
+        p *= 1.0 + late_card_ramp(minute) * LATE_CARD_PEAK_MULTIPLIER
+        if not fouling_team_is_home:
+            p *= 1.0 + AWAY_FOUL_CALL_BIAS
+        return rng.chance(clamp01(p), "foul_call")
 
     def sanction(self, rng: RandomStream, severity: float,
                  deliberate: bool = False, desperation: float = 0.0,
-                 booked: bool = False) -> str:
+                 booked: bool = False, minute: float = 0.0,
+                 offender_is_home: bool = True,
+                 card_scale: float = 1.0) -> str:
         """'none' / 'yellow' / 'red'.
 
         Booked players are not protected — a cynical 0.30+ foul
         goes in the book again, and a 0.65+ foul is a red.  This
         matches real ref behaviour: a player on a yellow is *more*
         likely to be punished for the next foul, not less.
+
+        *minute* raises the stakes after the 70th and an away offender
+        is booked slightly more often than a home one.
+
+        *card_scale* damps the **yellow** probability only (both a first
+        booking and a second-yellow), leaving the straight-red chances
+        alone.  It exists for the real-roster calibration (see
+        ``possession.REAL_ROSTER_CARD_MULT``); the default 1.0 leaves every
+        existing caller bit-for-bit unchanged.
         """
+        late = 1.0 + late_card_ramp(minute) * LATE_CARD_PEAK_MULTIPLIER
+        side = 1.0 if offender_is_home else 1.0 + AWAY_CARD_BIAS
         if booked:
             if severity >= BOOKED_RED_SEVERITY and rng.chance(
-                    0.55 + BOOKED_RED_EXTRA_CHANCE * self.strictness,
+                    clamp01((0.55 + BOOKED_RED_EXTRA_CHANCE
+                             * self.strictness) * RED_CARD_SCALE),
                     "second_yellow_to_red"):
                 return "red"
             if severity >= BOOKED_YELLOW_SEVERITY and rng.chance(
-                    0.45 + self.strictness * 0.20, "second_yellow"):
+                    clamp01((0.45 + self.strictness * 0.20) * late * side
+                             * BOOKED_SECOND_YELLOW_SCALE * card_scale),
+                    "second_yellow"):
                 return "yellow"
             return "none"
-        if severity >= 0.75 and rng.chance(0.04 + severity * 0.02,
-                                           "red_chance"):
+        if severity >= 0.75 and rng.chance(
+                (0.04 + severity * 0.02) * RED_CARD_SCALE, "red_chance"):
             # rare straight reds
             return "red"
         p_yellow = YELLOW_BASE + severity * YELLOW_SEVERITY_SLOPE \
             * (0.5 + self.card_tendency)
         p_yellow += desperation * 0.10
         p_yellow += (0.10 if deliberate else 0.0)
+        p_yellow *= late * side * YELLOW_CARD_SCALE * card_scale
         if rng.chance(p_yellow, "yellow"):
             return "yellow"
         return "none"

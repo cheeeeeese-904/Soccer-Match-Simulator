@@ -1,0 +1,20 @@
+ROSTERS = {
+    "B68 Toftir": [
+        ("Túi Krossberg", "Average", "GK", 57),
+        ("Sámal Joensen", "Average", "GK", 54),
+        ("Rói Johannesen", "Average", "CB", 58),
+        ("Pætur Højgaard", "Average", "CB", 56),
+        ("Bárður Joensen", "Average", "CB", 55),
+        ("Jónas Sleipnirsson", "Average", "LB", 54),
+        ("Niels Pauli Mikkelsen", "Average", "RB", 56),
+        ("Gunnar Zachariasen", "Average", "CM", 59),
+        ("Símun Eliasen", "Average", "CM", 57),
+        ("Dánial Lá", "Average", "AM", 60),
+        ("Andrias Eriksen", "Average", "DM", 55),
+        ("Kári Nielsen", "Average", "LW", 56),
+        ("Torkil Nielsen", "Average", "RW", 55),
+        ("Jonas Súreholm", "Average", "ST", 58),
+        ("Rasmus Sørensen", "Average", "ST", 56),
+        ("Atli Gregersen", "Average", "CM", 54),
+    ],
+}

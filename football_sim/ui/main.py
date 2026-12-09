@@ -38,10 +38,13 @@ from football_sim.core.match_state import MatchContext
 from football_sim.commentary.generator import (full_commentary, full_time_report,
                                                 live_commentary)
 from football_sim.debug.explain import explain
+from football_sim.ui.report_menu import explain_menu
 from football_sim.world.squads import (make_team, load_rosters_file,
                                        load_rosters_folder,
                                        rosters_to_teams)
 from football_sim.world.world_sim import WorldSim
+from football_sim.teams.tactics import Tactic, STYLE_PRESETS
+from football_sim.teams.formation import FORMATIONS
 
 STYLES = ["gegenpress", "possession", "counter_attacking", "tiki_taka", "direct"]
 
@@ -55,26 +58,110 @@ BUNDLED_ROSTER_FILES = [
 ]
 
 
+def _has_roster_files(folder: str) -> bool:
+    """True if ``folder`` contains at least one ``roster_*.py`` file."""
+    try:
+        for fn in os.listdir(folder):
+            if fn.lower().startswith("roster_") and fn.endswith(".py"):
+                return True
+    except OSError:
+        pass
+    return False
+
+
+def merge_roster_sources(dst: dict, src: dict) -> None:
+    """Merge ``src`` into ``dst`` without ever downgrading a team.
+
+    A team is taken from ``src`` only when ``dst`` does not know it yet or
+    when ``src`` carries *more* real players.  The bundled
+    ``world_rosters.py`` is a condensed fallback -- it lists many clubs
+    with no players at all and gives others a shallower squad than the
+    full league files (West Ham 18 rows vs the league file's 23).  The old
+    unconditional overwrite therefore threw away thousands of real players
+    and turned real clubs into synthetic filler.
+    """
+    for team, rows in src.items():
+        cur = dst.get(team)
+        if cur is None or len(rows) > len(cur):
+            dst[team] = rows
+
+
+def world_cup_nationals() -> dict:
+    """Full real national squads from ``world_cup.py``.
+
+    Returns ``{country: [(name, tier, position, rating), ...]}``, or ``{}``
+    when the database is not next to the project.  The per-league roster
+    files cover clubs only, so national teams were being built from the
+    sparse bundled fallback and padded by the synthetic generator.
+    """
+    here = os.path.dirname(os.path.abspath(__file__))
+    for base in (os.path.abspath(os.path.join(here, "..", "..")),
+                 os.path.abspath(".")):
+        path = os.path.join(base, "world_cup.py")
+        if os.path.exists(path):
+            try:
+                from football_sim.world.squads import load_world_cup_database
+                return dict(load_world_cup_database(path).get("nationals", {}))
+            except Exception:
+                return {}
+    return {}
+
+
+def upgrade_national_teams(rosters: dict) -> int:
+    """Give national teams their real squads instead of filler.
+
+    The synthetic filler that tops up a sparse roster assigns template
+    positions at *random* (a winger ends up named in goal) and leaves a
+    two-star side with nine ~64-rated players.  That mismatch sits right on
+    the shot-gate cliff, so a "sparse national" fixture inflated shot
+    volume about threefold (Poland 3-4 Norway ran to 56 shots).  When
+    ``world_cup.py`` is present we upgrade every national team that is
+    already in the roster set to its full 23-man squad.  Teams that are
+    not present are left alone, so the loader never changes which teams
+    exist.  Returns the number of teams upgraded.
+    """
+    upgraded = 0
+    for team, rows in world_cup_nationals().items():
+        cur = rosters.get(team)
+        if cur is not None and len(rows) > len(cur):
+            rosters[team] = rows
+            upgraded += 1
+    return upgraded
+
+
 def find_db() -> str:
     """Look for a rosters source.
 
     Order of precedence:
-      1. ``world_rosters.py`` bundled inside ``football_sim/world/``.
-      2. A ``rosters/`` folder next to the working directory.
-      3. A single ``roster_*.py`` file next to the working directory
+      1. A ``rosters/`` folder next to the working directory or the
+         package, or the project root itself when it holds real
+         ``roster_*.py`` files.
+      2. A single ``roster_*.py`` file next to the working directory
          or the package.
+      3. ``world_rosters.py`` bundled inside ``football_sim/world/``
+         (a condensed fallback, only used when no per-league real
+         roster files exist).
     The user can also type a path manually via the permission prompt
     when none of these exist.
     """
     base = os.path.abspath(".")
     pkg = os.path.dirname(__file__)
-    candidates = list(BUNDLED_ROSTER_FILES) + [
-        os.path.join(base, "rosters"),
-        os.path.join(base, "roster_england_national.py"),
-        os.path.join(pkg, "..", "..", "rosters"),
-        os.path.join(pkg, "..", "..", "roster_england_national.py"),
-    ]
-    for c in candidates:
+    for d in (os.path.join(base, "rosters"),
+              os.path.join(pkg, "..", "..", "rosters"),
+              os.path.join(pkg, "..", "..")):
+        try:
+            if os.path.isdir(d) and _has_roster_files(d):
+                return os.path.abspath(d)
+        except OSError:
+            continue
+    for f in (os.path.join(base, "roster_england_national.py"),
+              os.path.join(pkg, "..", "..", "roster_england_national.py")):
+        try:
+            if os.path.exists(f):
+                return os.path.abspath(f)
+        except OSError:
+            continue
+    for c in BUNDLED_ROSTER_FILES:
         try:
             if os.path.exists(c):
                 return os.path.abspath(c)
@@ -129,6 +216,22 @@ def _build_real_world() -> Optional[WorldSim]:
     if not rosters:
         print("No ROSTERS dict found in that file/folder.")
         return None
+
+    # The discovered folder/file usually only ships part of the world
+    # (often mid & lower-tier clubs).  The bundled world_rosters.py
+    # holds the curated top squads (Arsenal, Real Madrid, Bayern, ...)
+    # so always merge it in — its entries win on name collisions so the
+    # big clubs keep their real rosters, and any club the folder is
+    # missing gets added.
+    bundled = BUNDLED_ROSTER_FILES[0]
+    if os.path.abspath(bundled) != os.path.abspath(path):
+        extra = load_rosters_file(bundled)
+        if extra:
+            merge_roster_sources(rosters, extra)
+    # National teams live in world_cup.py, not the club roster files.
+    # Upgrade them to their real squads so they are not fielded as a
+    # two-star side padded with random-position filler.
+    upgrade_national_teams(rosters)
     team_count = len(rosters)
     player_count = sum(len(v) for v in rosters.values())
     print(f"  {team_count} clubs, {player_count} named players")
@@ -206,6 +309,7 @@ def show_menu() -> str:
     print("4  Explain a saved match (rerun by seed)")
     print("5  Season report")
     print("6  Financial snapshot")
+    print("7  Manager Mode (Custom Tactics)")
     print("q  Quit")
     return input("> ").strip().lower()
 
@@ -235,6 +339,8 @@ def main(world: Optional[WorldSim] = None) -> None:
                 print(f"  Season {row['season']}: champions {row['champions']}")
         elif cmd == "6":
             _finances(world)
+        elif cmd == "7":
+            _manager_mode(world)
         else:
             print("Unknown option")
 
@@ -328,7 +434,7 @@ def _commentary_loop(m: Match) -> None:
             print(full_time_report(m.state))
             return
         if cmd == "analyse":
-            print(explain(m.state))
+            explain_menu(explain(m.state))
         else:
             print("Commands: next  final  analyse  exit")
 
@@ -344,6 +450,13 @@ def _season_opener(world: WorldSim) -> None:
     print(full_time_report(m.state))
 
 
+def _finances(world: WorldSim) -> None:
+    from football_sim.world import finances
+    for t in world.teams:
+        print(f"  {t.name:12s} £{t.money:7.1f}m  "
+              f"worth £{finances.net_worth(t):7.1f}m  squad {len(t.squad)}")
+
+
 def _explain(world: WorldSim) -> None:
     name = input("Held team name (blank=fresh): ").strip()
     if name:
@@ -352,16 +465,128 @@ def _explain(world: WorldSim) -> None:
         home = make_team("Mystery XI", seed=99)
     away = make_team("Opponent", seed=12)
     seed = int(input("Match seed: ").strip() or "1")
-    m = Match(home, away, seed=seed).simulate(finalize=False)
-    print(explain(m.state))
+    m = Match(home, away, seed=seed)
+    m.simulate(finalize=False)
+    explain_menu(explain(m.state))
 
 
-def _finances(world: WorldSim) -> None:
-    from football_sim.world import finances
-    for t in world.teams:
-        print(f"  {t.name:12s} £{t.money:7.1f}m  "
-              f"worth £{finances.net_worth(t):7.1f}m  squad {len(t.squad)}")
+def _manager_mode(world: WorldSim) -> None:
+    print("\n--- Manager Mode ---")
+    print("Pick the team you want to manage (blank=random).")
+    team = _pick_team(world, "Team number: ")
+    if team is None:
+        team = random.choice(world.teams)
+
+    print(f"You are now the manager of {team.name}!")
+
+    while True:
+        print(f"\n--- {team.name} Tactics ---")
+        print(f"Current: {team.tactic.summary()} | Formation: {team.formation}")
+        print("1  Change Formation")
+        print("2  Select Style Preset")
+        print("3  Fine-Tune Settings")
+        print("4  Play a Match")
+        print("b  Back to Main Menu")
+
+        cmd = input("> ").strip().lower()
+        if cmd == "b":
+            break
+        elif cmd == "1":
+            _change_formation(team)
+        elif cmd == "2":
+            _change_style(team)
+        elif cmd == "3":
+            _tweak_tactic(team)
+        elif cmd == "4":
+            _play_manager_match(world, team)
+        else:
+            print("Unknown option")
+
+def _change_formation(team) -> None:
+    print("\nAvailable Formations:")
+    for i, name in enumerate(FORMATIONS.keys(), 1):
+        print(f"  {i:2d}  {name}")
+
+    choice = input("Pick a formation number: ").strip()
+    if choice.isdigit():
+        idx = int(choice) - 1
+        names = list(FORMATIONS.keys())
+        if 0 <= idx < len(names):
+            name = names[idx]
+            team.set_formation(name)
+            print(f"Formation changed to {name}")
+        else:
+            print("Invalid number")
+    else:
+        print("Please enter a number")
+
+def _change_style(team) -> None:
+    print("\nAvailable Style Presets:")
+    for i, name in enumerate(STYLE_PRESETS.keys(), 1):
+        print(f"  {i:2d}  {name}")
+
+    choice = input("Pick a style number: ").strip()
+    if choice.isdigit():
+        idx = int(choice) - 1
+        names = list(STYLE_PRESETS.keys())
+        if 0 <= idx < len(names):
+            style = names[idx]
+            team.set_tactic(Tactic.from_style(style))
+            print(f"Style changed to {style}")
+        else:
+            print("Invalid number")
+    else:
+        print("Please enter a number")
+
+def _tweak_tactic(team) -> None:
+    while True:
+        print(f"\n--- Fine-Tuning {team.name} ---")
+        print(f"Pressing: {team.tactic['pressing']:.0%}")
+        print(f"Defensive Line: {team.tactic['defensive_line']:.0%}")
+        print(f"Tempo: {team.tactic['tempo']:.0%}")
+        print(f"Risk: {team.tactic['risk']:.0%}")
+        print("\nAdjust: (p)ressing, (l)ine, (t)empo, (r)isk, (b)ack")
+
+        cmd = input("> ").strip().lower()
+        if cmd == "b":
+            break
+
+        key_map = {"p": "pressing", "l": "defensive_line", "t": "tempo", "r": "risk"}
+        if cmd in key_map:
+            key = key_map[cmd]
+            val = input(f"Enter new value for {key} (0.0 to 1.0): ").strip()
+            try:
+                team.tactic.set(key, float(val))
+            except ValueError:
+                print("Invalid number")
+        else:
+            print("Unknown option")
+
+def _play_manager_match(world: WorldSim, team) -> None:
+    print("\nFinding an opponent...")
+    # Use _choose_pair but force home as the managed team
+    # _choose_pair picks home and away. We just want an away team.
+    away = _pick_team(world, "Pick opponent (blank=random): ")
+    if away is None:
+        away = random.choice([t for t in world.teams if t is not team])
+
+    seed = input("Match seed [0=random]: ").strip()
+    seed = random.randrange(2 ** 31) if seed in ("0", "") else int(seed)
+
+    m = Match(team, away, context=MatchContext(competition="Manager Friendly"),
+              seed=seed)
+    m.simulate(finalize=False)
+    print(f"\n{team.name} vs {away.name} (seed {seed})")
+    print("Commands: next  final  analyse  exit")
+    _commentary_loop(m)
+
+    print("\nMatch over! Returning to Manager Menu.")
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--text" in sys.argv:
+        main()
+    else:
+        from football_sim.ui.gui import MatchGUI
+        MatchGUI().mainloop()

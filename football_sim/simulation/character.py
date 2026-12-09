@@ -204,6 +204,14 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
     if margin >= 3:
         return "ONE-SIDED", lead, "a one-sided rout is unfolding"
 
+    shot_lead, shot_diff = _shot_imbalance(state)
+    # If the leader is sitting deep and being outshot, show the trailing
+    # side pushing rather than stale control.
+    if (lead is not None and margin == 1 and t >= 55.0
+            and state.shots[1 - lead] >= state.shots[lead] + 2
+            and (risk[lead] <= 0.45 or line[lead] <= 0.45)):
+        return "DEFENSIVE", 1 - lead, "pushing hard against a deep lead"
+
     # Realism correction:  shot-imbalance is a strong signal of who
     # is in control, even when the score is level and possession is
     # roughly even.  A team with 19 shots to 6 is clearly the side
@@ -211,18 +219,35 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
     # so 19 is well above average while 6 is well below).  Fire
     # ONE-SIDED first when the gap is huge, then CONTROLLED when it's
     # just a clear edge.
-    shot_lead, shot_diff = _shot_imbalance(state)
     if t >= SHOT_IMBALANCE_MIN_MINUTE and shot_diff >= SHOT_IMBALANCE_ONE_SIDED:
-        return "ONE-SIDED", shot_lead, "a one-sided chance count"
+        # Don't let a trailing/outplayed side keep "control" just because
+        # of an earlier shot spree.
+        if lead is not None and shot_lead == 1 - lead and state.shots[1 - lead] >= state.shots[lead] + 3:
+            return "ONE-SIDED", shot_lead, "a one-sided chance count"
+        if lead is None or shot_lead == lead or state.shots[shot_lead] >= state.shots[1 - shot_lead] + 6:
+            return "ONE-SIDED", shot_lead, "a one-sided chance count"
     if t >= SHOT_IMBALANCE_MIN_MINUTE and shot_diff >= SHOT_IMBALANCE_CONTROLLED:
-        return "CONTROLLED", shot_lead, "is creating all the chances"
+        if lead is not None and shot_lead == 1 - lead and state.shots[1 - lead] >= state.shots[lead] + 3:
+            return "CONTROLLED", shot_lead, "is creating all the chances"
+        if lead is None or shot_lead == lead or state.shots[shot_lead] >= state.shots[1 - shot_lead] + 4:
+            return "CONTROLLED", shot_lead, "is creating all the chances"
 
     # the leader is in command on the ball
     if lead is not None:
         own = poss[lead]
-        if imb >= 0.26 and own >= poss[1 - lead]:
+        lead_shot_edge = state.shots[lead] - state.shots[1 - lead]
+        trailing_pushing = (margin == 1 and t >= 60.0
+                            and (state.shots[1 - lead] >= state.shots[lead] + 2
+                                 or (risk[lead] <= 0.45 and line[lead] <= 0.45)))
+        if trailing_pushing:
+            return "DEFENSIVE", 1 - lead, "pushing for an equaliser after a late goal"
+        if imb >= 0.26 and own >= poss[1 - lead] and lead_shot_edge >= -1:
             return "CONTROLLED", lead, "owns the ball and the tempo"
-        if state.momentum[lead] >= 0.60 and imb >= 0.14:
+        if state.momentum[lead] >= 0.60 and imb >= 0.14 and lead_shot_edge >= 0:
+            # A late 1-goal lead after 80' usually means protect-and-defend,
+            # not "control". Show the trailing side pushing instead.
+            if t >= 80.0 and margin == 1:
+                return "DEFENSIVE", 1 - lead, "pushing for an equaliser after a late goal"
             return "CONTROLLED", lead, "has the momentum after a goal"
 
     # block-and-break setups (a leader sitting deep, opponent pressing).
@@ -273,10 +298,14 @@ def evaluate_character(state: MatchState) -> Tuple[str, Optional[int], str]:
             return "DEFENSIVE", None, "the lead is being protected"
 
     # a cagey, low-event contest
-    if risk_avg <= 0.45 and shots_tot <= 5 and imb <= 0.20:
+    if risk_avg <= 0.45 and shots_tot <= 5 and imb <= 0.25:
         return "DEFENSIVE", None, "a cagey, low-event match"
 
-    # a neutral default: control for a leading side with the ball, otherwise open
+    # a neutral default: control for a leading side with the ball,
+    # or anyone dominating the ball significantly in a draw.
+    if imb >= 0.30:
+        dominant = 0 if poss[0] > poss[1] else 1
+        return "CONTROLLED", dominant, "is dominating the ball"
     if imb >= 0.20 and lead is not None:
         return "CONTROLLED", lead, "is in command of the game"
     return "OPEN", None, "an even-looking contest"

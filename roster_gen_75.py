@@ -1,0 +1,22 @@
+ROSTERS = {
+    "Bouaké FC": [
+        ("Melvin King", "Average", "GK", 64),
+        ("Clément Kanouté", "Average", "GK", 62),
+        ("Cheick Omar Ouédraogo", "Defender", "LB", 66),
+        ("Mory Ouattara", "Defender", "LB", 65),
+        ("Sidick Aboubacar Camara", "Defender", "RB", 66),
+        ("Lacine Soumahoro", "Defender", "CB", 67),
+        ("Abdoul Fatah Ouattara", "Average", "DM", 68),
+        ("Ladji Tiezan Kone", "Average", "CM", 67),
+        ("Vally Cisse", "Good Striker", "ST", 75),
+        ("Zie Coulibaly", "Good Striker", "ST", 74),
+        ("Ibrahim Kone", "Average", "CB", 65),
+        ("Moussa Fofana", "Average", "CM", 66),
+        ("Sekou Diarra", "Average", "LW", 65),
+        ("Bakari Kone", "Average", "RW", 66),
+        ("Alassane Diallo", "Average", "AM", 67),
+        ("Fousseyni Coulibaly", "Average", "CB", 64),
+        ("Aboubacar Sissoko", "Average", "DM", 65),
+        ("Mohamed Traore", "Average", "GK", 63),
+    ],
+}

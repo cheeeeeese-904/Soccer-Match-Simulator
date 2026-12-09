@@ -34,7 +34,9 @@ class Team:
 
     # ---- season/match state ----
     morale: float = 50.0
-    form_last5: List[int] = field(default_factory=list)     # results: 3W 1D 0L
+    # Most recent results as +1 (win), 0 (draw), -1 (loss), oldest first.
+    # Read verbatim by confidence(): a signed run, not a W/D/L summary.
+    form_last5: List[int] = field(default_factory=list)
     money: float = 0.0
     season_goals_for: int = 0
     season_goals_against: int = 0
@@ -45,6 +47,17 @@ class Team:
     used_subs: int = 0
     formation: Dict[str, int] = field(default_factory=dict)
     subbed_off: List[Player] = field(default_factory=list)  # cannot re-enter
+
+    # ---- fixture congestion / rotation (feature 8) ----
+    # A competition can plan its own XI (see teams.rotation) and lock it in;
+    # until then reset_match_state() rebuilds the strongest available side.
+    lineup_locked: bool = False
+    _locked_roles: Dict[int, str] = field(default_factory=dict)
+    # Calendar bookkeeping.  ``days_since_last_match`` is None while the team
+    # has no fixture history, which is the neutral, fully-rested baseline.
+    days_since_last_match: Optional[int] = None
+    fixture_days: List[int] = field(default_factory=list)
+    recent_minutes: List[Dict[int, float]] = field(default_factory=list)
 
     # ------------------------------------------------------------------
     def __post_init__(self):
@@ -127,9 +140,130 @@ class Team:
             self.formation = self.tactic.formation()
         for p in self.squad:
             p.reset_match_state()
-        self.pick_xi()
+        if self.lineup_locked and self.starting_xi:
+            self._restore_locked_lineup()
+        else:
+            self.pick_xi()
+        self._apply_congestion()
         self.used_subs = 0
         self.subbed_off = []
+
+    # ------------------------------------------------------------------
+    #  Lineup locking (feature 8)
+    # ------------------------------------------------------------------
+    def lock_lineup(self) -> None:
+        """Freeze the current XI so a competition's rotation survives kick-off.
+
+        ``reset_match_state()`` normally rebuilds the strongest XI from the
+        squad.  A league that has already decided who plays (rotation, youth
+        debuts, a rested veteran) locks the side in here instead, and the
+        per-player reset above is rolled back onto that choice.
+        """
+        self._locked_roles = {id(p): p.current_role for p in self.starting_xi}
+        self.lineup_locked = True
+
+    def unlock_lineup(self) -> None:
+        """Release the lock so the next match picks its own XI again."""
+        self.lineup_locked = False
+        self._locked_roles = {}
+
+    def _restore_locked_lineup(self) -> None:
+        """Re-apply the locked XI after the per-player match reset.
+
+        ``Player.reset_match_state()`` sets every squad member back
+        ``on_pitch`` and rewinds ``current_role`` to his listed position, so
+        both have to be restored from the snapshot taken at lock time.
+        """
+        xi = {id(p) for p in self.starting_xi}
+        for p in self.squad:
+            p.on_pitch = id(p) in xi
+            role = self._locked_roles.get(id(p))
+            if role:
+                p.current_role = role
+
+    # ------------------------------------------------------------------
+    #  Fixture congestion (feature 8)
+    # ------------------------------------------------------------------
+    def _apply_congestion(self) -> None:
+        """Carry-over fatigue / sharpness loss from a compressed fixture list."""
+        from football_sim.players import fatigue as F
+        carry = F.congestion_fatigue(self.days_since_last_match)
+        ceiling = F.congestion_sharpness(self.days_since_last_match)
+        if carry <= 0.0 and ceiling >= 100.0:
+            return
+        for p in self.on_pitch():
+            if carry > 0.0:
+                p.fatigue = max(p.fatigue, carry)
+            if ceiling < 100.0:
+                p.sharpness = min(p.sharpness, ceiling)
+
+    def record_fixture(self, day: int) -> None:
+        """Log a played fixture: calendar position and minute load."""
+        self.fixture_days.append(day)
+        del self.fixture_days[:-10]
+        self.recent_minutes.append({id(p): p.minutes_played for p in self.squad})
+        del self.recent_minutes[:-3]
+
+    def begin_season(self) -> None:
+        """Drop calendar history at a season boundary.
+
+        The fixture bookkeeping (``fixture_days``, ``days_since_last_match``,
+        ``recent_minutes``) is *per season*: without this, the first match of
+        a new season computes its turnaround against the final matchday of the
+        one that just ended and is treated as a phantom 0-day congestion (a
+        whole off-season compressed into nothing).  ``form_last5`` is left in
+        place so confidence still reflects recent results.
+        """
+        self.fixture_days = []
+        self.days_since_last_match = None
+        self.recent_minutes = []
+
+    def note_fixture_day(self, day: int) -> None:
+        """Set the upcoming turnaround *before* kick-off.
+
+        The congestion penalty is applied by ``reset_match_state``, so the
+        rest a team is about to get has to be known while the fixture is
+        being set up — not after it has been played.
+        """
+        if self.fixture_days:
+            self.days_since_last_match = max(0, day - self.fixture_days[-1])
+
+    def fixtures_within(self, days: int) -> int:
+        """How many fixtures the team has played in the last ``days`` days."""
+        if not self.fixture_days:
+            return 0
+        latest = self.fixture_days[-1]
+        return sum(1 for d in self.fixture_days if 0 <= latest - d < days)
+
+    def minutes_last_matches(self, n: int) -> Dict[int, float]:
+        """Total minutes per player over the last ``n`` fixtures (by id)."""
+        totals: Dict[int, float] = {}
+        for rec in self.recent_minutes[-max(1, n):]:
+            for pid, minutes in rec.items():
+                totals[pid] = totals.get(pid, 0.0) + minutes
+        return totals
+
+    # ------------------------------------------------------------------
+    def confidence(self) -> float:
+        """-1..+1 team confidence from recent results.
+
+        Recency-weighted, so a run matters more than an isolated result, and
+        a winning streak counts for more than the same points spread thinly.
+        Returns exactly 0.0 when there is no form history, which keeps
+        one-off matches (tests, friendlies) on the neutral baseline.
+        """
+        form = self.form_last5
+        if not form:
+            return 0.0
+        weight_total = 0.0
+        score = 0.0
+        for age, result in enumerate(reversed(form)):
+            weight = 1.0 / (1.0 + age)
+            score += weight * float(result)
+            weight_total += weight
+        if weight_total <= 0.0:
+            return 0.0
+        return max(-1.0, min(1.0, score / weight_total))
 
     def on_pitch(self) -> List[Player]:
         return [p for p in self.squad if p.on_pitch] if self.starting_xi else self.starting_xi

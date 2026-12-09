@@ -25,6 +25,7 @@ from football_sim.core.rng import RandomStream
 from football_sim.teams.team import Team
 from football_sim.tournaments.cup import Cup
 from football_sim.tournaments.league import League
+from football_sim.tournaments import scheduling
 from football_sim.world import finances
 from football_sim.world.history import SeasonRecord, WorldHistory
 from football_sim.world.transfers import TransferMarket
@@ -58,20 +59,28 @@ class WorldSim:
                       competition=self.league_name,
                       seed=_season_seed(self.base_seed, self.season))
 
-    def _cup(self) -> Optional[Cup]:
+    def _cup(self, start_day: int = 0) -> Optional[Cup]:
         if not self.cup_name or len(self.teams) < 4:
             return None
         return Cup(self.cup_name, self.teams, season=self.season,
                    seed=_season_seed(self.base_seed, self.season) ^ 0xC0FFEE,
-                   with_group_stage=len(self.teams) >= 12)
+                   with_group_stage=len(self.teams) >= 12,
+                   start_day=start_day)
 
     # ------------------------------------------------------------------
     def play_season(self) -> dict:
         for t in self.teams:
+            # A season boundary: drop the previous season's fixture history so
+            # the opener is a fresh, fully-rested fixture (no phantom 0-day
+            # turnaround inherited from the final matchday of last season).
+            # The cup later re-uses *this* season's accumulated history.
+            t.begin_season()
             t.reset_match_state()
         league = self._league()
         league.simulate()
-        cup = self._cup()
+        # the cup carries on where the league calendar left off, so the
+        # turnaround a team gets between the two is a real one
+        cup = self._cup(scheduling.league_end(len(league.fixtures)))
         if cup:
             cup.run()
         self._apply_finances(league)
@@ -89,7 +98,8 @@ class WorldSim:
         market.run(self.teams, window="summer")
         self.transfers.extend(market.transfers)
         summary = {"season": self.season,
-                   "champion": champions[0] if champions else None,
+                   "champion": league.teams[league.table()[0].idx].name
+                   if league.table() else None,
                    "cup_winner": cup.champion.name if cup and cup.champion else None,
                    "top_scorer": top_scorer,
                    "transfers": len(market.transfers)}

@@ -1,0 +1,21 @@
+ROSTERS = {
+    "União Bissau": [
+        ("Mamadu Cissé", "Average", "GK", 52),
+        ("Samba Balde", "Average", "GK", 48),
+        ("Ismael da Silva", "Average", "CB", 55),
+        ("Rachido Banora", "Average", "CB", 53),
+        ("Sekou Camara", "Average", "CB", 51),
+        ("Joaquim Mendes", "Average", "LB", 50),
+        ("Bacary Samba", "Average", "RB", 52),
+        ("Lucas Fernandes", "Average", "CM", 56),
+        ("Mamadou Djalo", "Average", "CM", 54),
+        ("Alberto Nanque", "Average", "AM", 55),
+        ("Embaló Dá", "Average", "LW", 53),
+        ("Nuno Mendes", "Average", "RW", 51),
+        ("Panobo Tcham", "Average", "ST", 57),
+        ("Bacari Sissé", "Average", "ST", 56),
+        ("Sulayman Sow", "Average", "ST", 53),
+        ("Manuel Djalo", "Average", "CM", 50),
+        ("Fernando Gomes", "Average", "ST", 49),
+    ],
+}

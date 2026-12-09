@@ -52,17 +52,32 @@ def half_time_note(state: MatchState) -> Optional[str]:
     HALF_TIME event we encounter.
     """
     score = [0, 0]
-    for e in state.events:
-        if e.type in ("GOAL", "PENALTY_GOAL") and e.team in (0, 1):
+    disallowed = A.disallowed_goal_events(state)
+    for idx, e in enumerate(state.events):
+        if (e.type in ("GOAL", "PENALTY_GOAL") and e.team in (0, 1)
+                and idx not in disallowed):
             score[e.team] += 1
         if e.type == "HALF_TIME":
             score_s = f"{score[0]}-{score[1]}"
-            line = random.choice((
-                "Half-time: {score}. The visitors hold a happy position.",
-                "Half-time: {score}. Deserved lead for the hosts.",
-                "Half-time: {score}.",
-                "Half-time: {score}. An even first half.",
-            )).format(score=score_s)
+            # The lead clause must follow the scoreline: a fixed pool once
+            # produced "Half-time: 0-2. Deserved lead for the hosts." when
+            # the *visitors* were two up.
+            line = f"Half-time: {score_s}."
+            if score[0] > score[1]:
+                line += random.choice((
+                    " Deserved lead for the hosts.",
+                    " The hosts have the edge.",
+                ))
+            elif score[1] > score[0]:
+                line += random.choice((
+                    " The visitors hold a happy position.",
+                    " The visitors lead at the break.",
+                ))
+            else:
+                line += random.choice((
+                    " An even first half.",
+                    " All square at the break.",
+                ))
             return line
     return None
 
@@ -91,8 +106,15 @@ def _feed_line(state: MatchState, i: int) -> Optional[str]:
     events = state.events.events()
     if i >= len(events):
         return None
-    # walk up to *and* including i, counting any goals
+    # walk up to *and* including i, counting any goals that stood.  A goal
+    # chalked off by VAR is still in the log, so counting raw GOAL events
+    # left every later scoreline one goal too high.
+    disallowed = A.disallowed_goal_events(state)
     for k in range(i + 1):
+        # The current goal is announced before its review, so it must be
+        # counted in its own line; any earlier overturned goal must not be.
+        if k in disallowed and k != i:
+            continue
         e = events[k]
         if e.type in ("GOAL", "PENALTY_GOAL") and e.team in (0, 1):
             score[e.team] += 1
@@ -123,16 +145,29 @@ def live_commentary(state: MatchState, from_index: int = 0) -> Tuple[List[str], 
     lines: List[str] = []
     idx = from_index
     events = state.events.events()
+    disallowed = A.disallowed_goal_events(state)
     score = [0, 0]
     for k in range(min(idx, len(events))):
+        if k in disallowed:
+            continue
         e = events[k]
         if e.type in ("GOAL", "PENALTY_GOAL"):
             score[e.team or 0] += 1
+    # A goal is announced before the review, so show the temporary score
+    # and roll it back when the overturn lands.
+    pending_disallowed: List[int] = []
     while idx < len(events):
         e = events[idx]
         if e.type in ("GOAL", "PENALTY_GOAL"):
             score[e.team or 0] += 1
+            if idx in disallowed:
+                pending_disallowed.append(e.team or 0)
             line = evt.tick(state, e, score=tuple(score))  # score after the goal
+        elif (e.type == "VAR_OVERTURN"
+              and "disallowed" in (e.note or "")
+              and pending_disallowed):
+            score[pending_disallowed.pop()] -= 1
+            line = evt.tick(state, e, score=tuple(score))
         elif e.type == "THROUGH_BALL":
             line = evt.tick(state, e, score=tuple(score)) \
                 if _is_followed_by_shot(events, idx, e.team) else None
@@ -160,13 +195,44 @@ def full_time_report(state: MatchState) -> str:
         f"xG {h.xg:.2f}-{a.teams[1].xg:.2f}  -  shots {h.shots}-{a.teams[1].shots}  -  "
         f"on target {h.shots_on_target}-{a.teams[1].shots_on_target}")
     lines.append(f"  Corners {h.corners}-{a.teams[1].corners}  -  fouls {h.fouls}-{a.teams[1].fouls}")
-    lines.append(f"  Match character: {final_character(state)}")
+    char = final_character(state)
+    # The stored title shouts the internal label ("BETA ROVERS CONTROL");
+    # that belongs in the timeline data, not a prose full-time report.
+    if char.upper().endswith(" CONTROL"):
+        owner = char[:-len(" control")]
+        owner_idx = None
+        for idx in range(2):
+            if team_name(state, idx).upper() == owner.upper():
+                owner = team_name(state, idx)
+                owner_idx = idx
+                break
+        # A side can dominate the ball *or* the chance count and still lose.
+        # "In control" would contradict the result, and "saw plenty of the
+        # ball" is a lie when the possession share went the other way (a
+        # 42%-58% side can still own the shot count and the CONTROL label).
+        lost = (owner_idx is not None
+                and state.score[owner_idx] < state.score[1 - owner_idx])
+        if lost:
+            if a.possession[owner_idx] > a.possession[1 - owner_idx]:
+                char = f"{owner} saw plenty of the ball"
+            else:
+                char = f"{owner} had the better of the play"
+        else:
+            char = f"{owner} in control"
+    else:
+        char = char.lower()
+    lines.append(f"  Match character: {char}")
     # a sentence on the balance of play.  Knockout ties ignore xG
     # comparison for the verdict because cup football is decided by
     # goals, not by who had more of the ball.
     diff = state.score[0] - state.score[1]
     if diff == 0:
-        if state.context.is_knockout:
+        if state.shootout_score is not None:
+            sw = state.shootout_score
+            wn = 0 if sw[0] > sw[1] else 1
+            verdict = (f"{team_name(state, wn)} win the shootout "
+                       f"{max(sw)}-{min(sw)}.")
+        elif state.context.is_knockout:
             verdict = "Cup tie still undecided - the second leg or extra time awaits."
         else:
             verdict = "A hard-earned share of the spoils." if (h.shots - away.shots) ** 2 < 9 \
@@ -187,7 +253,11 @@ def _star_men(state: MatchState) -> str:
     rows = []
     for idx in range(2):
         team = state.team(idx)
-        best = max(team.squad, key=lambda p: p.counters.get("rating", 0.0),
+        # Only players who actually appeared: an unused substitute keeps a
+        # 6.0 baseline rating, which could out-rank a real, poor display.
+        played = [p for p in team.squad
+                  if p.on_pitch or p.minutes_played > 0.0]
+        best = max(played, key=lambda p: p.counters.get("rating", 0.0),
                    default=None)
         if best and best.counters.get("rating", 0.0) > 0:
             rows.append(f"{team.name}: {best.name} "
@@ -200,12 +270,22 @@ def _star_men(state: MatchState) -> str:
 def headline(state: MatchState) -> str:
     h, away = team_name(state, 0), team_name(state, 1)
     s = f"{state.score[0]}-{state.score[1]}"
+    # When the sentence names the away side first, the score must be written
+    # winner-first too: "Beta Rovers stun Alpha United 1-6" read as Beta 1,
+    # Alpha 6 when Beta had actually won 6-1.
+    wsc = s if state.score[0] > state.score[1] \
+        else f"{state.score[1]}-{state.score[0]}"
     lead_h = state.score[0] > state.score[1]
+    if state.shootout_score is not None:
+        sw = state.shootout_score
+        wn = 0 if sw[0] > sw[1] else 1
+        return (f"{team_name(state, wn)} win {max(sw)}-{min(sw)} on penalties "
+                f"after {s}")
     if state.extra_time_played:
-        return f"{h} edge {away} {s} in extra time" if lead_h \
-            else f"{away} edge {h} {s} in extra time"
-    if state.shootout_score:
-        return f"Drama on penalties as winner decided ({s})"
+        if state.score[0] == state.score[1]:
+            return f"{h} and {away} still level at {s} after extra time"
+        return f"{h} edge {away} {wsc} in extra time" if lead_h \
+            else f"{away} edge {h} {wsc} in extra time"
     if state.score == [0, 0]:
         return f"Stalemate: {h} 0-0 {away}"
     if state.score[0] == state.score[1]:
@@ -214,4 +294,4 @@ def headline(state: MatchState) -> str:
         if state.context.is_knockout:
             return f"{h} and {away} all square at {s} - knockout continues"
         return f"{h} and {away} share the points {s}"
-    return f"{h} defeat {away} {s}" if lead_h else f"{away} stun {h} {s}"
+    return f"{h} defeat {away} {wsc}" if lead_h else f"{away} stun {h} {wsc}"

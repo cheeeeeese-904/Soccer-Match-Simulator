@@ -52,7 +52,7 @@ ROSTERS = {
         ("Jorginho", "Average", "CM", 80),
         ("Mohamed Elneny", "Average", "DM", 77),
         ("Cedric Soares", "Average", "FB", 76),
-        ("Rob Holding", "Average", "CB", 76),
+        ("Rob Holding", "Average", "CB", 76)
     ],
     "Manchester City": [
         ("Ederson", "Good Goalkeeper", "GK", 87),
@@ -75,7 +75,7 @@ ROSTERS = {
         ("Matheus Nunes", "Average", "CM", 81),
         ("Kalvin Phillips", "Average", "DM", 79),
         ("Sergio Gomez", "Average", "FB", 76),
-        ("Rico Lewis", "Promising", "FB", 76),
+        ("Rico Lewis", "Promising", "FB", 76)
     ],
     "Liverpool": [
         ("Alisson Becker", "Good Goalkeeper", "GK", 89),
@@ -97,7 +97,7 @@ ROSTERS = {
         ("Cody Gakpo", "Average", "W", 81),
         ("Harvey Elliott", "Average", "AM", 79),
         ("Curtis Jones", "Average", "CM", 79),
-        ("Joe Gomez", "Average", "CB", 80),
+        ("Joe Gomez", "Average", "CB", 80)
     ],
     "Manchester United": [
         ("Andre Onana", "Good Goalkeeper", "GK", 84),
@@ -119,7 +119,7 @@ ROSTERS = {
         ("Alejandro Garnacho", "Promising", "W", 78),
         ("Scott McTominay", "Average", "CM", 79),
         ("Sofyan Amrabat", "Average", "DM", 79),
-        ("Victor Lindelof", "Average", "CB", 79),
+        ("Victor Lindelof", "Average", "CB", 79)
     ],
     "Chelsea": [
         ("Robert Sanchez", "Average", "GK", 80),
@@ -141,7 +141,7 @@ ROSTERS = {
         ("Armando Broja", "Average", "ST", 78),
         ("Romeo Lavia", "Average", "DM", 77),
         ("Lesley Ugochukwu", "Promising", "CM", 76),
-        ("Trevoh Chalobah", "Average", "CB", 78),
+        ("Trevoh Chalobah", "Average", "CB", 78)
     ],
     "Tottenham": [
         ("Guglielmo Vicario", "Good Goalkeeper", "GK", 83),
@@ -161,7 +161,7 @@ ROSTERS = {
         ("Timo Werner", "Average", "ST", 79),
         ("Pape Sarr", "Average", "DM", 78),
         ("Oliver Skipp", "Average", "DM", 77),
-        ("Radu Dragusin", "Promising", "CB", 78),
+        ("Radu Dragusin", "Promising", "CB", 78)
     ],
     "Newcastle United": [
         ("Nick Pope", "Good Goalkeeper", "GK", 84),
@@ -181,7 +181,7 @@ ROSTERS = {
         ("Callum Wilson", "Average", "ST", 80),
         ("Sean Longstaff", "Average", "CM", 78),
         ("Joe Willock", "Average", "CM", 78),
-        ("Jamaal Lascelles", "Average", "CB", 77),
+        ("Jamaal Lascelles", "Average", "CB", 77)
     ],
     "Aston Villa": [
         ("Emiliano Martinez", "Good Goalkeeper", "GK", 85),
@@ -201,7 +201,7 @@ ROSTERS = {
         ("Ollie Watkins", "Good Striker", "ST", 84),
         ("Jhon Duran", "Promising", "ST", 78),
         ("Moussa Diaby", "Average", "W", 81),
-        ("Youri Tielemans", "Average", "CM", 80),
+        ("Youri Tielemans", "Average", "CM", 80)
     ],
     "Brighton": [
         ("Bart Verbruggen", "Average", "GK", 80),
@@ -220,7 +220,7 @@ ROSTERS = {
         ("Danny Welbeck", "Average", "ST", 79),
         ("Evan Ferguson", "Promising", "ST", 80),
         ("Adam Lallana", "Average", "CM", 78),
-        ("Billy Gilmour", "Average", "CM", 77),
+        ("Billy Gilmour", "Average", "CM", 77)
     ],
     "West Ham": [
         ("Alphonse Areola", "Good Goalkeeper", "GK", 83),
@@ -240,7 +240,7 @@ ROSTERS = {
         ("Michail Antonio", "Average", "ST", 79),
         ("Gianluca Scamacca", "Average", "ST", 79),
         ("Pablo Fornals", "Average", "AM", 78),
-        ("Edson Alvarez", "Average", "DM", 80),
+        ("Edson Alvarez", "Average", "DM", 80)
     ],
     "Crystal Palace": [
         ("Sam Johnstone", "Average", "GK", 79),
@@ -260,7 +260,7 @@ ROSTERS = {
         ("Jean-Philippe Mateta", "Average", "ST", 78),
         ("Odsonne Edouard", "Average", "ST", 79),
         ("Jeffrey Schlupp", "Average", "CM", 77),
-        ("James McArthur", "Average", "CM", 76),
+        ("James McArthur", "Average", "CM", 76)
     ],
     "Fulham": [
         ("Bernd Leno", "Good Goalkeeper", "GK", 83),
@@ -280,7 +280,7 @@ ROSTERS = {
         ("Raul Jimenez", "Average", "ST", 79),
         ("Rodrigo Muniz", "Promising", "ST", 76),
         ("Tom Cairney", "Average", "AM", 78),
-        ("Sasa Lukic", "Average", "CM", 77),
+        ("Sasa Lukic", "Average", "CM", 77)
     ],
     "Wolverhampton": [
         ("Jose Sa", "Good Goalkeeper", "GK", 82),
@@ -299,7 +299,7 @@ ROSTERS = {
         ("Matheus Cunha", "Average", "ST", 80),
         ("Jorgen Strand Larsen", "Average", "ST", 78),
         ("Boubacar Traore", "Average", "CM", 77),
-        ("Toti Gomes", "Average", "CB", 76),
+        ("Toti Gomes", "Average", "CB", 76)
     ],
     "Bournemouth": [
         ("Neto", "Good Goalkeeper", "GK", 82),
@@ -317,7 +317,7 @@ ROSTERS = {
         ("Antoine Semenyo", "Average", "W", 78),
         ("Dominic Solanke", "Good Striker", "ST", 82),
         ("Enes Unal", "Average", "ST", 78),
-        ("Hamed Traore", "Average", "AM", 77),
+        ("Hamed Traore", "Average", "AM", 77)
     ],
     "Nottingham Forest": [
         ("Matz Sels", "Average", "GK", 79),
@@ -336,7 +336,7 @@ ROSTERS = {
         ("Taiwo Awoniyi", "Good Striker", "ST", 81),
         ("Chris Wood", "Average", "ST", 77),
         ("Anthony Elanga", "Average", "W", 78),
-        ("Divock Origi", "Average", "ST", 76),
+        ("Divock Origi", "Average", "ST", 76)
     ],
     "Everton": [
         ("Jordan Pickford", "Good Goalkeeper", "GK", 83),
@@ -355,7 +355,7 @@ ROSTERS = {
         ("Jack Harrison", "Average", "W", 78),
         ("Dominic Calvert-Lewin", "Good Striker", "ST", 80),
         ("Beto", "Average", "ST", 76),
-        ("Arnaut Danjuma", "Average", "W", 77),
+        ("Arnaut Danjuma", "Average", "W", 77)
     ],
     "Brentford": [
         ("Mark Flekken", "Average", "GK", 79),
@@ -374,7 +374,7 @@ ROSTERS = {
         ("Kevin Schade", "Average", "W", 76),
         ("Ivan Toney", "Good Striker", "ST", 84),
         ("Neal Maupay", "Average", "ST", 76),
-        ("Josh Dasilva", "Average", "AM", 75),
+        ("Josh Dasilva", "Average", "AM", 75)
     ],
     "Luton Town": [
         ("Thomas Kaminski", "Average", "GK", 77),
@@ -391,7 +391,7 @@ ROSTERS = {
         ("Chiedozie Ogbene", "Average", "W", 75),
         ("Carlton Morris", "Average", "ST", 76),
         ("Elijah Adebayo", "Average", "ST", 76),
-        ("Tahith Chong", "Average", "AM", 75),
+        ("Tahith Chong", "Average", "AM", 75)
     ],
     "Sheffield United": [
         ("Wes Foderingham", "Average", "GK", 76),
@@ -408,7 +408,7 @@ ROSTERS = {
         ("Ben Osborn", "Average", "CM", 73),
         ("Rhian Brewster", "Average", "ST", 74),
         ("Oli McBurnie", "Average", "ST", 75),
-        ("Cameron Archer", "Promising", "ST", 75),
+        ("Cameron Archer", "Promising", "ST", 75)
     ],
     "Burnley": [
         ("James Trafford", "Promising", "GK", 78),
@@ -425,7 +425,7 @@ ROSTERS = {
         ("Jóhann Berg Guðmundsson", "Average", "W", 76),
         ("Jacob Bruun Larsen", "Average", "W", 75),
         ("Lyle Foster", "Average", "ST", 75),
-        ("Zeki Amdouni", "Average", "ST", 75),
+        ("Zeki Amdouni", "Average", "ST", 75)
     ],
 
     # -----------------------------------------------------------------
@@ -450,7 +450,7 @@ ROSTERS = {
         ("Rodrygo", "Good Midfielder", "W", 85),
         ("Brahim Diaz", "Average", "W", 80),
         ("Kylian Mbappe", "Good Striker", "ST", 92),
-        ("Endrick", "Promising", "ST", 80),
+        ("Endrick", "Promising", "ST", 80)
     ],
     "Barcelona": [
         ("Marc-Andre ter Stegen", "Good Goalkeeper", "GK", 88),
@@ -471,7 +471,7 @@ ROSTERS = {
         ("Ansu Fati", "Average", "W", 78),
         ("Robert Lewandowski", "Good Striker", "ST", 88),
         ("Ferran Torres", "Average", "ST", 80),
-        ("Vitor Roque", "Promising", "ST", 78),
+        ("Vitor Roque", "Promising", "ST", 78)
     ],
     "Atletico Madrid": [
         ("Jan Oblak", "Good Goalkeeper", "GK", 88),
@@ -490,7 +490,7 @@ ROSTERS = {
         ("Angel Correa", "Average", "W", 80),
         ("Alvaro Morata", "Good Striker", "ST", 83),
         ("Memphis Depay", "Average", "ST", 80),
-        ("Samuel Lino", "Average", "W", 78),
+        ("Samuel Lino", "Average", "W", 78)
     ],
     "Girona": [
         ("Paulo Gazzaniga", "Average", "GK", 79),
@@ -509,7 +509,7 @@ ROSTERS = {
         ("Tsygankov", "Average", "W", 79),
         ("Stuani", "Good Striker", "ST", 81),
         ("Artem Dovbyk", "Good Striker", "ST", 81),
-        ("Cristhian Stuani", "Good Striker", "ST", 81),
+        ("Cristhian Stuani", "Good Striker", "ST", 81)
     ],
     "Real Sociedad": [
         ("Alex Remiro", "Good Goalkeeper", "GK", 83),
@@ -527,7 +527,7 @@ ROSTERS = {
         ("Takefusa Kubo", "Good Midfielder", "W", 82),
         ("Mikel Oyarzabal", "Good Midfielder", "W", 84),
         ("Sheraldo Becker", "Average", "ST", 79),
-        ("Carlos Fernandez", "Average", "ST", 77),
+        ("Carlos Fernandez", "Average", "ST", 77)
     ],
     "Athletic Bilbao": [
         ("Unai Simon", "Good Goalkeeper", "GK", 84),
@@ -545,7 +545,7 @@ ROSTERS = {
         ("Iñaki Williams", "Good Midfielder", "W", 82),
         ("Alex Berenguer", "Average", "W", 79),
         ("Gorka Guruzeta", "Average", "ST", 78),
-        ("Asier Villalibre", "Average", "ST", 75),
+        ("Asier Villalibre", "Average", "ST", 75)
     ],
     "Real Betis": [
         ("Rui Silva", "Average", "GK", 80),
@@ -563,7 +563,7 @@ ROSTERS = {
         ("Nabil Fekir", "Good Midfielder", "AM", 82),
         ("Assane Diao", "Promising", "W", 76),
         ("Ayoze Perez", "Average", "ST", 78),
-        ("Borja Iglesias", "Good Striker", "ST", 80),
+        ("Borja Iglesias", "Good Striker", "ST", 80)
     ],
     "Villarreal": [
         ("Filip Jorgensen", "Average", "GK", 79),
@@ -581,7 +581,7 @@ ROSTERS = {
         ("Gerard Moreno", "Good Striker", "ST", 83),
         ("Yeremy Pino", "Good Midfielder", "W", 80),
         ("Sorloth", "Good Striker", "ST", 82),
-        ("Pino", "Good Midfielder", "W", 80),
+        ("Pino", "Good Midfielder", "W", 80)
     ],
     "Sevilla": [
         ("Yassine Bounou", "Good Goalkeeper", "GK", 85),
@@ -599,7 +599,7 @@ ROSTERS = {
         ("Erik Lamela", "Average", "W", 78),
         ("Lucas Ocampos", "Average", "W", 78),
         ("Youssef En-Nesyri", "Good Striker", "ST", 81),
-        ("Rafa Mir", "Average", "ST", 76),
+        ("Rafa Mir", "Average", "ST", 76)
     ],
     "Valencia": [
         ("Giorgi Mamardashvili", "Good Goalkeeper", "GK", 83),
@@ -617,7 +617,7 @@ ROSTERS = {
         ("Peter Gonzalez", "Promising", "W", 75),
         ("Sergi Canos", "Average", "W", 76),
         ("Hugo Duro", "Average", "ST", 77),
-        ("Roman Yaremchuk", "Average", "ST", 76),
+        ("Roman Yaremchuk", "Average", "ST", 76)
     ],
 
     # -----------------------------------------------------------------
@@ -640,7 +640,7 @@ ROSTERS = {
         ("Nathan Tella", "Average", "W", 78),
         ("Victor Boniface", "Good Striker", "ST", 83),
         ("Amine Adli", "Average", "W", 78),
-        ("Patrik Schick", "Good Striker", "ST", 82),
+        ("Patrik Schick", "Good Striker", "ST", 82)
     ],
     "Bayern Munich": [
         ("Manuel Neuer", "Good Goalkeeper", "GK", 87),
@@ -658,7 +658,7 @@ ROSTERS = {
         ("Serge Gnabry", "Good Midfielder", "W", 84),
         ("Kingsley Coman", "Good Midfielder", "W", 84),
         ("Harry Kane", "Good Striker", "ST", 91),
-        ("Mathys Tel", "Promising", "ST", 78),
+        ("Mathys Tel", "Promising", "ST", 78)
     ],
     "Borussia Dortmund": [
         ("Gregor Kobel", "Good Goalkeeper", "GK", 85),
@@ -676,7 +676,7 @@ ROSTERS = {
         ("Donyell Malen", "Average", "W", 81),
         ("Karim Adeyemi", "Average", "W", 80),
         ("Niclas Fullkrug", "Good Striker", "ST", 82),
-        ("Sebastien Haller", "Average", "ST", 79),
+        ("Sebastien Haller", "Average", "ST", 79)
     ],
     "RB Leipzig": [
         ("Peter Gulacsi", "Good Goalkeeper", "GK", 82),
@@ -693,7 +693,7 @@ ROSTERS = {
         ("Christoph Baumgartner", "Average", "AM", 79),
         ("Lois Openda", "Good Striker", "ST", 82),
         ("Benjamin Sesko", "Good Striker", "ST", 81),
-        ("Openda", "Good Striker", "ST", 82),
+        ("Openda", "Good Striker", "ST", 82)
     ],
     "VfB Stuttgart": [
         ("Alexander Nubel", "Average", "GK", 80),
@@ -710,7 +710,7 @@ ROSTERS = {
         ("Enzo Millot", "Average", "AM", 78),
         ("Jamie Leweling", "Average", "W", 78),
         ("Serhou Guirassy", "Good Striker", "ST", 84),
-        ("Deniz Undav", "Average", "ST", 79),
+        ("Deniz Undav", "Average", "ST", 79)
     ],
     "Eintracht Frankfurt": [
         ("Kevin Trapp", "Good Goalkeeper", "GK", 83),
@@ -727,7 +727,7 @@ ROSTERS = {
         ("Philippe Max", "Average", "W", 78),
         ("Ansgar Knauff", "Average", "W", 77),
         ("Omar Marmoush", "Good Striker", "ST", 81),
-        ("Randal Kolo Muani", "Good Striker", "ST", 82),
+        ("Randal Kolo Muani", "Good Striker", "ST", 82)
     ],
     "Wolfsburg": [
         ("Koen Casteels", "Good Goalkeeper", "GK", 81),
@@ -740,7 +740,7 @@ ROSTERS = {
         ("Maximilian Philipp", "Average", "CM", 78),
         ("Jonas Wind", "Average", "ST", 79),
         ("Lukas Nmecha", "Average", "ST", 78),
-        ("Dodi Lukebakio", "Average", "W", 78),
+        ("Dodi Lukebakio", "Average", "W", 78)
     ],
     "Union Berlin": [
         ("Frederik Ronnow", "Good Goalkeeper", "GK", 82),
@@ -755,7 +755,7 @@ ROSTERS = {
         ("Brenden Aaronson", "Average", "AM", 77),
         ("Sheraldo Becker", "Average", "W", 79),
         ("David Datro Fofana", "Average", "ST", 77),
-        ("Kevin Volland", "Good Striker", "ST", 80),
+        ("Kevin Volland", "Good Striker", "ST", 80)
     ],
     "Borussia Monchengladbach": [
         ("Yann Sommer", "Good Goalkeeper", "GK", 86),
@@ -770,7 +770,7 @@ ROSTERS = {
         ("Florian Neuhaus", "Average", "CM", 79),
         ("Alassane Plea", "Average", "W", 80),
         ("Marcus Thuram", "Good Striker", "ST", 81),
-        ("Luca Waldschmidt", "Average", "ST", 78),
+        ("Luca Waldschmidt", "Average", "ST", 78)
     ],
     "Werder Bremen": [
         ("Jiri Pavlenka", "Average", "GK", 78),
@@ -785,7 +785,7 @@ ROSTERS = {
         ("Leonardo Bittencourt", "Average", "AM", 78),
         ("Romano Schmid", "Average", "CM", 77),
         ("Marvin Ducksch", "Average", "ST", 77),
-        ("Niclas Fullkrug", "Good Striker", "ST", 82),
+        ("Niclas Fullkrug", "Good Striker", "ST", 82)
     ],
     "Mainz 05": [
         ("Robin Zentner", "Average", "GK", 78),
@@ -797,7 +797,7 @@ ROSTERS = {
         ("Anton Stach", "Average", "DM", 78),
         ("Jonathan Burkardt", "Average", "ST", 78),
         ("Karim Onisiwo", "Average", "ST", 77),
-        ("Marcus Ingvartsen", "Average", "ST", 76),
+        ("Marcus Ingvartsen", "Average", "ST", 76)
     ],
     "Hoffenheim": [
         ("Oliver Baumann", "Good Goalkeeper", "GK", 82),
@@ -810,7 +810,7 @@ ROSTERS = {
         ("Sebastian Rudy", "Average", "CM", 78),
         ("Andrej Kramaric", "Good Striker", "ST", 82),
         ("Ihlas Bebou", "Average", "W", 78),
-        ("Munas Dabbur", "Average", "ST", 77),
+        ("Munas Dabbur", "Average", "ST", 77)
     ],
     "Augsburg": [
         ("Rafał Gikiewicz", "Average", "GK", 78),
@@ -823,7 +823,7 @@ ROSTERS = {
         ("Carlos Gruezo", "Average", "DM", 77),
         ("Ruben Vargas", "Average", "W", 78),
         ("Florian Niederlechner", "Average", "ST", 77),
-        ("Berisha", "Average", "ST", 77),
+        ("Berisha", "Average", "ST", 77)
     ],
     "Bochum": [
         ("Manuel Riemann", "Average", "GK", 78),
@@ -836,7 +836,7 @@ ROSTERS = {
         ("Kevin Stoger", "Average", "CM", 76),
         ("Takuma Asano", "Average", "W", 76),
         ("Gerrit Holtmann", "Average", "W", 75),
-        ("Philipp Hofmann", "Average", "ST", 76),
+        ("Philipp Hofmann", "Average", "ST", 76)
     ],
     "Heidenheim": [
         ("Kevin Muller", "Average", "GK", 77),
@@ -848,7 +848,7 @@ ROSTERS = {
         ("Kevin Sessa", "Average", "CM", 75),
         ("Jan-Niklas Beste", "Average", "W", 75),
         ("Eren Dinkci", "Average", "W", 75),
-        ("Tim Kleindienst", "Average", "ST", 77),
+        ("Tim Kleindienst", "Average", "ST", 77)
     ],
     "Darmstadt": [
         ("Marcel Schuhen", "Average", "GK", 76),
@@ -859,7 +859,7 @@ ROSTERS = {
         ("Braydon Manu", "Average", "W", 74),
         ("Tobias Kempe", "Average", "CM", 75),
         ("Mathias Honsak", "Average", "W", 74),
-        ("Luca Pfeiffer", "Average", "ST", 75),
+        ("Luca Pfeiffer", "Average", "ST", 75)
     ],
     "FC Koln": [
         ("Marvin Schwabe", "Average", "GK", 78),
@@ -872,7 +872,7 @@ ROSTERS = {
         ("Florian Kainz", "Average", "AM", 77),
         ("Mark Uth", "Average", "ST", 78),
         ("Steffen Tigges", "Average", "ST", 75),
-        ("Florian Dietz", "Average", "ST", 74),
+        ("Florian Dietz", "Average", "ST", 74)
     ],
     "Hertha Berlin": [
         ("Oliver Christensen", "Average", "GK", 76),
@@ -883,7 +883,7 @@ ROSTERS = {
         ("Jean-Paul Boetius", "Average", "AM", 76),
         ("Kevin-Prince Boateng", "Average", "CM", 74),
         ("Stevan Jovetic", "Average", "ST", 75),
-        ("Wilfried Kanga", "Average", "ST", 74),
+        ("Wilfried Kanga", "Average", "ST", 74)
     ],
     "Schalke 04": [
         ("Ralf Fährmann", "Average", "GK", 76),
@@ -895,7 +895,7 @@ ROSTERS = {
         ("Ron Schallenberg", "Average", "CM", 74),
         ("Marius Bülter", "Average", "W", 75),
         ("Simon Terodde", "Average", "ST", 76),
-        ("Derry Murkin", "Promising", "FB", 73),
+        ("Derry Murkin", "Promising", "FB", 73)
     ],
     "Hamburger SV": [
         ("Daniel Heuer Fernandes", "Average", "GK", 77),
@@ -906,7 +906,7 @@ ROSTERS = {
         ("Jonas Meffert", "Average", "CM", 76),
         ("Ludovit Reis", "Average", "CM", 76),
         ("Robert Glatzel", "Good Striker", "ST", 79),
-        ("Bakery Jatta", "Average", "W", 75),
+        ("Bakery Jatta", "Average", "W", 75)
     ],
 
     # -----------------------------------------------------------------
@@ -927,7 +927,7 @@ ROSTERS = {
         ("Henrikh Mkhitaryan", "Good Midfielder", "AM", 82),
         ("Lautaro Martinez", "Good Striker", "ST", 88),
         ("Marcus Thuram", "Good Striker", "ST", 83),
-        ("Piotr Zielinski", "Good Midfielder", "CM", 82),
+        ("Piotr Zielinski", "Good Midfielder", "CM", 82)
     ],
     "AC Milan": [
         ("Mike Maignan", "Good Goalkeeper", "GK", 86),
@@ -944,7 +944,7 @@ ROSTERS = {
         ("Christian Pulisic", "Good Midfielder", "W", 82),
         ("Rafael Leao", "Good Midfielder", "W", 86),
         ("Olivier Giroud", "Good Striker", "ST", 83),
-        ("Luka Jovic", "Average", "ST", 79),
+        ("Luka Jovic", "Average", "ST", 79)
     ],
     "Juventus": [
         ("Wojciech Szczesny", "Good Goalkeeper", "GK", 85),
@@ -962,7 +962,7 @@ ROSTERS = {
         ("Angel Di Maria", "Good Midfielder", "W", 82),
         ("Kenan Yildiz", "Promising", "W", 76),
         ("Dusan Vlahovic", "Good Striker", "ST", 84),
-        ("Arkadiusz Milik", "Average", "ST", 79),
+        ("Arkadiusz Milik", "Average", "ST", 79)
     ],
     "Napoli": [
         ("Alex Meret", "Average", "GK", 80),
@@ -979,7 +979,7 @@ ROSTERS = {
         ("Matteo Politano", "Average", "W", 80),
         ("Hirving Lozano", "Average", "W", 80),
         ("Victor Osimhen", "Good Striker", "ST", 86),
-        ("Giovanni Simeone", "Average", "ST", 78),
+        ("Giovanni Simeone", "Average", "ST", 78)
     ],
     "Roma": [
         ("Rui Patricio", "Good Goalkeeper", "GK", 83),
@@ -995,7 +995,7 @@ ROSTERS = {
         ("Paulo Dybala", "Good Midfielder", "AM", 85),
         ("Stephan El Shaarawy", "Average", "W", 78),
         ("Tammy Abraham", "Average", "ST", 79),
-        ("Romelu Lukaku", "Good Striker", "ST", 82),
+        ("Romelu Lukaku", "Good Striker", "ST", 82)
     ],
     "Lazio": [
         ("Ivan Provedel", "Average", "GK", 80),
@@ -1011,7 +1011,7 @@ ROSTERS = {
         ("Felipe Anderson", "Average", "W", 79),
         ("Pedro", "Average", "W", 78),
         ("Ciro Immobile", "Good Striker", "ST", 82),
-        ("Taty Castellanos", "Average", "ST", 78),
+        ("Taty Castellanos", "Average", "ST", 78)
     ],
     "Atalanta": [
         ("Juan Musso", "Average", "GK", 80),
@@ -1026,7 +1026,7 @@ ROSTERS = {
         ("Mario Pasalic", "Average", "CM", 79),
         ("Ademola Lookman", "Good Midfielder", "W", 82),
         ("Gianluca Scamacca", "Average", "ST", 79),
-        ("Aleksei Miranchuk", "Average", "AM", 78),
+        ("Aleksei Miranchuk", "Average", "AM", 78)
     ],
     "Fiorentina": [
         ("Pietro Terracciano", "Average", "GK", 79),
@@ -1040,7 +1040,7 @@ ROSTERS = {
         ("Nico Gonzalez", "Average", "W", 80),
         ("Andrea Belotti", "Good Striker", "ST", 80),
         ("Lucas Beltran", "Average", "ST", 78),
-        ("Riccardo Sottil", "Average", "W", 77),
+        ("Riccardo Sottil", "Average", "W", 77)
     ],
     "Bologna": [
         ("Lukasz Skorupski", "Average", "GK", 79),
@@ -1055,7 +1055,7 @@ ROSTERS = {
         ("Jesper Karlsson", "Average", "W", 77),
         ("Riccardo Orsolini", "Average", "W", 79),
         ("Joshua Zirkzee", "Good Striker", "ST", 80),
-        ("Santiago Castro", "Average", "ST", 77),
+        ("Santiago Castro", "Average", "ST", 77)
     ],
     "Torino": [
         ("Vanja Milinkovic-Savic", "Good Goalkeeper", "GK", 82),
@@ -1068,7 +1068,7 @@ ROSTERS = {
         ("Sasa Lukic", "Average", "CM", 78),
         ("Ivan Ilic", "Average", "CM", 77),
         ("Antonio Sanabria", "Average", "ST", 78),
-        ("Duvan Zapata", "Average", "ST", 78),
+        ("Duvan Zapata", "Average", "ST", 78)
     ],
     "Monza": [
         ("Michele Di Gregorio", "Good Goalkeeper", "GK", 81),
@@ -1080,7 +1080,7 @@ ROSTERS = {
         ("Matteo Pessina", "Average", "CM", 79),
         ("Roberto Gagliardini", "Average", "CM", 77),
         ("Gianluca Caprari", "Average", "W", 77),
-        ("Dany Mota", "Average", "ST", 78),
+        ("Dany Mota", "Average", "ST", 78)
     ],
 
     # -----------------------------------------------------------------
@@ -1101,7 +1101,7 @@ ROSTERS = {
         ("Bradley Barcola", "Average", "W", 79),
         ("Randal Kolo Muani", "Good Striker", "ST", 81),
         ("Goncalo Ramos", "Good Striker", "ST", 82),
-        ("Kylian Mbappe", "Good Striker", "ST", 92),
+        ("Kylian Mbappe", "Good Striker", "ST", 92)
     ],
     "Monaco": [
         ("Philipp Kohn", "Average", "GK", 79),
@@ -1116,7 +1116,7 @@ ROSTERS = {
         ("Aleksandr Golovin", "Average", "AM", 79),
         ("Takumi Minamino", "Average", "W", 78),
         ("Wissam Ben Yedder", "Good Striker", "ST", 81),
-        ("Folarin Balogun", "Promising", "ST", 79),
+        ("Folarin Balogun", "Promising", "ST", 79)
     ],
     "Marseille": [
         ("Pau Lopez", "Good Goalkeeper", "GK", 82),
@@ -1132,7 +1132,7 @@ ROSTERS = {
         ("Dimitri Payet", "Good Midfielder", "AM", 81),
         ("Pierre-Emerick Aubameyang", "Good Striker", "ST", 81),
         ("Alexis Sanchez", "Average", "ST", 79),
-        ("Iliman Ndiaye", "Average", "W", 78),
+        ("Iliman Ndiaye", "Average", "W", 78)
     ],
     "Lyon": [
         ("Anthony Lopes", "Average", "GK", 79),
@@ -1147,7 +1147,7 @@ ROSTERS = {
         ("Rayan Cherki", "Good Midfielder", "AM", 81),
         ("Alexandre Lacazette", "Good Striker", "ST", 81),
         ("Gift Orban", "Average", "ST", 78),
-        ("Ernest Nuamah", "Average", "W", 77),
+        ("Ernest Nuamah", "Average", "W", 77)
     ],
     "Lille": [
         ("Lucas Chevalier", "Good Goalkeeper", "GK", 82),
@@ -1161,7 +1161,7 @@ ROSTERS = {
         ("Angel Gomes", "Average", "AM", 77),
         ("Edon Zhegrova", "Average", "W", 79),
         ("Jonathan David", "Good Striker", "ST", 83),
-        ("Hatem Ben Arfa", "Average", "W", 75),
+        ("Hatem Ben Arfa", "Average", "W", 75)
     ],
     "Rennes": [
         ("Steve Mandanda", "Average", "GK", 79),
@@ -1175,7 +1175,7 @@ ROSTERS = {
         ("Enzo Le Fee", "Average", "AM", 78),
         ("Martin Terrier", "Average", "W", 80),
         ("Jeremy Doku", "Average", "W", 78),
-        ("Arnaud Kalimuendo", "Average", "ST", 78),
+        ("Arnaud Kalimuendo", "Average", "ST", 78)
     ],
     "Nice": [
         ("Marcin Bulka", "Average", "GK", 79),
@@ -1189,7 +1189,7 @@ ROSTERS = {
         ("Pablo Rosario", "Average", "CM", 78),
         ("Hicham Boudaoui", "Average", "AM", 77),
         ("Terem Moffi", "Average", "ST", 78),
-        ("Gaetan Laborde", "Average", "ST", 78),
+        ("Gaetan Laborde", "Average", "ST", 78)
     ],
     "Lens": [
         ("Brice Samba", "Average", "GK", 79),
@@ -1202,7 +1202,7 @@ ROSTERS = {
         ("Salis Abdul Samed", "Average", "DM", 79),
         ("Seko Fofana", "Good Midfielder", "CM", 82),
         ("Florian Sotoca", "Average", "ST", 78),
-        ("Lois Openda", "Good Striker", "ST", 82),
+        ("Lois Openda", "Good Striker", "ST", 82)
     ],
     "Montpellier": [
         ("Benjamin Lecomte", "Average", "GK", 78),
@@ -1215,7 +1215,7 @@ ROSTERS = {
         ("Jordan Ferri", "Average", "CM", 78),
         ("Téji Savanier", "Good Midfielder", "AM", 81),
         ("Wahbi Khazri", "Average", "AM", 78),
-        ("Akor Adams", "Average", "ST", 77),
+        ("Akor Adams", "Average", "ST", 77)
     ],
     "Strasbourg": [
         ("Matz Sels", "Average", "GK", 79),
@@ -1227,7 +1227,7 @@ ROSTERS = {
         ("Ibrahima Sissoko", "Average", "CM", 78),
         ("Sanjin Prcic", "Average", "CM", 77),
         ("Habib Diallo", "Average", "ST", 78),
-        ("Emanuel Emegha", "Promising", "ST", 76),
+        ("Emanuel Emegha", "Promising", "ST", 76)
     ],
     "Toulouse": [
         ("Guillaume Restes", "Average", "GK", 78),
@@ -1239,7 +1239,7 @@ ROSTERS = {
         ("Stijn Spierings", "Average", "CM", 78),
         ("Vincent Sierro", "Average", "CM", 77),
         ("Thijs Dallinga", "Good Striker", "ST", 80),
-        ("Zakaria Aboukhlal", "Average", "W", 77),
+        ("Zakaria Aboukhlal", "Average", "W", 77)
     ],
     "Brest": [
         ("Marco Bizot", "Average", "GK", 78),
@@ -1250,7 +1250,7 @@ ROSTERS = {
         ("Romain Del Castillo", "Average", "W", 77),
         ("Pierre Lees-Melou", "Average", "CM", 78),
         ("Hugo Magnetti", "Average", "CM", 77),
-        ("Steve Mounie", "Average", "ST", 77),
+        ("Steve Mounie", "Average", "ST", 77)
     ],
     "Reims": [
         ("Yehvann Diouf", "Average", "GK", 78),
@@ -1262,7 +1262,7 @@ ROSTERS = {
         ("Marshall Munetsi", "Average", "CM", 78),
         ("Alexis Flips", "Average", "AM", 77),
         ("Junya Ito", "Average", "W", 78),
-        ("Folarin Balogun", "Promising", "ST", 79),
+        ("Folarin Balogun", "Promising", "ST", 79)
     ],
     "Metz": [
         ("Alexandre Oukidja", "Average", "GK", 77),
@@ -1272,7 +1272,7 @@ ROSTERS = {
         ("Matthieu Udol", "Average", "FB", 76),
         ("Lamine Camara", "Average", "CM", 77),
         ("Habib Maiga", "Average", "CM", 76),
-        ("Georges Mikautadze", "Average", "ST", 78),
+        ("Georges Mikautadze", "Average", "ST", 78)
     ],
     "Lorient": [
         ("Yvon Mvogo", "Average", "GK", 77),
@@ -1282,7 +1282,7 @@ ROSTERS = {
         ("Vincent Le Goff", "Average", "FB", 76),
         ("Laurent Abergel", "Average", "CM", 77),
         ("Enzo Le Fee", "Average", "AM", 78),
-        ("Bamba Dieng", "Average", "ST", 77),
+        ("Bamba Dieng", "Average", "ST", 77)
     ],
     "Clermont Foot": [
         ("Mory Diaw", "Average", "GK", 76),
@@ -1292,7 +1292,7 @@ ROSTERS = {
         ("Neto Borges", "Average", "FB", 75),
         ("Johan Gastien", "Average", "CM", 76),
         ("Muhammed Cham", "Average", "W", 75),
-        ("Komnen Andric", "Average", "ST", 75),
+        ("Komnen Andric", "Average", "ST", 75)
     ],
     "Le Havre": [
         ("Arthur Desmas", "Average", "GK", 76),
@@ -1302,7 +1302,7 @@ ROSTERS = {
         ("Loic Nego", "Average", "FB", 75),
         ("Abdoulaye Toure", "Average", "CM", 76),
         ("Josue Casimir", "Average", "W", 75),
-        ("Mohamed Bayo", "Average", "ST", 77),
+        ("Mohamed Bayo", "Average", "ST", 77)
     ],
     "Nantes": [
         ("Alban Lafont", "Good Goalkeeper", "GK", 80),
@@ -1313,7 +1313,7 @@ ROSTERS = {
         ("Marcus Coco", "Average", "W", 76),
         ("Pedro Chirivella", "Average", "CM", 77),
         ("Florent Mollet", "Average", "AM", 77),
-        ("Mostafa Mohamed", "Average", "ST", 77),
+        ("Mostafa Mohamed", "Average", "ST", 77)
     ],
 
     # -----------------------------------------------------------------
@@ -1332,7 +1332,7 @@ ROSTERS = {
         ("Steven Berghuis", "Good Midfielder", "AM", 81),
         ("Mohammed Kudus", "Good Midfielder", "AM", 81),
         ("Steven Bergwijn", "Average", "W", 80),
-        ("Brian Brobbey", "Average", "ST", 78),
+        ("Brian Brobbey", "Average", "ST", 78)
     ],
     "PSV Eindhoven": [
         ("Walter Benítez", "Good Goalkeeper", "GK", 82),
@@ -1346,7 +1346,7 @@ ROSTERS = {
         ("Xavi Simons", "Good Midfielder", "AM", 83),
         ("Johan Bakayoko", "Average", "W", 78),
         ("Luuk de Jong", "Good Striker", "ST", 81),
-        ("Noa Lang", "Good Midfielder", "W", 81),
+        ("Noa Lang", "Good Midfielder", "W", 81)
     ],
     "Feyenoord": [
         ("Justin Bijlow", "Average", "GK", 80),
@@ -1361,7 +1361,7 @@ ROSTERS = {
         ("Quinten Timber", "Average", "CM", 78),
         ("Calvin Stengs", "Average", "W", 78),
         ("Alireza Jahanbakhsh", "Average", "W", 78),
-        ("Santiago Gimenez", "Good Striker", "ST", 82),
+        ("Santiago Gimenez", "Good Striker", "ST", 82)
     ],
     "Benfica": [
         ("Anatoliy Trubin", "Good Goalkeeper", "GK", 81),
@@ -1377,7 +1377,7 @@ ROSTERS = {
         ("Ángel Di María", "Good Midfielder", "W", 82),
         ("David Neres", "Good Midfielder", "W", 80),
         ("Gonçalo Ramos", "Good Striker", "ST", 82),
-        ("Petar Musa", "Average", "ST", 77),
+        ("Petar Musa", "Average", "ST", 77)
     ],
     "Porto": [
         ("Diogo Costa", "Good Goalkeeper", "GK", 84),
@@ -1393,7 +1393,7 @@ ROSTERS = {
         ("Pepê", "Good Midfielder", "W", 80),
         ("Galeno", "Good Midfielder", "W", 81),
         ("Evanilson", "Good Striker", "ST", 80),
-        ("Mehdi Taremi", "Good Striker", "ST", 82),
+        ("Mehdi Taremi", "Good Striker", "ST", 82)
     ],
     "Sporting CP": [
         ("Antonio Adán", "Good Goalkeeper", "GK", 81),
@@ -1409,7 +1409,7 @@ ROSTERS = {
         ("Marcus Edwards", "Good Midfielder", "W", 80),
         ("Trincão", "Good Midfielder", "W", 80),
         ("Viktor Gyökeres", "Good Striker", "ST", 84),
-        ("Paulinho", "Average", "ST", 77),
+        ("Paulinho", "Average", "ST", 77)
     ],
     "Celtic": [
         ("Joe Hart", "Average", "GK", 78),
@@ -1423,7 +1423,7 @@ ROSTERS = {
         ("Matt O'Riley", "Good Midfielder", "AM", 80),
         ("Daizen Maeda", "Average", "ST", 77),
         ("Kyogo Furuhashi", "Good Striker", "ST", 80),
-        ("Liel Abada", "Average", "W", 78),
+        ("Liel Abada", "Average", "W", 78)
     ],
     "Rangers": [
         ("Jack Butland", "Average", "GK", 79),
@@ -1436,7 +1436,7 @@ ROSTERS = {
         ("Todd Cantwell", "Average", "AM", 78),
         ("Tom Lawrence", "Average", "W", 78),
         ("Cyriel Dessers", "Average", "ST", 77),
-        ("Abdallah Sima", "Average", "ST", 76),
+        ("Abdallah Sima", "Average", "ST", 76)
     ],
     "Galatasaray": [
         ("Fernando Muslera", "Good Goalkeeper", "GK", 82),
@@ -1451,7 +1451,7 @@ ROSTERS = {
         ("Hakan Çalhanoğlu", "Good Midfielder", "AM", 85),
         ("Dries Mertens", "Average", "AM", 79),
         ("Wilfried Zaha", "Good Midfielder", "W", 82),
-        ("Mauro Icardi", "Good Striker", "ST", 82),
+        ("Mauro Icardi", "Good Striker", "ST", 82)
     ],
     "Fenerbahce": [
         ("Dominik Livaković", "Good Goalkeeper", "GK", 83),
@@ -1464,7 +1464,7 @@ ROSTERS = {
         ("Sebastian Szymanski", "Good Midfielder", "AM", 80),
         ("Dusan Tadic", "Good Midfielder", "W", 82),
         ("Edin Dzeko", "Good Striker", "ST", 82),
-        ("Youssef En-Nesyri", "Good Striker", "ST", 81),
+        ("Youssef En-Nesyri", "Good Striker", "ST", 81)
     ],
     "Besiktas": [
         ("Mert Günok", "Average", "GK", 78),
@@ -1477,7 +1477,7 @@ ROSTERS = {
         ("Gedson Fernandes", "Average", "CM", 78),
         ("Rashica", "Average", "W", 78),
         ("Vincent Aboubakar", "Average", "ST", 78),
-        ("Cenk Tosun", "Average", "ST", 77),
+        ("Cenk Tosun", "Average", "ST", 77)
     ],
     "Club Brugge": [
         ("Simon Mignolet", "Good Goalkeeper", "GK", 82),
@@ -1489,7 +1489,7 @@ ROSTERS = {
         ("Hans Vanaken", "Good Midfielder", "AM", 82),
         ("Raphael Onyedika", "Average", "DM", 78),
         ("Ferran Jutglà", "Average", "ST", 77),
-        ("Skov Olsen", "Average", "W", 78),
+        ("Skov Olsen", "Average", "W", 78)
     ],
 
     # -----------------------------------------------------------------
@@ -1506,7 +1506,7 @@ ROSTERS = {
         ("Diego Gomez", "Promising", "AM", 75),
         ("Federico Redondo", "Average", "CM", 77),
         ("Matias Rojas", "Average", "AM", 78),
-        ("Julian Gressel", "Average", "W", 76),
+        ("Julian Gressel", "Average", "W", 76)
     ],
     "LAFC": [
         ("Hugo Lloris", "Good Goalkeeper", "GK", 85),
@@ -1519,7 +1519,7 @@ ROSTERS = {
         ("Kellyn Acosta", "Average", "CM", 78),
         ("Carlos Vela", "Good Midfielder", "W", 83),
         ("Denis Bouanga", "Good Midfielder", "W", 81),
-        ("Olivier Giroud", "Good Striker", "ST", 83),
+        ("Olivier Giroud", "Good Striker", "ST", 83)
     ],
     "LA Galaxy": [
         ("Jonathan Bond", "Average", "GK", 77),
@@ -1531,7 +1531,7 @@ ROSTERS = {
         ("Marco Reus", "Good Midfielder", "AM", 82),
         ("Joseph Paintsil", "Average", "W", 78),
         ("Dejan Joveljic", "Average", "ST", 78),
-        ("Gabriel Pec", "Average", "W", 77),
+        ("Gabriel Pec", "Average", "W", 77)
     ],
     "Cincinnati": [
         ("Roman Celentano", "Average", "GK", 78),
@@ -1540,7 +1540,7 @@ ROSTERS = {
         ("Obinna Nwobodo", "Average", "CM", 77),
         ("Luciano Acosta", "Good Midfielder", "AM", 82),
         ("Brenner", "Good Striker", "ST", 79),
-        ("Sergio Santos", "Average", "ST", 77),
+        ("Sergio Santos", "Average", "ST", 77)
     ],
     "Columbus Crew": [
         ("Patrick Schulte", "Average", "GK", 78),
@@ -1548,14 +1548,14 @@ ROSTERS = {
         ("Jonathan Mensah", "Average", "CB", 78),
         ("Darlington Nagbe", "Good Midfielder", "CM", 81),
         ("Lucas Zelarayan", "Good Midfielder", "AM", 80),
-        ("Cucho Hernandez", "Good Striker", "ST", 81),
+        ("Cucho Hernandez", "Good Striker", "ST", 81)
     ],
     "New York Red Bulls": [
         ("Carlos Coronel", "Average", "GK", 78),
         ("John Tolkin", "Average", "FB", 77),
         ("Andres Reyes", "Average", "CB", 77),
         ("Lewis Morgan", "Average", "W", 77),
-        ("Emil Forsberg", "Good Midfielder", "AM", 82),
+        ("Emil Forsberg", "Good Midfielder", "AM", 82)
     ],
     "Atlanta United": [
         ("Brad Guzan", "Average", "GK", 78),
@@ -1563,7 +1563,7 @@ ROSTERS = {
         ("Andrew Gutman", "Average", "FB", 76),
         ("Thiago Almada", "Good Midfielder", "AM", 81),
         ("Saba Lobjanidze", "Average", "W", 78),
-        ("Giorgos Giakoumakis", "Good Striker", "ST", 79),
+        ("Giorgos Giakoumakis", "Good Striker", "ST", 79)
     ],
     "Seattle Sounders": [
         ("Stefan Frei", "Good Goalkeeper", "GK", 81),
@@ -1571,107 +1571,107 @@ ROSTERS = {
         ("João Paulo", "Good Midfielder", "CM", 80),
         ("Nouhou", "Average", "FB", 77),
         ("Jordan Morris", "Good Midfielder", "W", 80),
-        ("Raul Ruidiaz", "Good Striker", "ST", 80),
+        ("Raul Ruidiaz", "Good Striker", "ST", 80)
     ],
     "Philadelphia Union": [
         ("Andre Blake", "Good Goalkeeper", "GK", 81),
         ("Kai Wagner", "Average", "FB", 78),
         ("Jakob Glesnes", "Average", "CB", 78),
         ("José Martínez", "Average", "CM", 78),
-        ("Daniel Gazdag", "Good Midfielder", "AM", 80),
+        ("Daniel Gazdag", "Good Midfielder", "AM", 80)
     ],
     "Toronto FC": [
         ("Sean Johnson", "Average", "GK", 78),
         ("Federico Bernardeschi", "Good Midfielder", "W", 80),
         ("Lorenzo Insigne", "Good Midfielder", "W", 82),
-        ("Deandre Kerr", "Average", "ST", 76),
+        ("Deandre Kerr", "Average", "ST", 76)
     ],
     "CF Montreal": [
         ("Jonathan Sirois", "Average", "GK", 76),
         ("Joel Waterman", "Average", "CB", 75),
         ("Victor Wanyama", "Average", "CM", 78),
         ("Mihailovic", "Average", "AM", 77),
-        ("Mason Toye", "Average", "ST", 76),
+        ("Mason Toye", "Average", "ST", 76)
     ],
     "Charlotte FC": [
         ("Kristijan Kahlina", "Average", "GK", 78),
         ("Adilson Malanda", "Average", "CB", 76),
         ("Ashley Westwood", "Average", "CM", 78),
-        ("Karol Swiderski", "Average", "ST", 78),
+        ("Karol Swiderski", "Average", "ST", 78)
     ],
     "DC United": [
         ("Tyler Miller", "Average", "GK", 77),
         ("Steven Birnbaum", "Average", "CB", 78),
-        ("Christian Benteke", "Good Striker", "ST", 80),
+        ("Christian Benteke", "Good Striker", "ST", 80)
     ],
     "Orlando City": [
         ("Pedro Gallese", "Average", "GK", 78),
         ("Robin Jansson", "Average", "CB", 77),
         ("Mauricio Pereyra", "Average", "AM", 77),
-        ("Facundo Torres", "Good Midfielder", "W", 80),
+        ("Facundo Torres", "Good Midfielder", "W", 80)
     ],
     "New York City FC": [
         ("Matt Freese", "Average", "GK", 77),
         ("Thiago Martins", "Average", "CB", 77),
-        ("Santiago Rodriguez", "Average", "AM", 78),
+        ("Santiago Rodriguez", "Average", "AM", 78)
     ],
     "Houston Dynamo": [
         ("Steve Clark", "Average", "GK", 77),
         ("Erick Sviatchenko", "Average", "CB", 78),
         ("Hector Herrera", "Good Midfielder", "CM", 80),
-        ("Sebastian Ferreira", "Average", "ST", 77),
+        ("Sebastian Ferreira", "Average", "ST", 77)
     ],
     "FC Dallas": [
         ("Maarten Paes", "Average", "GK", 78),
         ("Jesús Ferreira", "Average", "ST", 77),
-        ("Alan Velasco", "Average", "W", 77),
+        ("Alan Velasco", "Average", "W", 77)
     ],
     "Sporting Kansas City": [
         ("Tim Melia", "Average", "GK", 78),
-        ("Alan Pulido", "Average", "ST", 78),
+        ("Alan Pulido", "Average", "ST", 78)
     ],
     "Real Salt Lake": [
         ("Zac MacMath", "Average", "GK", 76),
         ("Justen Glad", "Average", "CB", 77),
-        ("Chicho Arango", "Good Striker", "ST", 78),
+        ("Chicho Arango", "Good Striker", "ST", 78)
     ],
     "Minnesota United": [
         ("Dayne St Clair", "Average", "GK", 77),
         ("Manny Dotson", "Average", "FB", 75),
-        ("Bongokuhle Hlongwane", "Average", "W", 77),
+        ("Bongokuhle Hlongwane", "Average", "W", 77)
     ],
     "Vancouver Whitecaps": [
         ("Yohei Takaoka", "Average", "GK", 76),
         ("Ranko Veselinovic", "Average", "CB", 76),
         ("Ryan Gauld", "Good Midfielder", "AM", 79),
-        ("Brian White", "Average", "ST", 77),
+        ("Brian White", "Average", "ST", 77)
     ],
     "Portland Timbers": [
         ("Stefan Cleveland", "Average", "GK", 76),
         ("Dario Zuparic", "Average", "CB", 76),
         ("Evander", "Good Midfielder", "AM", 79),
-        ("Felipe Mora", "Average", "ST", 77),
+        ("Felipe Mora", "Average", "ST", 77)
     ],
     "San Jose Earthquakes": [
         ("Daniel De Sousa Britto", "Average", "GK", 76),
         ("Jonathan Mensah", "Average", "CB", 78),
-        ("Cristian Espinoza", "Good Midfielder", "W", 80),
+        ("Cristian Espinoza", "Good Midfielder", "W", 80)
     ],
     "Austin FC": [
         ("Brad Stuver", "Average", "GK", 78),
         ("Cecilio Dominguez", "Average", "W", 77),
-        ("Sebastien Driussi", "Good Midfielder", "AM", 79),
+        ("Sebastien Driussi", "Good Midfielder", "AM", 79)
     ],
     "St. Louis City": [
         ("Roman Bürki", "Good Goalkeeper", "GK", 81),
         ("Tim Parker", "Average", "CB", 77),
         ("Eduard Löwen", "Average", "CM", 78),
-        ("João Klauss", "Average", "ST", 77),
+        ("João Klauss", "Average", "ST", 77)
     ],
     "Nashville SC": [
         ("Joe Willis", "Average", "GK", 77),
         ("Walker Zimmerman", "Good Defender", "CB", 80),
-        ("Hany Mukhtar", "Good Midfielder", "AM", 81),
+        ("Hany Mukhtar", "Good Midfielder", "AM", 81)
     ],
 
     # -----------------------------------------------------------------
@@ -1690,7 +1690,7 @@ ROSTERS = {
         ("De Arrascaeta", "Good Midfielder", "AM", 83),
         ("Bruno Henrique", "Good Midfielder", "W", 81),
         ("Gabigol", "Good Striker", "ST", 83),
-        ("Pedro", "Good Striker", "ST", 82),
+        ("Pedro", "Good Striker", "ST", 82)
     ],
     "Palmeiras": [
         ("Weverton", "Good Goalkeeper", "GK", 81),
@@ -1703,7 +1703,7 @@ ROSTERS = {
         ("Raphael Veiga", "Good Midfielder", "AM", 81),
         ("Dudu", "Good Midfielder", "W", 81),
         ("Rony", "Average", "W", 78),
-        ("Endrick", "Promising", "ST", 79),
+        ("Endrick", "Promising", "ST", 79)
     ],
     "Atletico Mineiro": [
         ("Everson", "Good Goalkeeper", "GK", 80),
@@ -1715,7 +1715,7 @@ ROSTERS = {
         ("Paulinho", "Good Midfielder", "W", 81),
         ("Hulk", "Good Midfielder", "W", 82),
         ("Deyverson", "Average", "ST", 78),
-        ("Cadu", "Average", "ST", 76),
+        ("Cadu", "Average", "ST", 76)
     ],
     "Fluminense": [
         ("Fábio", "Average", "GK", 79),
@@ -1728,7 +1728,7 @@ ROSTERS = {
         ("Ganso", "Average", "AM", 78),
         ("Jhon Arias", "Good Midfielder", "W", 80),
         ("Keno", "Average", "W", 78),
-        ("Germán Cano", "Good Striker", "ST", 80),
+        ("Germán Cano", "Good Striker", "ST", 80)
     ],
     "Sao Paulo": [
         ("Rafael", "Average", "GK", 78),
@@ -1741,7 +1741,7 @@ ROSTERS = {
         ("Alisson", "Average", "CM", 77),
         ("Lucas Moura", "Good Midfielder", "W", 82),
         ("Erick", "Average", "W", 76),
-        ("Calleri", "Good Striker", "ST", 79),
+        ("Calleri", "Good Striker", "ST", 79)
     ],
     "Corinthians": [
         ("Cássio", "Good Goalkeeper", "GK", 80),
@@ -1753,7 +1753,7 @@ ROSTERS = {
         ("Raniele", "Average", "CM", 77),
         ("Igor Coronado", "Average", "AM", 77),
         ("Romero", "Average", "W", 77),
-        ("Yuri Alberto", "Good Striker", "ST", 79),
+        ("Yuri Alberto", "Good Striker", "ST", 79)
     ],
     "Botafogo": [
         ("John", "Average", "GK", 78),
@@ -1766,7 +1766,7 @@ ROSTERS = {
         ("Eduardo", "Average", "AM", 78),
         ("Júnior Santos", "Good Midfielder", "W", 80),
         ("Luiz Henrique", "Good Midfielder", "W", 80),
-        ("Tiquinho Soares", "Good Striker", "ST", 79),
+        ("Tiquinho Soares", "Good Striker", "ST", 79)
     ],
     "Internacional": [
         ("Rochet", "Average", "GK", 78),
@@ -1779,7 +1779,7 @@ ROSTERS = {
         ("Alan Patrick", "Good Midfielder", "AM", 80),
         ("Wanderson", "Average", "W", 78),
         ("Borré", "Good Striker", "ST", 79),
-        ("Enner Valencia", "Good Striker", "ST", 80),
+        ("Enner Valencia", "Good Striker", "ST", 80)
     ],
     "Atletico Paranaense": [
         ("Bento", "Good Goalkeeper", "GK", 82),
@@ -1790,7 +1790,7 @@ ROSTERS = {
         ("Fernando", "Average", "DM", 78),
         ("Christian", "Average", "CM", 77),
         ("Pablo", "Average", "ST", 78),
-        ("Mastriani", "Average", "ST", 77),
+        ("Mastriani", "Average", "ST", 77)
     ],
     "Gremio": [
         ("Marchesín", "Good Goalkeeper", "GK", 80),
@@ -1802,7 +1802,7 @@ ROSTERS = {
         ("Pepê", "Average", "CM", 77),
         ("Cristaldo", "Average", "AM", 77),
         ("Soteldo", "Average", "W", 77),
-        ("Diego Costa", "Good Striker", "ST", 79),
+        ("Diego Costa", "Good Striker", "ST", 79)
     ],
     "Bahia": [
         ("Marcos Felipe", "Average", "GK", 77),
@@ -1814,14 +1814,14 @@ ROSTERS = {
         ("Rezende", "Average", "DM", 77),
         ("Cauly", "Average", "AM", 77),
         ("Everaldo", "Average", "ST", 77),
-        ("Ademir", "Average", "W", 77),
+        ("Ademir", "Average", "W", 77)
     ],
     "Cruzeiro": [
         ("Cássio", "Good Goalkeeper", "GK", 80),
         ("Lucas Silva", "Average", "CB", 77),
         ("Marlon", "Average", "CB", 77),
         ("Mastriani", "Average", "ST", 77),
-        ("Matheus Pereira", "Good Midfielder", "AM", 81),
+        ("Matheus Pereira", "Good Midfielder", "AM", 81)
     ],
     "Fortaleza": [
         ("João Ricardo", "Average", "GK", 78),
@@ -1829,7 +1829,7 @@ ROSTERS = {
         ("Tinga", "Average", "CB", 76),
         ("Pochettino", "Average", "W", 77),
         ("Lucero", "Good Striker", "ST", 78),
-        ("Pikachu", "Average", "FB", 77),
+        ("Pikachu", "Average", "FB", 77)
     ],
     "Vasco da Gama": [
         ("Léo Jardim", "Average", "GK", 77),
@@ -1840,7 +1840,7 @@ ROSTERS = {
         ("Hugo Moura", "Average", "CM", 77),
         ("Sforza", "Average", "CM", 76),
         ("Payet", "Good Midfielder", "AM", 79),
-        ("Vegetti", "Average", "ST", 77),
+        ("Vegetti", "Average", "ST", 77)
     ],
     "Santos": [
         ("João Paulo", "Average", "GK", 77),
@@ -1850,34 +1850,34 @@ ROSTERS = {
         ("Diego Pituca", "Average", "CM", 77),
         ("Giuliano", "Average", "AM", 77),
         ("Otero", "Average", "W", 77),
-        ("Guilherme", "Average", "ST", 76),
+        ("Guilherme", "Average", "ST", 76)
     ],
     "Athletico Paranaense": [
         ("Bento", "Good Goalkeeper", "GK", 82),
         ("Thiago Heleno", "Average", "CB", 77),
-        ("Fernando", "Average", "CM", 78),
+        ("Fernando", "Average", "CM", 78)
     ],
     "Criciuma": [
         ("Gustavo", "Average", "GK", 75),
         ("Rodrigo", "Average", "CB", 75),
-        ("Marquinhos Gabriel", "Average", "AM", 75),
+        ("Marquinhos Gabriel", "Average", "AM", 75)
     ],
     "Juventude": [
         ("Gabriel", "Average", "GK", 75),
         ("Rodrigo Sam", "Average", "CB", 75),
-        ("Nenê", "Average", "AM", 76),
+        ("Nenê", "Average", "AM", 76)
     ],
     "Vitoria": [
         ("Lucas Arcanjo", "Average", "GK", 75),
-        ("Zé Marcos", "Average", "CB", 74),
+        ("Zé Marcos", "Average", "CB", 74)
     ],
     "Atletico Goianiense": [
         ("Ronaldo", "Average", "GK", 74),
-        ("Alix", "Average", "CB", 73),
+        ("Alix", "Average", "CB", 73)
     ],
     "Cuiaba": [
         ("Walter", "Average", "GK", 75),
-        ("Marllon", "Average", "CB", 75),
+        ("Marllon", "Average", "CB", 75)
     ],
 
     # -----------------------------------------------------------------
@@ -1893,7 +1893,7 @@ ROSTERS = {
         ("Alan Varela", "Good Midfielder", "DM", 80),
         ("Pol Fernandez", "Average", "CM", 78),
         ("Edinson Cavani", "Good Striker", "ST", 80),
-        ("Darío Benedetto", "Average", "ST", 77),
+        ("Darío Benedetto", "Average", "ST", 77)
     ],
     "River Plate": [
         ("Franco Armani", "Good Goalkeeper", "GK", 82),
@@ -1906,7 +1906,7 @@ ROSTERS = {
         ("Rodrigo Villagra", "Average", "DM", 77),
         ("Ignacio Fernández", "Good Midfielder", "AM", 80),
         ("Esequiel Barco", "Average", "W", 78),
-        ("Miguel Borja", "Good Striker", "ST", 80),
+        ("Miguel Borja", "Good Striker", "ST", 80)
     ],
     "Racing Club": [
         ("Gabriel Arias", "Good Goalkeeper", "GK", 80),
@@ -1915,55 +1915,55 @@ ROSTERS = {
         ("Aníbal Moreno", "Average", "CM", 78),
         ("Juan Fernando Quintero", "Good Midfielder", "AM", 81),
         ("Adrien Martínez", "Average", "ST", 77),
-        ("Maximiliano Romero", "Average", "ST", 76),
+        ("Maximiliano Romero", "Average", "ST", 76)
     ],
     "Independiente": [
         ("Rodrigo Rey", "Average", "GK", 78),
         ("Joaquín Laso", "Average", "CB", 77),
         ("Iván Marcone", "Average", "DM", 78),
         ("Federico Mancuello", "Average", "AM", 77),
-        ("Gabriel Ávalos", "Average", "ST", 77),
+        ("Gabriel Ávalos", "Average", "ST", 77)
     ],
     "San Lorenzo": [
         ("Augusto Batalla", "Average", "GK", 78),
         ("Gonzalo Luján", "Average", "CB", 77),
         ("Malcom Braida", "Average", "FB", 76),
         ("Elián Irala", "Average", "CM", 77),
-        ("Nahuel Barrios", "Average", "W", 76),
+        ("Nahuel Barrios", "Average", "W", 76)
     ],
     "Estudiantes": [
         ("Mansilla", "Average", "GK", 77),
         ("Santiago Núñez", "Average", "CB", 77),
-        ("Mauro Boselli", "Good Striker", "ST", 78),
+        ("Mauro Boselli", "Good Striker", "ST", 78)
     ],
     "Talleres": [
         ("Guido Herrera", "Good Goalkeeper", "GK", 79),
         ("Klaus", "Average", "CB", 77),
-        ("Rodrigo Garro", "Good Midfielder", "AM", 80),
+        ("Rodrigo Garro", "Good Midfielder", "AM", 80)
     ],
     "Vélez Sarsfield": [
         ("Leonardo Burián", "Average", "GK", 77),
-        ("Braian Romero", "Average", "ST", 77),
+        ("Braian Romero", "Average", "ST", 77)
     ],
     "Lanús": [
         ("Alan Aguerre", "Average", "GK", 76),
-        ("Lautaro Acosta", "Average", "W", 77),
+        ("Lautaro Acosta", "Average", "W", 77)
     ],
     "Newell's Old Boys": [
         ("Lucas Hoyos", "Average", "GK", 76),
-        ("Maxi Rodríguez", "Average", "AM", 76),
+        ("Maxi Rodríguez", "Average", "AM", 76)
     ],
     "Huracán": [
         ("Hernán Galíndez", "Average", "GK", 76),
-        ("Cecilio Domínguez", "Average", "AM", 77),
+        ("Cecilio Domínguez", "Average", "AM", 77)
     ],
     "Defensa y Justicia": [
         ("Ezequiel Unsain", "Average", "GK", 76),
-        ("Adonis Frías", "Average", "CB", 76),
+        ("Adonis Frías", "Average", "CB", 76)
     ],
     "Gimnasia": [
         ("Insfrán", "Average", "GK", 75),
-        ("Leandro Contín", "Average", "ST", 75),
+        ("Leandro Contín", "Average", "ST", 75)
     ],
 
     # -----------------------------------------------------------------
@@ -1974,63 +1974,63 @@ ROSTERS = {
         ("Yoshinori Muto", "Average", "ST", 77),
         ("Andres Iniesta", "Good Midfielder", "AM", 81),
         ("Yuki Soma", "Average", "W", 77),
-        ("Daiju Sasaki", "Average", "CB", 76),
+        ("Daiju Sasaki", "Average", "CB", 76)
     ],
     "Kashima Antlers": [
         ("Tomoki Hayakawa", "Average", "GK", 76),
         ("Yuma Suzuki", "Average", "ST", 77),
         ("Kento Misao", "Average", "CB", 76),
-        ("Ryuta Koike", "Average", "FB", 76),
+        ("Ryuta Koike", "Average", "FB", 76)
     ],
     "Cerezo Osaka": [
         ("Kim Jin-hyeon", "Average", "GK", 78),
         ("Bruno Mendes", "Good Striker", "ST", 78),
-        ("Shinji Kagawa", "Average", "AM", 77),
+        ("Shinji Kagawa", "Average", "AM", 77)
     ],
     "Yokohama F. Marinos": [
         ("Park Il-gyu", "Average", "GK", 76),
         ("Anderson Lopes", "Good Striker", "ST", 79),
-        ("Yan Matheus", "Average", "W", 77),
+        ("Yan Matheus", "Average", "W", 77)
     ],
     "Urawa Red Diamonds": [
         ("Nishikawa", "Average", "GK", 76),
-        ("Koroki", "Average", "ST", 76),
+        ("Koroki", "Average", "ST", 76)
     ],
     "FC Tokyo": [
         ("Hayashi", "Average", "GK", 75),
-        ("Diego Oliveira", "Average", "ST", 76),
+        ("Diego Oliveira", "Average", "ST", 76)
     ],
     "Gamba Osaka": [
         ("Ichikawa", "Average", "GK", 75),
-        ("Wellington Silva", "Average", "W", 77),
+        ("Wellington Silva", "Average", "W", 77)
     ],
     "Sanfrecce Hiroshima": [
         ("Hayashi", "Average", "GK", 75),
-        ("Anderson Patric", "Average", "ST", 76),
+        ("Anderson Patric", "Average", "ST", 76)
     ],
     "Nagoya Grampus": [
         ("Mitchell Langerak", "Average", "GK", 77),
-        ("Mateus Castro", "Average", "W", 76),
+        ("Mateus Castro", "Average", "W", 76)
     ],
     "Kawasaki Frontale": [
         ("Jung Sung-ryong", "Average", "GK", 76),
         ("Leandro Damião", "Good Striker", "ST", 78),
-        ("Tatsuya Ito", "Average", "W", 76),
+        ("Tatsuya Ito", "Average", "W", 76)
     ],
     "JEF United": [
-        ("Yoshinori Suzuki", "Average", "GK", 74),
+        ("Yoshinori Suzuki", "Average", "GK", 74)
     ],
     "Albirex Niigata": [
-        ("Koto Abe", "Average", "GK", 74),
+        ("Koto Abe", "Average", "GK", 74)
     ],
     "Tokyo Verdy": [
-        ("Matheus Vidotto", "Average", "GK", 75),
+        ("Matheus Vidotto", "Average", "GK", 75)
     ],
     "Shonan Bellmare": [
-        ("Kim Gun-hee", "Average", "GK", 74),
+        ("Kim Gun-hee", "Average", "GK", 74)
     ],
     "Avispa Fukuoka": [
-        ("Takumi Nagaishi", "Average", "GK", 74),
+        ("Takumi Nagaishi", "Average", "GK", 74)
     ],
 
     # -----------------------------------------------------------------
@@ -2039,52 +2039,52 @@ ROSTERS = {
     "Melbourne City": [
         ("Tom Glover", "Average", "GK", 76),
         ("Valon Berisha", "Good Midfielder", "AM", 79),
-        ("Jamie Maclaren", "Good Striker", "ST", 79),
+        ("Jamie Maclaren", "Good Striker", "ST", 79)
     ],
     "Melbourne Victory": [
         ("Paul Izzo", "Average", "GK", 75),
         ("Roderick Miranda", "Average", "CB", 75),
-        ("Bruno Fornaroli", "Average", "ST", 76),
+        ("Bruno Fornaroli", "Average", "ST", 76)
     ],
     "Sydney FC": [
         ("Andrew Redmayne", "Average", "GK", 75),
         ("Rhyan Grant", "Average", "FB", 75),
-        ("Joe Lolley", "Average", "W", 76),
+        ("Joe Lolley", "Average", "W", 76)
     ],
     "Western Sydney Wanderers": [
         ("Lawrence Thomas", "Average", "GK", 75),
-        ("Lachlan Brook", "Average", "W", 75),
+        ("Lachlan Brook", "Average", "W", 75)
     ],
     "Western United": [
         ("Jamie Young", "Average", "GK", 75),
-        ("Aleksandar Prijovic", "Average", "ST", 76),
+        ("Aleksandar Prijovic", "Average", "ST", 76)
     ],
     "Brisbane Roar": [
-        ("Macklin Freke", "Average", "GK", 75),
+        ("Macklin Freke", "Average", "GK", 75)
     ],
     "Adelaide United": [
         ("Joe Gauci", "Average", "GK", 75),
-        ("Craig Goodwin", "Good Midfielder", "W", 78),
+        ("Craig Goodwin", "Good Midfielder", "W", 78)
     ],
     "Newcastle Jets": [
-        ("Jack Duncan", "Average", "GK", 74),
+        ("Jack Duncan", "Average", "GK", 74)
     ],
     "Macarthur FC": [
         ("Filip Kurto", "Average", "GK", 75),
-        ("Ulises Dávila", "Average", "AM", 76),
+        ("Ulises Dávila", "Average", "AM", 76)
     ],
     "Central Coast Mariners": [
-        ("Danny Vukovic", "Average", "GK", 75),
+        ("Danny Vukovic", "Average", "GK", 75)
     ],
     "Wellington Phoenix": [
         ("Alex Paulsen", "Average", "GK", 75),
-        ("David Ball", "Average", "ST", 75),
+        ("David Ball", "Average", "ST", 75)
     ],
     "Perth Glory": [
-        ("Cameron Cook", "Average", "GK", 75),
+        ("Cameron Cook", "Average", "GK", 75)
     ],
     "Auckland FC": [
-        ("Alex Paulsen", "Average", "GK", 75),
+        ("Alex Paulsen", "Average", "GK", 75)
     ],
 
     # -----------------------------------------------------------------
@@ -2101,7 +2101,7 @@ ROSTERS = {
         ("Sergej Milinkovic-Savic", "Good Midfielder", "CM", 84),
         ("Neymar", "Good Midfielder", "W", 88),
         ("Aleksandar Mitrovic", "Good Striker", "ST", 84),
-        ("Malcom", "Good Midfielder", "W", 82),
+        ("Malcom", "Good Midfielder", "W", 82)
     ],
     "Al Nassr": [
         ("David Ospina", "Good Goalkeeper", "GK", 81),
@@ -2114,7 +2114,7 @@ ROSTERS = {
         ("Otavio", "Good Midfielder", "CM", 81),
         ("Sadio Mane", "Good Midfielder", "W", 84),
         ("Anderson Talisca", "Good Midfielder", "AM", 81),
-        ("Cristiano Ronaldo", "Good Striker", "ST", 87),
+        ("Cristiano Ronaldo", "Good Striker", "ST", 87)
     ],
     "Al Ittihad": [
         ("Marcelo Grohe", "Good Goalkeeper", "GK", 81),
@@ -2127,7 +2127,7 @@ ROSTERS = {
         ("Jota", "Average", "W", 77),
         ("Romarinho", "Average", "W", 77),
         ("Karim Benzema", "Good Striker", "ST", 87),
-        ("Abderrazak Hamdallah", "Good Striker", "ST", 82),
+        ("Abderrazak Hamdallah", "Good Striker", "ST", 82)
     ],
     "Al Ahli": [
         ("Edouard Mendy", "Good Goalkeeper", "GK", 82),
@@ -2140,7 +2140,7 @@ ROSTERS = {
         ("Roberto Firmino", "Good Midfielder", "AM", 82),
         ("Riyad Mahrez", "Good Midfielder", "W", 84),
         ("Gabri Veiga", "Average", "AM", 78),
-        ("Firas Al-Buraikan", "Good Striker", "ST", 79),
+        ("Firas Al-Buraikan", "Good Striker", "ST", 79)
     ],
     "Al Shabab": [
         ("Kim Seung-gyu", "Average", "GK", 77),
@@ -2149,7 +2149,7 @@ ROSTERS = {
         ("Gustavo Cuéllar", "Average", "CM", 78),
         ("Éver Banega", "Good Midfielder", "AM", 79),
         ("Fahad Al-Muwallad", "Average", "W", 75),
-        ("Habib Diallo", "Average", "ST", 77),
+        ("Habib Diallo", "Average", "ST", 77)
     ],
     "Al Ettifaq": [
         ("Paulo Victor", "Average", "GK", 76),
@@ -2157,23 +2157,23 @@ ROSTERS = {
         ("Marcelo Meli", "Average", "CM", 75),
         ("Georginio Wijnaldum", "Good Midfielder", "CM", 80),
         ("Vitinho", "Good Midfielder", "AM", 78),
-        ("Moussa Marega", "Average", "ST", 78),
+        ("Moussa Marega", "Average", "ST", 78)
     ],
     "Al Qadisiyah": [
         ("Cata Diaz", "Average", "GK", 75),
         ("Giovani Lo Celso", "Good Midfielder", "AM", 81),
-        ("Nacho", "Good Defender", "CB", 80),
+        ("Nacho", "Good Defender", "CB", 80)
     ],
     "Al Fayha": [
         ("Stojkovic", "Average", "GK", 75),
-        ("Sakala", "Average", "W", 76),
+        ("Sakala", "Average", "W", 76)
     ],
     "Al Wehda": [
         ("Munir", "Average", "GK", 75),
-        ("Hellas", "Average", "ST", 75),
+        ("Hellas", "Average", "ST", 75)
     ],
     "Damac": [
-        ("Moustapha Niasse", "Average", "ST", 75),
+        ("Moustapha Niasse", "Average", "ST", 75)
     ],
 
     # -----------------------------------------------------------------
@@ -2195,7 +2195,7 @@ ROSTERS = {
         ("Kylian Mbappe", "Good Striker", "ST", 92),
         ("Randal Kolo Muani", "Good Striker", "ST", 82),
         ("Marcus Thuram", "Good Striker", "ST", 82),
-        ("Olivier Giroud", "Good Striker", "ST", 82),
+        ("Olivier Giroud", "Good Striker", "ST", 82)
     ],
     "England": [
         ("Jordan Pickford", "Good Goalkeeper", "GK", 83),
@@ -2211,7 +2211,7 @@ ROSTERS = {
         ("Bukayo Saka", "Good Midfielder", "W", 87),
         ("Cole Palmer", "Good Midfielder", "AM", 84),
         ("Marcus Rashford", "Good Striker", "W", 85),
-        ("Harry Kane", "Good Striker", "ST", 91),
+        ("Harry Kane", "Good Striker", "ST", 91)
     ],
     "Spain": [
         ("Unai Simon", "Good Goalkeeper", "GK", 84),
@@ -2227,7 +2227,7 @@ ROSTERS = {
         ("Dani Olmo", "Good Midfielder", "AM", 82),
         ("Nico Williams", "Good Midfielder", "W", 84),
         ("Lamine Yamal", "Promising", "W", 81),
-        ("Alvaro Morata", "Good Striker", "ST", 83),
+        ("Alvaro Morata", "Good Striker", "ST", 83)
     ],
     "Germany": [
         ("Manuel Neuer", "Good Goalkeeper", "GK", 87),
@@ -2243,8 +2243,7 @@ ROSTERS = {
         ("Leroy Sane", "Good Midfielder", "W", 85),
         ("Florian Wirtz", "Good Midfielder", "AM", 86),
         ("Kai Havertz", "Average", "AM", 82),
-        ("Niclas Fullkrug", "Good Striker", "ST", 82),
-        ("Harry Kane", "Good Striker", "ST", 91),
+        ("Niclas Fullkrug", "Good Striker", "ST", 82)
     ],
     "Italy": [
         ("Gianluigi Donnarumma", "Good Goalkeeper", "GK", 88),
@@ -2252,15 +2251,15 @@ ROSTERS = {
         ("Giovanni Di Lorenzo", "Average", "FB", 79),
         ("Alessandro Bastoni", "Good Defender", "CB", 85),
         ("Francesco Acerbi", "Good Defender", "CB", 84),
-        ("Theo Hernandez", "Good Defender", "FB", 85),
+        ("Alessio Romagnoli", "Average", "CB", 81),
+        ("Giovanni Scalvini", "Average", "CB", 79),
         ("Federico Dimarco", "Good Defender", "FB", 82),
         ("Nicolo Barella", "Good Midfielder", "CM", 85),
         ("Jorginho", "Average", "DM", 80),
         ("Marco Verratti", "Good Midfielder", "CM", 83),
         ("Federico Chiesa", "Good Midfielder", "W", 83),
-        ("Rafael Leao", "Good Midfielder", "W", 86),
         ("Ciro Immobile", "Good Striker", "ST", 82),
-        ("Gianluca Scamacca", "Average", "ST", 79),
+        ("Gianluca Scamacca", "Average", "ST", 79)
     ],
     "Portugal": [
         ("Diogo Costa", "Good Goalkeeper", "GK", 84),
@@ -2268,7 +2267,7 @@ ROSTERS = {
         ("Ruben Dias", "Good Defender", "CB", 87),
         ("Pepe", "Average", "CB", 80),
         ("Nuno Mendes", "Good Defender", "FB", 84),
-        ("Cancelo", "Good Defender", "FB", 85),
+        ("Joao Cancelo", "Good Defender", "FB", 85),
         ("Bruno Fernandes", "Good Midfielder", "AM", 87),
         ("Bernardo Silva", "Good Midfielder", "AM", 87),
         ("Vitinha", "Good Midfielder", "CM", 84),
@@ -2276,7 +2275,7 @@ ROSTERS = {
         ("Pedro Neto", "Good Midfielder", "W", 82),
         ("Diogo Jota", "Average", "W", 82),
         ("Cristiano Ronaldo", "Good Striker", "ST", 87),
-        ("Goncalo Ramos", "Good Striker", "ST", 82),
+        ("Goncalo Ramos", "Good Striker", "ST", 82)
     ],
     "Netherlands": [
         ("Bart Verbruggen", "Average", "GK", 80),
@@ -2291,7 +2290,7 @@ ROSTERS = {
         ("Cody Gakpo", "Average", "W", 81),
         ("Steven Bergwijn", "Average", "W", 80),
         ("Memphis Depay", "Average", "ST", 80),
-        ("Xavi Simons", "Good Midfielder", "AM", 84),
+        ("Xavi Simons", "Good Midfielder", "AM", 84)
     ],
     "Belgium": [
         ("Koen Casteels", "Good Goalkeeper", "GK", 81),
@@ -2306,12 +2305,12 @@ ROSTERS = {
         ("Jérémy Doku", "Average", "W", 81),
         ("Leandro Trossard", "Good Midfielder", "W", 82),
         ("Romelu Lukaku", "Good Striker", "ST", 82),
-        ("Lois Openda", "Good Striker", "ST", 82),
+        ("Lois Openda", "Good Striker", "ST", 82)
     ],
     "Argentina": [
         ("Emiliano Martinez", "Good Goalkeeper", "GK", 85),
         ("Franco Armani", "Good Goalkeeper", "GK", 82),
-        ("Cristian Romero", "Good Defender", "CB", 84),
+        ("Cristian Romero", "Good Defender", "CB", 85),
         ("Lisandro Martinez", "Good Defender", "CB", 84),
         ("Nicolas Otamendi", "Good Defender", "CB", 84),
         ("Nahuel Molina", "Average", "FB", 80),
@@ -2323,10 +2322,11 @@ ROSTERS = {
         ("Lionel Messi", "Good Midfielder", "W", 90),
         ("Lautaro Martinez", "Good Striker", "ST", 88),
         ("Julian Alvarez", "Good Striker", "ST", 84),
+        ("Emi Martinez", "Good Goalkeeper", "GK", 86)
     ],
     "Brazil": [
-        ("Alisson", "Good Goalkeeper", "GK", 89),
-        ("Ederson", "Good Goalkeeper", "GK", 87),
+        ("Alisson Becker", "Good Goalkeeper", "GK", 89),
+        ("Ederson Moraes", "Good Goalkeeper", "GK", 87),
         ("Marquinhos", "Good Defender", "CB", 87),
         ("Eder Militao", "Good Defender", "CB", 85),
         ("Gabriel Magalhaes", "Good Defender", "CB", 85),
@@ -2340,7 +2340,7 @@ ROSTERS = {
         ("Vinicius Junior", "Good Midfielder", "W", 89),
         ("Rodrygo", "Good Midfielder", "W", 85),
         ("Gabriel Jesus", "Good Striker", "ST", 84),
-        ("Richarlison", "Good Striker", "ST", 82),
+        ("Richarlison", "Good Striker", "ST", 82)
     ],
     "Uruguay": [
         ("Sergio Rochet", "Average", "GK", 78),
@@ -2356,7 +2356,7 @@ ROSTERS = {
         ("Giorgian De Arrascaeta", "Good Midfielder", "AM", 83),
         ("Federico Magallanes", "Average", "AM", 78),
         ("Darwin Nunez", "Good Striker", "ST", 84),
-        ("Luis Suarez", "Average", "ST", 80),
+        ("Luis Suarez", "Average", "ST", 80)
     ],
     "Colombia": [
         ("David Ospina", "Good Goalkeeper", "GK", 81),
@@ -2370,7 +2370,7 @@ ROSTERS = {
         ("James Rodriguez", "Good Midfielder", "AM", 81),
         ("Luis Diaz", "Average", "W", 83),
         ("Raphael Borre", "Average", "ST", 78),
-        ("Miguel Borja", "Good Striker", "ST", 80),
+        ("Miguel Borja", "Good Striker", "ST", 80)
     ],
     "USA": [
         ("Matt Turner", "Average", "GK", 78),
@@ -2382,10 +2382,10 @@ ROSTERS = {
         ("Tyler Adams", "Good Midfielder", "DM", 81),
         ("Yunus Musah", "Average", "CM", 78),
         ("Giovanni Reyna", "Average", "AM", 78),
-        ("Christian Pulisic", "Good Midfielder", "W", 82),
+        ("Christian Pulisic", "Good Midfielder", "W", 83),
         ("Timothy Weah", "Average", "W", 78),
         ("Folarin Balogun", "Promising", "ST", 79),
-        ("Ricardo Pepi", "Promising", "ST", 76),
+        ("Ricardo Pepi", "Promising", "ST", 76)
     ],
     "Mexico": [
         ("Guillermo Ochoa", "Good Goalkeeper", "GK", 80),
@@ -2399,33 +2399,35 @@ ROSTERS = {
         ("Hector Herrera", "Good Midfielder", "CM", 80),
         ("Hirving Lozano", "Average", "W", 80),
         ("Alexis Vega", "Average", "W", 78),
-        ("Santiago Gimenez", "Good Striker", "ST", 82),
+        ("Santiago Gimenez", "Good Striker", "ST", 83),
+        ("Memo Ochoa", "Average", "GK", 80)
     ],
     "Japan": [
-        ("Zion Suzuki", "Average", "GK", 76),
+        ("Zion Suzuki", "Average", "GK", 77),
         ("Daniel Schmidt", "Average", "GK", 76),
         ("Maya Yoshida", "Good Defender", "CB", 80),
         ("Takehiro Tomiyasu", "Average", "FB", 80),
         ("Hiroki Ito", "Average", "CB", 80),
         ("Yuto Nagatomo", "Average", "FB", 75),
-        ("Wataru Endo", "Good Midfielder", "DM", 80),
+        ("Wataru Endo", "Good Midfielder", "DM", 82),
         ("Hidemasa Morita", "Average", "CM", 78),
         ("Takefusa Kubo", "Good Midfielder", "W", 82),
         ("Kaoru Mitoma", "Good Midfielder", "W", 83),
         ("Daichi Kamada", "Average", "AM", 79),
-        ("Ayase Ueda", "Good Striker", "ST", 78),
+        ("Ayase Ueda", "Good Striker", "ST", 78)
     ],
     "South Korea": [
         ("Kim Seung-gyu", "Average", "GK", 78),
-        ("Jo Hyeon-woo", "Average", "GK", 77),
+        ("Jo Hyeon-woo", "Average", "GK", 78),
         ("Kim Min-jae", "Good Defender", "CB", 86),
         ("Kim Young-gwon", "Average", "CB", 77),
         ("Kim Jin-su", "Average", "FB", 76),
-        ("Son Heung-min", "Good Midfielder", "W", 87),
+        ("Son Heung-min", "Good Striker", "W", 88),
         ("Lee Kang-in", "Good Midfielder", "AM", 82),
         ("Hwang Hee-chan", "Average", "W", 80),
         ("Hwang Ui-jo", "Average", "ST", 76),
         ("Cho Gue-sung", "Average", "ST", 76),
+        ("Hwang In-beom", "Average", "CM", 79)
     ],
     "Morocco": [
         ("Yassine Bounou", "Good Goalkeeper", "GK", 85),
@@ -2438,7 +2440,7 @@ ROSTERS = {
         ("Azzedine Ounahi", "Average", "CM", 78),
         ("Hakim Ziyech", "Good Midfielder", "W", 80),
         ("Sofiane Boufal", "Average", "W", 78),
-        ("Youssef En-Nesyri", "Good Striker", "ST", 81),
+        ("Youssef En-Nesyri", "Good Striker", "ST", 81)
     ],
     "Senegal": [
         ("Edouard Mendy", "Good Goalkeeper", "GK", 82),
@@ -2447,7 +2449,7 @@ ROSTERS = {
         ("Sadio Mane", "Good Midfielder", "W", 84),
         ("Ismaila Sarr", "Average", "W", 80),
         ("Habib Diallo", "Average", "ST", 77),
-        ("Boulaye Dia", "Average", "ST", 77),
+        ("Boulaye Dia", "Average", "ST", 77)
     ],
     "Nigeria": [
         ("Stanley Nwabali", "Average", "GK", 76),
@@ -2459,7 +2461,7 @@ ROSTERS = {
         ("Joe Aribo", "Average", "CM", 78),
         ("Moses Simon", "Average", "W", 79),
         ("Ademola Lookman", "Good Midfielder", "W", 82),
-        ("Victor Osimhen", "Good Striker", "ST", 86),
+        ("Victor Osimhen", "Good Striker", "ST", 86)
     ],
     "Egypt": [
         ("Mohamed El Shenawy", "Average", "GK", 78),
@@ -2467,14 +2469,14 @@ ROSTERS = {
         ("Mohamed Salah", "Good Midfielder", "W", 87),
         ("Mahmoud Trezeguet", "Average", "W", 78),
         ("Mostafa Mohamed", "Average", "ST", 78),
-        ("Omar Marmoush", "Good Striker", "ST", 81),
+        ("Omar Marmoush", "Good Striker", "ST", 81)
     ],
     "Ghana": [
         ("Lawrence Ati-Zigi", "Average", "GK", 76),
         ("Mohammed Kudus", "Good Midfielder", "AM", 82),
         ("Thomas Partey", "Good Midfielder", "DM", 83),
         ("Antoine Semenyo", "Average", "W", 78),
-        ("Ibrahim Ayew", "Average", "W", 76),
+        ("Ibrahim Ayew", "Average", "W", 76)
     ],
     "Ivory Coast": [
         ("Yahia Fofana", "Average", "GK", 76),
@@ -2483,78 +2485,81 @@ ROSTERS = {
         ("Franck Kessie", "Good Midfielder", "CM", 82),
         ("Seko Fofana", "Good Midfielder", "CM", 82),
         ("Nicolas Pepe", "Average", "W", 78),
-        ("Sebastien Haller", "Good Striker", "ST", 81),
+        ("Sebastien Haller", "Good Striker", "ST", 81)
     ],
     "Cameroon": [
         ("Andre Onana", "Good Goalkeeper", "GK", 84),
         ("Bryan Mbeumo", "Average", "W", 80),
         ("Karl Toko Ekambi", "Average", "W", 78),
-        ("Vincent Aboubakar", "Average", "ST", 78),
+        ("Vincent Aboubakar", "Average", "ST", 78)
     ],
     "Australia": [
-        ("Mat Ryan", "Average", "GK", 76),
+        ("Mat Ryan", "Average", "GK", 79),
         ("Aaron Mooy", "Average", "CM", 76),
         ("Tom Rogic", "Average", "AM", 76),
         ("Mathew Leckie", "Average", "W", 76),
+        ("Cameron Burgess", "Average", "CB", 75),
+        ("Ajdin Hrustic", "Average", "CM", 76),
+        ("Harry Souttar", "Average", "CB", 78)
     ],
     "South Africa": [
         ("Ronwen Williams", "Average", "GK", 78),
         ("Themba Zwane", "Average", "AM", 76),
-        ("Percy Tau", "Average", "W", 76),
+        ("Percy Tau", "Average", "W", 76)
     ],
     "Saudi Arabia": [
         ("Mohammed Al Owais", "Average", "GK", 75),
-        ("Salman Al Faraj", "Average", "CM", 75),
+        ("Salman Al Faraj", "Average", "CM", 75)
     ],
     "Iran": [
         ("Alireza Beiranvand", "Average", "GK", 75),
-        ("Sardar Azmoun", "Good Striker", "ST", 78),
+        ("Sardar Azmoun", "Good Striker", "ST", 78)
     ],
     "Qatar": [
         ("Saad Al Sheeb", "Average", "GK", 75),
         ("Almoez Ali", "Average", "ST", 76),
-        ("Akram Afif", "Good Midfielder", "W", 80),
+        ("Akram Afif", "Good Midfielder", "W", 80)
     ],
     "Iraq": [
         ("Jalal Hassan", "Average", "GK", 75),
-        ("Mohanad Ali", "Average", "ST", 76),
+        ("Mohanad Ali", "Average", "ST", 76)
     ],
     "Uzbekistan": [
-        ("Eldor Shomurodov", "Average", "ST", 76),
+        ("Eldor Shomurodov", "Average", "ST", 76)
     ],
     "India": [
         ("Gurpreet Singh Sandhu", "Average", "GK", 73),
-        ("Sunil Chhetri", "Average", "ST", 73),
+        ("Sunil Chhetri", "Average", "ST", 73)
     ],
     "Thailand": [
-        ("Chanathip Songkrasin", "Average", "AM", 75),
+        ("Chanathip Songkrasin", "Average", "AM", 75)
     ],
     "Vietnam": [
-        ("Nguyen Cong Phuong", "Average", "ST", 73),
+        ("Nguyen Cong Phuong", "Average", "ST", 73)
     ],
     "China": [
-        ("Wu Lei", "Average", "ST", 75),
+        ("Wu Lei", "Average", "ST", 75)
     ],
     "New Zealand": [
         ("Stefan Marinovic", "Average", "GK", 73),
-        ("Chris Wood", "Average", "ST", 75),
+        ("Chris Wood", "Average", "ST", 75)
     ],
     "Jamaica": [
         ("Andre Blake", "Good Goalkeeper", "GK", 81),
-        ("Michail Antonio", "Average", "ST", 78),
+        ("Michail Antonio", "Average", "ST", 78)
     ],
     "Costa Rica": [
         ("Keylor Navas", "Good Goalkeeper", "GK", 85),
-        ("Joel Campbell", "Average", "W", 76),
+        ("Joel Campbell", "Average", "W", 76)
     ],
     "Panama": [
-        ("Luis Mejía", "Average", "GK", 73),
+        ("Luis Mejía", "Average", "GK", 73)
     ],
     "Canada": [
         ("Milan Borjan", "Average", "GK", 74),
         ("Alphonso Davies", "Good Defender", "FB", 85),
         ("Jonathan David", "Good Striker", "ST", 83),
-        ("Cyle Larin", "Average", "ST", 76),
+        ("Cyle Larin", "Average", "ST", 76)
     ],
 
     # -----------------------------------------------------------------
@@ -2568,7 +2573,7 @@ ROSTERS = {
         ("Lewis Maloney", "Defender", "RB", 66),
         ("Alex Hunt", "Average", "CM", 70),
         ("Ollie Pearce", "Good Striker", "ST", 72),
-        ("Dipo Akinyemi", "Good Striker", "ST", 72),
+        ("Dipo Akinyemi", "Good Striker", "ST", 72)
     ],
     "Rochdale": [
         ("Oliver Whatmuff", "Average", "GK", 68),
@@ -2576,13 +2581,434 @@ ROSTERS = {
         ("Tobias Adebayo-Rowling", "Defender", "LB", 68),
         ("Aaron Morley", "Average", "CM", 70),
         ("Emmanuel Dieseruvwe", "Good Striker", "ST", 72),
-        ("Ian Henderson", "Good Striker", "ST", 71),
+        ("Ian Henderson", "Good Striker", "ST", 71)
     ],
     "Wrexham": [
         ("Ben Foster", "Average", "GK", 73),
         ("James McClean", "Average", "W", 73),
         ("Aaron Hayden", "Defender", "CB", 70),
         ("Elliott Lee", "Average", "AM", 72),
-        ("Paul Mullin", "Good Striker", "ST", 73),
+        ("Paul Mullin", "Good Striker", "ST", 73)
+    ],
+    "Tunisia": [
+        ("Ferjani Sassi", "Average", "CM", 73),
+        ("Ben Romdhane", "Average", "AM", 75),
+        ("Mohamed Ali Laïdouni", "Average", "CM", 74),
+        ("Wahbi Khazri", "Good Midfielder", "W", 78),
+        ("Youssef Msakni", "Average", "AM", 76)
+    ],
+    "Algeria": [
+        ("Donovan Mandanda", "Good Goalkeeper", "GK", 80),
+        ("Moncef Toulette", "Average", "CB", 73),
+        ("Riyad Mahrez", "Good Midfielder", "W", 84),
+        ("Islam Slimani", "Good Striker", "ST", 77),
+        ("Baghdad Bounedjah", "Average", "ST", 76),
+        ("Aissa Bennaceur", "Average", "CM", 78)
+    ],
+    "Mali": [
+        ("Amadou Haidara", "Average", "CM", 76),
+        ("Yves Bissouma", "Good Midfielder", "DM", 81)
+    ],
+    "Equatorial Guinea": [
+        ("Felipe Ovono", "Average", "GK", 70),
+        ("Emile Nsue", "Average", "FB", 73),
+        ("Pedro Obiang", "Average", "CM", 72)
+    ],
+    "Gabon": [
+        ("Pierre-Emerick Aubameyang", "Good Striker", "ST", 82),
+        ("David Bouanga", "Average", "W", 76),
+        (" la lund", "Average", "CM", 72)
+    ],
+    "SC Braga": [
+        ("Matheus", "Average", "GK", 76),
+        ("Niakaté", "Average", "CB", 77),
+        ("Braga", "Average", "FB", 75),
+        ("Ricardo Horta", "Good Midfielder", "W", 80),
+        ("El Ouazzani", "Average", "ST", 76)
+    ],
+    "Vitoria SC": [
+        ("Vitoria", "Average", "ST", 75)
+    ],
+    "AZ Alkmaar": [
+        ("Owusu", "Average", "GK", 75),
+        ("AZ", "Average", "ST", 77)
+    ],
+    "FC Twente": [
+        ("Twente", "Average", "ST", 76)
+    ],
+    "Burkina Faso": [
+        ("Traore", "Average", "GK", 70),
+        (" la lund", "Average", "ST", 75)
+    ],
+    "Cape Verde": [
+    ],
+    "Namibia": [
+    ],
+    "Zimbabwe": [
+    ],
+    "Oman": [
+    ],
+    "Jordan": [
+    ],
+    "Bahrain": [
+    ],
+    "UAE": [
+    ],
+    "Kuwait": [
+    ],
+    "Kazakhstan": [
+    ],
+    "Armenia": [
+    ],
+    "Georgia": [
+        ("Khvicha Kvaratskhelia", "Good Midfielder", "W", 84)
+    ],
+    "Albania": [
+    ],
+    "North Macedonia": [
+        ("N. Macedonia", "Average", "ST", 74)
+    ],
+    "Montenegro": [
+    ],
+    "Kosovo": [
+    ],
+    "Moreirense": [
+    ],
+    "Rio Ave": [
+    ],
+    "Sparta Rotterdam": [
+        ("S. Rotterdam", "Average", "ST", 76)
+    ],
+    "Heerenveen": [
+    ],
+    "Union SG": [
+    ],
+    "Slavia Prague": [
+        ("Slavia", "Average", "ST", 77)
+    ],
+    "Sparta Prague": [
+        ("Sparta", "Average", "ST", 76)
+    ],
+    "Dinamo Zagreb": [
+        ("Dinamo", "Average", "ST", 78)
+    ],
+    "Olympiacos": [
+    ],
+    "Panathinaikos": [
+    ],
+    "PAOK": [
+    ],
+    "Aberdeen": [
+    ],
+    "Hearts": [
+    ],
+    "Hibernian": [
+    ],
+    "Anderlecht": [
+    ],
+    "Genk": [
+    ],
+    "KAA Gent": [
+        ("Gent", "Average", "ST", 76)
+    ],
+    "FC Basel": [
+        ("Basel", "Average", "ST", 78)
+    ],
+    "Young Boys": [
+        ("Y. Boys", "Average", "ST", 79)
+    ],
+    "Red Bull Salzburg": [
+        ("Salzburg", "Average", "ST", 80)
+    ],
+    "Rapid Wien": [
+        ("Rapid", "Average", "ST", 77)
+    ],
+    "Togo": [
+    ],
+    "Benin": [
+    ],
+    "Malawi": [
+    ],
+    "Zambia": [
+    ],
+    "Indonesia": [
+    ],
+    "Malaysia": [
+    ],
+    "Singapore": [
+    ],
+    "Philippines": [
+    ],
+    "North Korea": [
+        ("N. Korea", "Average", "ST", 71)
+    ],
+    "Chile": [
+        ("Claudio Bravo", "Average", "GK", 78),
+        ("Mauricio Isla", "Average", "FB", 75),
+        ("Eduardo Vargas", "Average", "W", 76)
+    ],
+    "Peru": [
+        ("Christian Cueva", "Average", "CM", 76),
+        ("Gianluca Lapadula", "Average", "ST", 77)
+    ],
+    "Ecuador": [
+        ("Felix Torres", "Average", "GK", 76),
+        ("Piero Hincapie", "Good Defender", "CB", 81),
+        ("Moises Caidedo", "Good Midfielder", "DM", 84)
+    ],
+    "Paraguay": [
+        ("Miguel Almiron", "Average", "W", 78)
+    ],
+    "Bolivia": [
+    ],
+    "Haiti": [
+    ],
+    "Honduras": [
+    ],
+    "El Salvador": [
+    ],
+    "Guatemala": [
+    ],
+    "Club America": [
+    ],
+    "Chivas Guadalajara": [
+    ],
+    "Cruz Azul": [
+    ],
+    "Tigres UANL": [
+    ],
+    "Monterrey": [
+    ],
+    "Pumas UNAM": [
+    ],
+    "Leon": [
+    ],
+    "Pachuca": [
+    ],
+    "Toluca": [
+    ],
+    "Tijuana": [
+    ],
+    "Leicester City": [
+    ],
+    "Leeds United": [
+    ],
+    "Southampton": [
+    ],
+    "Norwich City": [
+    ],
+    "Hull City": [
+    ],
+    "Coventry City": [
+    ],
+    "Middlesbrough": [
+    ],
+    "West Bromwich Albion": [
+    ],
+    "Stoke City": [
+    ],
+    "Blackburn Rovers": [
+    ],
+    "Espanyol": [
+    ],
+    "Levante": [
+    ],
+    "Eibar": [
+    ],
+    "Zaragoza": [
+    ],
+    "Almeria": [
+    ],
+    "Burgos": [
+    ],
+    "Tenerife": [
+    ],
+    "Malaga": [
+    ],
+    "Cartagena": [
+    ],
+    "Hamburg SV": [
+    ],
+    "Fortuna Dusseldorf": [
+    ],
+    "Hansa Rostock": [
+    ],
+    "Karlsruher SC": [
+    ],
+    "Hannover 96": [
+    ],
+    "Paderborn": [
+    ],
+    "Preußen Münster": [
+    ],
+    "Palermo": [
+    ],
+    "Sampdoria": [
+    ],
+    "Bari": [
+    ],
+    "Cremonese": [
+    ],
+    "South Tyrol": [
+    ],
+    "Cosenza": [
+    ],
+    "Modena": [
+    ],
+    "Catanzaro": [
+    ],
+    "Reggiana": [
+    ],
+    "Auxerre": [
+    ],
+    "Ajaccio": [
+    ],
+    "Grenoble": [
+    ],
+    "Pau": [
+    ],
+    "Annecy": [
+    ],
+    "Laval": [
+    ],
+    "Guingamp": [
+    ],
+    "Paris FC": [
+    ],
+    "Rodez": [
+    ],
+    "Sturm Graz": [
+    ],
+    "LASK Linz": [
+    ],
+    "FC Zurich": [
+    ],
+    "FC Copenhagen": [
+    ],
+    "FC Midtjylland": [
+    ],
+    "Malmo FF": [
+    ],
+    "AIK Stockholm": [
+    ],
+    "Bodø/Glimt": [
+    ],
+    "Legia Warsaw": [
+    ],
+    "Lech Poznan": [
+    ],
+    "Steaua Bucharest": [
+    ],
+    "Dinamo Bucharest": [
+    ],
+    "Hajduk Split": [
+    ],
+    "Red Star Belgrade": [
+    ],
+    "FK Sarajevo": [
+    ],
+    "Dinamo Tbilisi": [
+    ],
+    "Pyramids FC": [
+    ],
+    "Al Ahly": [
+    ],
+    "Zamalek": [
+    ],
+    "Wydad AC": [
+    ],
+    "Raja Casablanca": [
+    ],
+    "Esperance Tunis": [
+    ],
+    "Mamelodi Sundowns": [
+    ],
+    "Al Hilal SFC": [
+    ],
+    "Urawa Reds": [
+    ],
+    "Jeonbuk Hyundai": [
+    ],
+    "UlSAN Hyundai": [
+    ],
+    "Colón": [
+    ],
+    "Rosario Central": [
+    ],
+    "Atletico Nacional": [
+    ],
+    "Millonarios": [
+    ],
+    "Peñarol": [
+    ],
+    "Nacional": [
+    ],
+    "Olimpia": [
+    ],
+    "Libertad": [
+    ],
+    "Universitario": [
+    ],
+    "Alianza Lima": [
+    ],
+    "Sweden": [
+        ("Robin Olsen", "Average", "GK", 79),
+        ("Victor Lindelof", "Average", "CB", 80),
+        ("Alexander Isak", "Good Striker", "ST", 84),
+        ("Viktor Gyokeres", "Good Striker", "ST", 85)
+    ],
+    "Norway": [
+        ("Martin Odegaard", "Good Midfielder", "AM", 87),
+        ("Erling Haaland", "Good Striker", "ST", 92)
+    ],
+    "Denmark": [
+        ("Kasper Schmeichel", "Good Goalkeeper", "GK", 84),
+        ("Andreas Christensen", "Good Defender", "CB", 83),
+        ("Christian Eriksen", "Good Midfielder", "CM", 83),
+        ("Rasmus Hojlund", "Average", "ST", 81)
+    ],
+    "Finland": [
+        ("Lukas Hradecky", "Good Goalkeeper", "GK", 83),
+        ("Teemu Pukki", "Average", "ST", 77)
+    ],
+    "Iceland": [
+    ],
+    "Croatia": [
+        ("Dominik Livakovic", "Good Goalkeeper", "GK", 84),
+        ("Josko Gvardiol", "Good Defender", "CB", 86),
+        ("Luka Modric", "Good Midfielder", "CM", 88),
+        ("Ivan Perisic", "Good Midfielder", "W", 83),
+        ("Andrej Kramaric", "Average", "ST", 81)
+    ],
+    "Poland": [
+        ("Wojciech Szczesny", "Good Goalkeeper", "GK", 85),
+        ("Nicola Zalewski", "Average", "FB", 77),
+        ("Piotr Zielinski", "Good Midfielder", "CM", 83),
+        ("Robert Lewandowski", "Good Striker", "ST", 90)
+    ],
+    "Switzerland": [
+        ("Manuel Akanji", "Good Defender", "CB", 84),
+        ("Granit Xhaka", "Good Midfielder", "CM", 83),
+        ("Breel Embolo", "Average", "ST", 80)
+    ],
+    "Austria": [
+        ("David Almer", "Average", "GK", 77),
+        ("Stefan Lainer", "Average", "FB", 76),
+        ("Marcel Sabitzer", "Good Midfielder", "CM", 82),
+        ("Marko Arnautovic", "Average", "ST", 81)
+    ],
+    "Ukraine": [
+        ("Andriy Lunin", "Good Goalkeeper", "GK", 82),
+        ("Ilya Zabarnyi", "Average", "CB", 80),
+        ("Mykhailo Mudryk", "Average", "W", 81),
+        ("Artem Dovbyk", "Good Striker", "ST", 83)
+    ],
+    "Serbia": [
+        ("Sergej Milinkovic-Savic", "Good Midfielder", "CM", 84),
+        ("Aleksandar Mitrovic", "Good Striker", "ST", 82)
+    ],
+    "Czech Republic": [
+    ],
+    "Hungary": [
     ],
 }

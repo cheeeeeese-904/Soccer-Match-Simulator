@@ -52,6 +52,64 @@ DEF_THIRD_COUNTER_BASE = 0.04
 MID_THIRD_COUNTER_BASE = 0.085
 ATT_THIRD_COUNTER_BASE = 0.14
 
+# ---------------------------------------------------------------------------
+#  Counterpress window
+# ---------------------------------------------------------------------------
+# When a team loses the ball there is a short window during which a
+# high-intensity press can win it straight back *before* the recovering
+# side settles.  That is the "win the ball high" signature of gegenpress /
+# pressing teams.  Two hard rules keep it honest:
+#
+# * it never happens after losing the ball in the presser's own third
+#   (the block has retreated — there is no press to win it back), and
+# * the regain starts around the halfway line (never a gift in the
+#   final third), and it is a *regroup*, not a sprint: ``counter`` is
+#   left False, so the presser rebuilds rather than free-running.
+#
+# It adds no possessions (a would-be opponent build-up becomes the
+# presser's own build-up), so the calibration shot/possession gates
+# are structurally unaffected.  The rate is deliberately sparing
+# (~0.4 per equal-strength match: the winning moment is the *signature*
+# of a pressing team, not a per-turnover routine), because every
+# win-back replaces a deep opponent build-up and so carries a real
+# shot-cost; calibration keeps it just visible.
+COUNTERPRESS_BASE = 0.006
+COUNTERPRESS_ATT_THIRD_BONUS = 0.003
+
+
+def counterpress_probability(state: MatchState, presser_idx: int,
+                             carrier_idx: int, end_zone: int) -> float:
+    """P(the side that just lost the ball wins it straight back).
+
+    ``end_zone`` is the zone the ball was lost in, expressed in the
+    presser's (the losing side's) attacking frame.  Zero in the own
+    third — the press is only a *counter*press when the block is
+    actually up the pitch.
+    """
+    r = pitch.row(end_zone)
+    if r == pitch.ROW_DEF:
+        return 0.0
+    intensity = 0.5
+    ti = getattr(state, "tactical_intensity", None)
+    if ti is not None and len(ti) > presser_idx:
+        intensity = float(ti[presser_idx])
+    p = COUNTERPRESS_BASE * (0.55 + 0.9 * intensity)
+    if r == pitch.ROW_ATT:
+        # the whole block is in the opponent's half — the immediate
+        # press is on and near-goal.
+        p += COUNTERPRESS_ATT_THIRD_BONUS
+    # a composed, high-quality side keeps the ball through the press;
+    # at parity (mean_ability ~0.65-0.70) this scales by ~0.6.
+    carrier_q = state.team(carrier_idx).mean_ability() / 100.0
+    p *= max(0.35, 1.30 - carrier_q)
+    # pressing costs energy: late in a match the immediate press
+    # loses bite linearly from 90% to 70% across a full 90 minutes.
+    clock = getattr(state, "clock", None)
+    minute = clock.minute if clock is not None else 45.0
+    frac = min(1.0, minute / 95.0)
+    p *= (1.0 - 0.20 * frac)
+    return max(0.0, min(0.20, p))
+
 
 def _read_high_line_exposure(state: MatchState, team: Team, idx: int) -> float:
     """Read high-line exposure from the cached state, falling back to a

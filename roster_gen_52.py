@@ -1,0 +1,21 @@
+ROSTERS = {
+    "Santa Maria": [
+        ("João Machado", "Average", "GK", 55),
+        ("Carlos Téles", "Average", "GK", 52),
+        ("Nuno Mendes", "Average", "CB", 56),
+        ("Fernando Gomes", "Average", "CB", 54),
+        ("Pedro Costa", "Average", "CB", 53),
+        ("Ricardo Lima", "Average", "LB", 52),
+        ("António Sequeira", "Average", "RB", 54),
+        ("Manuel Neto", "Average", "CM", 57),
+        ("Paulo Fonseca", "Average", "CM", 55),
+        ("José Vaz", "Average", "AM", 58),
+        ("Francisco Pontes", "Average", "DM", 54),
+        ("Tomás Baptista", "Average", "LW", 56),
+        ("Rui Barros", "Average", "RW", 55),
+        ("Marcos da Silva", "Average", "ST", 57),
+        ("André Fernandes", "Average", "ST", 54),
+        ("Daniel Correia", "Average", "CM", 53),
+        ("Hélio Pires", "Average", "ST", 55),
+    ],
+}

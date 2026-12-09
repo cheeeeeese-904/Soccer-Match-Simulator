@@ -1,0 +1,260 @@
+import pygame
+import random
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.optim as optim
+import torch.nn.functional as F
+from collections import deque
+import sys
+
+# ====================== CONFIG ======================
+WIDTH = 640
+HEIGHT = 640
+GRID_SIZE = 20
+BLOCK_SIZE = WIDTH // GRID_SIZE
+
+# Colors
+BLACK = (0, 0, 0)
+WHITE = (255, 255, 255)
+GREEN = (0, 255, 0)
+RED = (255, 0, 0)
+DARK_GREEN = (0, 180, 0)
+
+# ====================== ENVIRONMENT ======================
+class SnakeGame:
+    def __init__(self):
+        pygame.init()
+        self.display = pygame.display.set_mode((WIDTH, HEIGHT))
+        pygame.display.set_caption("Snake RL - Training")
+        self.clock = pygame.time.Clock()
+        self.reset()
+
+    def reset(self):
+        self.snake = [(GRID_SIZE//2, GRID_SIZE//2)]
+        self.direction = (1, 0)  # right
+        self.food = self._place_food()
+        self.score = 0
+        self.frame_iteration = 0
+        return self.get_state()
+
+    def _place_food(self):
+        while True:
+            food = (random.randint(0, GRID_SIZE-1), random.randint(0, GRID_SIZE-1))
+            if food not in self.snake:
+                return food
+
+    def get_state(self):
+        head = self.snake[0]
+        dir_l = self.direction == (-1, 0)
+        dir_r = self.direction == (1, 0)
+        dir_u = self.direction == (0, -1)
+        dir_d = self.direction == (0, 1)
+
+        # Danger straight, left, right
+        def is_collision(pt):
+            if (pt[0] < 0 or pt[0] >= GRID_SIZE or 
+                pt[1] < 0 or pt[1] >= GRID_SIZE):
+                return 1
+            return 1 if pt in self.snake[:-1] else 0  # exclude tail for simplicity
+
+        if self.direction == (1, 0):   # right
+            left = is_collision((head[0], head[1]-1))
+            straight = is_collision((head[0]+1, head[1]))
+            right = is_collision((head[0], head[1]+1))
+        elif self.direction == (-1, 0): # left
+            left = is_collision((head[0], head[1]+1))
+            straight = is_collision((head[0]-1, head[1]))
+            right = is_collision((head[0], head[1]-1))
+        elif self.direction == (0, -1): # up
+            left = is_collision((head[0]-1, head[1]))
+            straight = is_collision((head[0], head[1]-1))
+            right = is_collision((head[0]+1, head[1]))
+        else:                         # down
+            left = is_collision((head[0]+1, head[1]))
+            straight = is_collision((head[0], head[1]+1))
+            right = is_collision((head[0]-1, head[1]))
+
+        # Food direction
+        food_left = 1 if self.food[0] < head[0] else 0
+        food_right = 1 if self.food[0] > head[0] else 0
+        food_up = 1 if self.food[1] < head[1] else 0
+        food_down = 1 if self.food[1] > head[1] else 0
+
+        state = [
+            left, straight, right,
+            dir_l, dir_r, dir_u, dir_d,
+            food_left, food_right, food_up, food_down
+        ]
+        return np.array(state, dtype=np.float32)
+
+    def step(self, action):
+        # Convert action to new direction (0=left turn, 1=straight, 2=right turn)
+        dirs = [(1,0), (0,-1), (-1,0), (0,1)]  # right, up, left, down
+        idx = dirs.index(self.direction)
+        if action == 0:   # left
+            idx = (idx - 1) % 4
+        elif action == 2: # right
+            idx = (idx + 1) % 4
+        self.direction = dirs[idx]
+
+        # Move snake
+        new_head = (self.snake[0][0] + self.direction[0], self.snake[0][1] + self.direction[1])
+        self.snake.insert(0, new_head)
+
+        reward = 0
+        done = False
+
+        # Eat food?
+        if new_head == self.food:
+            self.score += 1
+            reward = 10
+            self.food = self._place_food()
+        else:
+            self.snake.pop()
+
+        # Collision?
+        if (new_head[0] < 0 or new_head[0] >= GRID_SIZE or 
+            new_head[1] < 0 or new_head[1] >= GRID_SIZE or 
+            new_head in self.snake[1:]):
+            reward = -10
+            done = True
+
+        self.frame_iteration += 1
+        if self.frame_iteration > 100 * len(self.snake):  # timeout to prevent looping
+            done = True
+
+        return self.get_state(), reward, done
+
+    def render(self):
+        self.display.fill(BLACK)
+        # Snake
+        for i, pt in enumerate(self.snake):
+            color = GREEN if i == 0 else DARK_GREEN
+            pygame.draw.rect(self.display, color, 
+                           (pt[0]*BLOCK_SIZE, pt[1]*BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE))
+        # Food
+        pygame.draw.rect(self.display, RED, 
+                        (self.food[0]*BLOCK_SIZE, self.food[1]*BLOCK_SIZE, BLOCK_SIZE, BLOCK_SIZE))
+        pygame.display.flip()
+
+    def close(self):
+        pygame.quit()
+
+# ====================== DQN MODEL ======================
+class DQN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(11, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, 3)
+        )
+
+    def forward(self, x):
+        return self.net(x)
+
+# ====================== AGENT ======================
+class Agent:
+    def __init__(self):
+        self.policy_net = DQN()
+        self.target_net = DQN()
+        self.target_net.load_state_dict(self.policy_net.state_dict())
+        self.optimizer = optim.Adam(self.policy_net.parameters(), lr=0.001)
+        self.memory = deque(maxlen=20000)
+        self.epsilon = 1.0
+        self.epsilon_min = 0.05
+        self.epsilon_decay = 0.995
+        self.gamma = 0.95
+        self.batch_size = 128
+        self.steps = 0
+
+    def act(self, state):
+        if random.random() < self.epsilon:
+            return random.randint(0, 2)
+        state_t = torch.FloatTensor(state).unsqueeze(0)
+        with torch.no_grad():
+            q_values = self.policy_net(state_t)
+        return q_values.argmax().item()
+
+    def remember(self, state, action, reward, next_state, done):
+        self.memory.append((state, action, reward, next_state, done))
+
+    def replay(self):
+        if len(self.memory) < self.batch_size:
+            return
+
+        batch = random.sample(self.memory, self.batch_size)
+        states, actions, rewards, next_states, dones = zip(*batch)
+
+        states = torch.FloatTensor(np.array(states))
+        actions = torch.LongTensor(actions).unsqueeze(1)
+        rewards = torch.FloatTensor(rewards)
+        next_states = torch.FloatTensor(np.array(next_states))
+        dones = torch.FloatTensor(dones)
+
+        current_q = self.policy_net(states).gather(1, actions).squeeze(1)
+        next_q = self.target_net(next_states).max(1)[0]
+        target_q = rewards + (1 - dones) * self.gamma * next_q
+
+        loss = F.mse_loss(current_q, target_q)
+
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
+
+        self.steps += 1
+        if self.steps % 500 == 0:
+            self.target_net.load_state_dict(self.policy_net.state_dict())
+
+        if self.epsilon > self.epsilon_min:
+            self.epsilon *= self.epsilon_decay
+
+# ====================== TRAINING LOOP ======================
+def train():
+    game = SnakeGame()
+    agent = Agent()
+    episodes = 0
+    scores = []
+
+    try:
+        while True:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    game.close()
+                    return
+
+            state = game.get_state() if episodes == 0 else next_state
+            action = agent.act(state)
+            next_state, reward, done = game.step(action)
+
+            agent.remember(state, action, reward, next_state, done)
+            agent.replay()
+
+            game.render()
+            game.clock.tick(60)  # Change to 300+ for faster training (less smooth visuals)
+
+            if done:
+                scores.append(game.score)
+                episodes += 1
+                avg_score = np.mean(scores[-100:]) if len(scores) >= 100 else 0
+
+                print(f"Episode: {episodes} | Score: {game.score} | Avg(100): {avg_score:.1f} | ε: {agent.epsilon:.3f}")
+
+                if episodes % 50 == 0:
+                    torch.save(agent.policy_net.state_dict(), "snake_dqn_model.pth")
+
+                game.reset()
+
+    except KeyboardInterrupt:
+        print("\nTraining stopped by user.")
+        torch.save(agent.policy_net.state_dict(), "snake_dqn_model.pth")
+        game.close()
+
+if __name__ == "__main__":
+    print("Starting Snake RL Training...")
+    print("Controls: Close window to stop. Training happens automatically.")
+    print("Watch the snake improve over episodes!")
+    train()
