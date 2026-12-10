@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.6"
+VERSION = "v11.7"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -13644,6 +13644,13 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
         score += p.tackles_won * 3.0
         score += p.interceptions * 2.5
         score += p.aerials_won * 1.5
+        # v11.7: a defender under siege can pile up tackles and headers while his
+        # side concedes three, so volume alone made him Best Defender too often.
+        # Each goal conceded now costs the back line and keeper part of the score.
+        if p.position in ("CB", "LB", "RB") and gc > 0:
+            score -= 5.0 * gc
+        elif p.position == "GK" and gc > 0:
+            score -= 3.0 * gc
         if p.position in ("CB", "LB", "RB") and gc == 0:
             score += 8.0
         elif p.position == "GK":
