@@ -1,3 +1,0 @@
-def score_goal(self, team_idx: int, player_name: str, assist=None, ...):
-    self.score[team_idx] += 1
-    e = self.add_event(kind, team=team_idx, ...)
