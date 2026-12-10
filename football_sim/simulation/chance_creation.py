@@ -290,16 +290,27 @@ SHOT_ATTEMPT_THRESHOLD = 0.44
 
 # Real-roster sides generate more marginal chances than the synthetic
 # generator the engine is calibrated on (see xg.REAL_ROSTER_XG_FACTOR for
-# the full explanation).  A small lift of the attempt bar for real-roster
+# the full explanation).  A lift of the attempt bar for real-roster
 # takers trims that extra shot *volume* -- the attempts removed are the
-# marginal ones, so xG/shot holds -- bringing the like-strength national
-# benchmark's ~31 shots back to the calibrated ~26.  1.03 is the tuned
-# point (n=150, seed 2026): goals 2.48, shots 25.7, SOT 8.35, xG 2.44,
-# draws 29.3%, 0-0 8.7% -- every real-reference band satisfied.  1.02
-# leaves 0-0 short (4.7%) and 1.035 drops goals below band.  Synthetic
-# takers (``real_roster`` False) are untouched, so the regression suites
-# keep their exact numbers.
-REAL_ROSTER_ATTEMPT_MULT = 1.03
+# marginal ones, so xG/shot holds.
+#
+# Re-tuned against the real-reference bands on the full national
+# benchmark (n=150, seed 2026, all-vs-all pairs).  The previous 1.03 had
+# drifted out of band as the rest of the engine grew more shot-happy:
+# 29.0 shots, 3.0 goals, 17% draws and 6% 0-0 games, so matches were
+# too open and too few finished level.  Sweep of the knob:
+#
+#   1.03 -> 29.0 shots, 3.0 goals, 17.3% draws, 6.0% 0-0
+#   1.06 -> 26.0 shots, 3.0 goals, 20.0% draws, 6.0% 0-0
+#   1.09 -> 23.0 shots, 2.5 goals, 26.7% draws, 13.3% 0-0  <- chosen
+#   1.12 -> 21.4 shots, 2.3 goals, 27.3% draws, 15.3% 0-0
+#   1.15 -> 18.9 shots, 2.1 goals (shots below band)
+#
+# 1.09 puts every real-reference band in range at once (shots 20-29,
+# goals 2.3-3.2, draws 22-31, 0-0 6-15, corners 8-14, SOT 7-10.8, xG
+# 2.2-3.3).  Synthetic takers (``real_roster`` False) are untouched, so
+# the calibration and regression suites keep their exact numbers.
+REAL_ROSTER_ATTEMPT_MULT = 1.09
 
 
 def chance_goes_to_shot(state: MatchState, chance: Chance,
