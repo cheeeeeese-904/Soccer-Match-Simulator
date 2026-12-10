@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.0"
+VERSION = "v11.1"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -828,7 +828,7 @@ _COMMENTARY = {
         "CORNER! {p} wins the corner under pressure.",
     ],
 
-    "SUB": [
+    "SUB_OFF": [
         "SUBSTITUTION: {p} comes off for {t}.",
         "SUBSTITUTION: {t} make a change - {p} replaced.",
         "SUBSTITUTION: {p} is replaced - {t} freshen things up.",
@@ -2423,8 +2423,10 @@ class RealisticMatchEngine:
             if team.subs_used <= before:
                 continue
             off, on = team.subs_events[-1][1], team.subs_events[-1][2]
-            self._add_event(target, _pick("SUB", p=off, t=team.name)
-                            + "  {0} on.".format(on), key=True)
+            # v11.1: the SUB pool speaks about the man coming ON, so it must
+            # get the on-player. The off-player goes in the short suffix.
+            self._add_event(target, _pick("SUB", p=on, t=team.name)
+                            + "  ({0} off)".format(off), key=True)
             self.substitutions.append((target, off, on))
             self._sub_boost[idx] = 1.0
 
@@ -3031,7 +3033,8 @@ class RealisticMatchEngine:
                 team.subs_used += 1
                 self.substitutions.append((int(round(minute)), player.name, rep.name))
                 self._sub_boost[0 if team is self.teams[0] else 1] = 1.0
-                self._add_event(minute, _pick("SUB", p=player.name, t=team.name)
+                # v11.1: injury path - the injured man is the one coming off.
+                self._add_event(minute, _pick("SUB_OFF", p=player.name, t=team.name)
                                 + "  {0} on - injury change.".format(rep.name), key=True)
             else:
                 self._add_event(minute, _pick("INJURY_PLAY_ON", p=player.name, t=team.name), key=True)
