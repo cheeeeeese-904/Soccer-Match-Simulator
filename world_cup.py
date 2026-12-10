@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.3"
+VERSION = "v11.4"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -2410,8 +2410,10 @@ class RealisticMatchEngine:
         stoppage1 = int(round(1.6 + first_half_events * 0.4 + random.uniform(0, 1.2)))
         stoppage1 = max(2, min(4, stoppage1))
         stoppage2 = random.randint(2, 4)
-        total_stoppage = stoppage1 + stoppage2
-        match_end = 90 + total_stoppage
+        # v11.4: the clock must agree with the announced added time.  The old
+        # match_end added the first-half stoppage on top of the second-half
+        # stoppage, so play ran 2-3 minutes past "90+5" in a third of matches.
+        match_end = 90 + stoppage2
         self.match_end = match_end
         self.stoppage[0] = stoppage1
         self._shot_outcome = None
@@ -2474,6 +2476,11 @@ class RealisticMatchEngine:
                 team1.momentum *= 0.3
                 team2.momentum *= 0.3
                 self._mom_threat = [self._mom_threat[0] * 0.3, self._mom_threat[1] * 0.3]
+                # v11.4: a wave still running at the whistle must be logged,
+                # otherwise the displayed wave count exceeds the wave list.
+                if self.momentum_wave:
+                    self.momentum_waves_log.append((int(round(self.momentum_wave["start"])),
+                                                    46, self.momentum_wave["team"]))
                 self.momentum_wave = None
                 self.wave_cooldown_until = minute + 2.0
                 # v8.0: half-time team talk - managers reshape the second half.
@@ -2696,6 +2703,12 @@ class RealisticMatchEngine:
                     t = team1 if p in team1.players else team2
                     self._check_injury(t, p, minute, force_p=0.10, knocks=False)
 
+        # v11.4: close the wave that is still running at the final whistle so
+        # the displayed wave count and the wave list always agree.
+        if self.momentum_wave:
+            self.momentum_waves_log.append((int(round(self.momentum_wave["start"])),
+                                            int(round(minute)), self.momentum_wave["team"]))
+            self.momentum_wave = None
         self._compute_final_stats(team1, team2, stage_mod)
         return self._build_result(team1, team2, red1, red2, red1_min, red2_min)
 
@@ -3565,13 +3578,16 @@ class RealisticMatchEngine:
         if self._stoppage_computed:
             return 0
         stoppage2 = self._stoppage_from_events()
-        self.stoppage[1] = stoppage2
         self._stoppage_computed = True
         old_end = self.match_end
         self.match_end = max(old_end, 90 + stoppage2)
+        # v11.4: the announced second-half total must equal the clock.  The
+        # recomputed figure could be smaller than the pre-rolled one, so the
+        # display said "90+3" while play ran to 94.
+        self.stoppage[1] = self.match_end - 90
         extra = self.match_end - old_end
         self.max_poss += int(max(0, extra) * 2.0)
-        self._add_event(minute, _pick("STOPPAGE", x=stoppage2), key=False)
+        self._add_event(minute, _pick("STOPPAGE", x=self.stoppage[1]), key=False)
         return extra
 
     # ------------------------------------------------------------------
@@ -4794,6 +4810,11 @@ class RealisticMatchEngine:
             shooter = max(live, key=lambda p: p.get_effective("finishing") * 0.4 +
                          p.get_effective("composure") * 0.3 +
                          p.get_effective("long_shots") * 0.3)
+        # v11.4: a scorer can never assist his own goal.  The chain builder can
+        # hand back the same player who then finishes the move, which produced
+        # "assisted by Alex Rufer" on Alex Rufer's goal.
+        if assist is not None and assist.name == shooter.name:
+            assist = None
         self.total_shots[team_idx] += 1
         shooter.shots += 1
         self._shot_outcome = None
@@ -5206,8 +5227,10 @@ class RealisticMatchEngine:
         self.goals[team_idx] += 1
         self._shot_outcome = "goal"
         goal_minute = int(round(minute))
-        if goal_minute > 90:
-            goal_minute = 90 + random.randint(1, 5)
+        # v11.4: keep the real stoppage-time minute.  Re-rolling it to a random
+        # 90+1..90+5 put goals in the wrong place in the timeline and could
+        # show one after the moment the match should have ended.
+        goal_minute = min(goal_minute, 90 + self.stoppage[1])
         self.goal_times[team_idx].append(goal_minute)
 
         # VAR / offside (v7.0): a small share of goals get chalked off.
@@ -5321,7 +5344,10 @@ class RealisticMatchEngine:
             "scorer": og_scorer.name if is_own_goal else shooter.name,
             "team": team.name, "xg": final_xg, "shot_type": shot_type,
             "chain_length": chain_length,
-            "assist": assist.name if assist else None, "is_penalty": is_penalty,
+            # v11.4: an own goal has no assist - the credit belongs to the
+            # defender's error, not to the last attacker who passed the ball.
+            "assist": (assist.name if assist else None) if not is_own_goal else None,
+            "is_penalty": is_penalty,
             "route": route, "is_own_goal": is_own_goal,
             "is_sub": (shooter.name in {e[2] for e in team.subs_events}) if not is_own_goal else False,
             "sub_goal": (shooter.name in {e[2] for e in team.subs_events}) if not is_own_goal else False,
@@ -13425,6 +13451,13 @@ def _print_match_context(team1, team2, r):
 
 
 def _compute_match_ratings(team, goals_conceded):
+    """Rate each player on what he did in THIS match (v11.4).
+
+    The old model started every player from his squad rating, so a strong side
+    that lost still out-rated the winners, and a keeper with a clean sheet
+    could sit below the keeper he beat. Result, saves, cards and the minutes
+    actually played now decide more of the score than reputation does.
+    """
     ratings = []
     clean_sheet = goals_conceded == 0
     off_names = {e[1] for e in team.subs_events}
@@ -13433,30 +13466,37 @@ def _compute_match_ratings(team, goals_conceded):
     subs_on = [p for p in team.players[11:] if p.name in on_names]
     played = starters + subs_on
     team_avg = team.avg_rating()
+    # v11.4: the scoreline is part of every performance.  A winning side gets
+    # a small lift, a losing side a small drag; a heavy defeat drags more.
+    margin = team.goals - goals_conceded
+    if margin > 0:
+        result_bonus = 0.25 + min(0.10, (margin - 1) * 0.05)
+    elif margin < 0:
+        result_bonus = -0.28 - min(0.10, (-margin - 1) * 0.05)
+    else:
+        result_bonus = 0.0
     for p in played:
-        base = 5.5 + (p.rating - 55) / 15.0
-        # v11.0: the old base had a random +-0.3 on every player, so two
-        # identical performances could differ by half a point. Ratings now
-        # come from what the player actually did.
+        # Reputation is only a small anchor now: most players start near 6.2.
+        base = 6.15 + (p.rating - 72) / 42.0
         performance = 0.0
         performance += min(0.25, p.key_passes * 0.05)
         performance += min(0.20, (p.tackles_won + p.interceptions) * 0.015)
         if p.position == "GK":
-            performance += min(0.35, p.saves * 0.05)
-        quality_bonus = (team_avg - 75) / 120.0
+            performance += min(0.45, p.saves * 0.07)
+        quality_bonus = (team_avg - 75) / 250.0
         performance += quality_bonus
         if p.goals > 0:
-            performance += 0.7 * p.goals
+            performance += 0.65 * p.goals
         if p.assists > 0:
-            performance += 0.45 * p.assists
+            performance += 0.40 * p.assists
         if p.passes_attempted > 0:
             pass_acc = p.passes_completed / p.passes_attempted
-            performance += (pass_acc - 0.80) * 0.4
+            performance += (pass_acc - 0.80) * 0.35
         if p.tackles_won + p.tackles_lost > 0:
             tack_rate = p.tackles_won / (p.tackles_won + p.tackles_lost)
             performance += (tack_rate - 0.50) * 0.3
         if p.interceptions > 3:
-            performance += 0.15
+            performance += 0.10
         if p.dribbles_attempted > 0:
             drib_rate = p.dribbles_completed / p.dribbles_attempted
             performance += (drib_rate - 0.40) * 0.2
@@ -13464,16 +13504,19 @@ def _compute_match_ratings(team, goals_conceded):
         performance -= fatigue_penalty
         if p.position == "GK":
             if clean_sheet:
-                performance += 0.4
+                performance += 0.45
             else:
-                performance -= 0.15 * goals_conceded
+                performance -= 0.22 * goals_conceded
         elif p.position in ("CB", "LB", "RB"):
             if clean_sheet:
-                performance += 0.2
+                performance += 0.12
             else:
-                performance -= 0.08 * goals_conceded
-        elif p.position in ("ST", "LW", "RW"):
-            performance += 0.05
+                performance -= 0.06 * goals_conceded
+        # v11.4: a booking and a sending-off are part of the performance.
+        performance -= 0.04 * p.yellow_cards
+        if p.red_cards:
+            performance -= 0.75
+        performance += result_bonus
         final = float(np.clip(base + performance, 4.0, 10.0))
         tag_parts = []
         if p.name in off_names:
@@ -13524,19 +13567,18 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
     all_players = []
     gc1 = goals2
     gc2 = goals1
-    off1 = {e[1] for e in team1.subs_events}
     on1 = {e[2] for e in team1.subs_events}
-    off2 = {e[1] for e in team2.subs_events}
     on2 = {e[2] for e in team2.subs_events}
+    # v11.4: a player taken off still had a match, so he stays eligible for the
+    # end-of-match awards.  The old list dropped every substituted starter,
+    # which let a losing forward win Best Attacker over a subbed-off brace.
     for p in team1.players[:11]:
-        if p.name not in off1:
-            all_players.append((p, team1.name, gc1))
+        all_players.append((p, team1.name, gc1))
     for p in team1.players[11:]:
         if p.name in on1:
             all_players.append((p, team1.name, gc1))
     for p in team2.players[:11]:
-        if p.name not in off2:
-            all_players.append((p, team2.name, gc2))
+        all_players.append((p, team2.name, gc2))
     for p in team2.players[11:]:
         if p.name in on2:
             all_players.append((p, team2.name, gc2))
@@ -13545,11 +13587,13 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
         _compute_match_ratings(team1, gc1) + _compute_match_ratings(team2, gc2))
     if ratings:
         best = max(ratings, key=lambda x: x[2])
-        awards["MOTM"] = "{0} ({1}) — {2}".format(best[0], best[1], best[2])
+        # v11.4: show the plain player name - the achievement tag belongs in
+        # the ratings table, not between the name and the position.
+        awards["MOTM"] = "{0} ({1}) — {2}".format(best[0].split(" (")[0], best[1], best[2])
 
     if engine.goal_details:
         def goal_quality(g):
-            if g["is_penalty"]:
+            if g["is_penalty"] or g.get("is_own_goal"):
                 return -10
             xg_score = -g["xg"] * 10
             chain_bonus = g["chain_length"] * 2
@@ -13560,12 +13604,17 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
                           "close_range": 1, "penalty": -10,
                           "tap_in": 0}.get(g["shot_type"], 0)
             return xg_score + chain_bonus + type_bonus
-        best_goal = max(engine.goal_details, key=goal_quality)
-        assist_str = " (assist: {0})".format(best_goal['assist']) if best_goal["assist"] else ""
-        route_str = ", {0}".format(best_goal['route'].replace('_', ' ')) if best_goal.get("route") and best_goal["route"] != "open_play" and best_goal["route"] != best_goal.get("shot_type") else ""
-        awards["GOTM"] = (
-            "{0} ({1}) — {2}{3} in {4}' ({5:.2f} xG, {6}-pass move){7}".format(best_goal['scorer'], best_goal['team'], best_goal['shot_type'].replace('_', ' '), route_str, _fmt_minute(best_goal['minute']), best_goal['xg'], best_goal['chain_length'], assist_str)
-        )
+        # v11.4: an own goal is never Goal of the Match - the scorer plays for
+        # the side that conceded it, so the award had the wrong team as well.
+        scored_goals = [g for g in engine.goal_details
+                        if not g.get("is_own_goal") and not g.get("is_penalty")]
+        best_goal = max(scored_goals, key=goal_quality) if scored_goals else None
+        if best_goal is not None:
+            assist_str = " (assist: {0})".format(best_goal['assist']) if best_goal["assist"] else ""
+            route_str = ", {0}".format(best_goal['route'].replace('_', ' ')) if best_goal.get("route") and best_goal["route"] != "open_play" and best_goal["route"] != best_goal.get("shot_type") else ""
+            awards["GOTM"] = (
+                "{0} ({1}) — {2}{3} in {4}' ({5:.2f} xG, {6}-pass move){7}".format(best_goal['scorer'], best_goal['team'], best_goal['shot_type'].replace('_', ' '), route_str, _fmt_minute(best_goal['minute']), best_goal['xg'], best_goal['chain_length'], assist_str)
+            )
 
     def defensive_score(p, gc):
         score = 0.0
@@ -13601,7 +13650,8 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
 
     bdp_candidates = [(p, tn, gc, defensive_score(p, gc))
                       for p, tn, gc in all_players
-                      if p.position in ("GK", "CB", "LB", "RB", "CDM", "CM") and defensive_score(p, gc) > 0]
+                      if p.position in ("GK", "CB", "LB", "RB", "CDM", "CM")
+                      and defensive_score(p, gc) > 0 and p.red_cards == 0]
     if bdp_candidates:
         bdp = max(bdp_candidates, key=lambda x: x[3])
         awards["BDPOTM"] = "{0} ({1}) — {2} [{3:.1f} pts]".format(bdp[0].name, bdp[0].position, bdp[1], bdp[3])
@@ -13611,7 +13661,7 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
     bap_candidates = [(p, tn, attacking_score(p))
                       for p, tn, gc in all_players
                       if p.position in ("ST", "LW", "RW", "CM", "CAM", "CF", "SS")
-                      and attacking_score(p) > 0]
+                      and attacking_score(p) > 0 and p.red_cards == 0]
     if bap_candidates:
         bap = max(bap_candidates, key=lambda x: x[2])
         contributions = []
@@ -13663,12 +13713,12 @@ def simulate_match(team1, team2, commentate=True, tournament_mode=False,
     # substitutions are handled live inside the engine (v7.3)
     engine.substitutions = list(team1.subs_events) + list(team2.subs_events)
 
-    for p in team1.players:
-        p.drain_stamina(90)
-        p.minutes_played = 90
-    for p in team2.players:
-        p.drain_stamina(90)
-        p.minutes_played = 90
+    # v11.4: the engine already drained stamina and counted minutes block by
+    # block, only for the men on the pitch.  The old loop added a second 90
+    # minutes to everyone, so a 10-minute substitute was rated and paid for a
+    # full match.  Leave the live totals alone; just tidy the float minutes.
+    for p in team1.players + team2.players:
+        p.minutes_played = int(round(p.minutes_played))
 
     if tournament_mode:
         for p in team1.players:
