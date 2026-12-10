@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v10.7"
+VERSION = "v11.0"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -1532,6 +1532,210 @@ _COMMENTARY = {
 }
 
 
+# --------------------------------------------------------------------
+# v11.0: commentary extension pack.
+#
+# Merged into the pools above at import time. Kept in one block so the new
+# lines are easy to audit and easy to extend again. Every line uses only the
+# placeholders its pool already receives, so no line can ever print a raw
+# "{o}" or "{gk}" in a match.
+# --------------------------------------------------------------------
+_COMMENTARY_EXTRA = {
+    "GOAL": [
+        "{p} buries it! {t} lead the celebrations!",
+        "It's in! {p} finds the corner and the net bulges!",
+        "GOAL! {p} makes no mistake from there!",
+        "{p} smashes it home for {t}!",
+        "Clinical from {p}! {t} have their reward!",
+        "{p} keeps his cool and slots it away!",
+        "That is a striker's finish from {p}!",
+        "{p} arrives at the perfect moment and finishes!",
+        "Bedlam in the stands! {p} has scored for {t}!",
+        "{p} side-foots it past the keeper - {t} are in front of the play!",
+        "No doubt about that one - {p} buries it for {t}!",
+        "{p} takes one touch, then rifles it in!",
+    ],
+    "GOAL_HDR": [
+        "{p} rises highest and powers the header home!",
+        "Towering header from {p} - the keeper had no chance!",
+        "{p} gets above his marker and nods it in!",
+        "What a leap from {p}! Header, goal!",
+        "{p} glances it into the far corner with his head!",
+        "Back-post header, and {p} makes it count!",
+    ],
+    "GOAL_ARREARS": [
+        "{p} pulls one back for {t} - game on!",
+        "{t} have a lifeline! {p} finishes calmly!",
+        "{p} halves the deficit for {t}!",
+        "That is exactly what {t} needed - {p} scores!",
+        "{p} refuses to give up and {t} are back in it!",
+        "Out of nothing, {p} drags {t} back into the contest!",
+    ],
+    "GOAL_EQUALIZER": [
+        "{p} levels it for {t}! What a moment!",
+        "Back on terms! {p} makes it all square for {t}!",
+        "{p} equalises - the whole ground feels it!",
+        "{t} are level, and it is {p} who finds the answer!",
+    ],
+    "SAVE": [
+        "SAVE! {gk} gets a strong hand to it!",
+        "{gk} is equal to it - fine stop!",
+        "Denied! {gk} blocks {p}'s effort!",
+        "{gk} spreads himself and keeps it out!",
+        "Brilliant reflexes from {gk} to deny {p}!",
+        "{gk} pushes it away - the flag stays down, no goal!",
+        "{gk} reads {p}'s shot all the way and holds it!",
+        "{p} is denied by a wall called {gk}!",
+        "Point-blank stop from {gk}! How did he keep that out?",
+        "{gk} throws himself across goal and turns it behind!",
+        "{gk} claims it at the second attempt - brave keeping!",
+        "{p} thinks he has scored - {gk} says no!",
+        "A strong wrist from {gk} turns {p}'s shot wide!",
+        "{gk} stands strong, and the chance is gone!",
+        "{p} tries to place it - {gk} is there again!",
+    ],
+    "SHOT_MISS": [
+        "{p} drags it wide of the far post!",
+        "{p} leans back and sends it over the bar!",
+        "That is a wild effort from {p} - well off target!",
+        "{p} snatches at it and the ball flies wide!",
+        "{p} has a go from range - no trouble for the keeper!",
+        "Wasteful from {p} - the ball sails high and wide!",
+        "{p} shoots early and drags it into the side netting!",
+        "The angle was always against {p} - wide!",
+        "{p} tries the spectacular and gets it all wrong!",
+        "{p} can only scuff it wide from a good position!",
+        "It skips off the turf and {p} sends it past the post!",
+        "{p} hits it first time - but not the target!",
+        "{p} goes for power and loses all accuracy!",
+        "That one is heading for the car park - {p} overhits it!",
+        "{p} is crowded out and the shot dribbles wide!",
+        "A half chance at best, and {p} puts it wide!",
+        "{p} slices it horribly - the keeper just watches it go!",
+        "No composure from {p}, and the ball is off target!",
+    ],
+    "NEAR_MISS": [
+        "{p} is inches away! The ball skims past the post!",
+        "So close from {p} - the keeper was beaten!",
+        "{p} turns and shoots - fractionally wide!",
+        "That deserved a goal! {p} cannot believe it!",
+        "{p} curls one for the far corner and misses by a whisker!",
+        "A coat of paint away from a goal for {p}!",
+        "{p} has the keeper stranded - but not the target!",
+    ],
+    "POST": [
+        "Off the upright! {p} is a fraction away!",
+        "The post saves the keeper - {p} cannot believe it!",
+        "Rattles the frame! {p} was millimetres from a goal!",
+        "{p} hits the post! The sound tells the story!",
+        "Frame of the goal again! {p} is cursed today!",
+        "It strikes the woodwork and bounces clear - agonising for {p}!",
+    ],
+    "HEADER_MISS": [
+        "{p} heads it over the bar!",
+        "Good delivery, but {p} cannot keep the header down!",
+        "{p} gets there first - and heads it wide!",
+        "{p} climbs well but the header flies off target!",
+    ],
+    "HEADER_SAVE": [
+        "{p} heads it goalwards - {gk} reacts superbly!",
+        "Great header from {p}, even better save from {gk}!",
+        "{gk} claws {p}'s header away!",
+        "{p} meets it well, but {gk} is equal to it!",
+    ],
+    "FOUL": [
+        "{p} catches his man late - the whistle goes!",
+        "Free kick, and {p} is the offender!",
+        "{p} brings him down with a clumsy challenge!",
+        "That is a foul by {p}, no arguments!",
+        "{p} goes through the back of him - the referee has seen it!",
+        "{p} mistimes the tackle and concedes the free kick!",
+        "The referee spots a shirt pull from {p}!",
+        "{p} leaves a leg in, and the whistle blows!",
+        "Cheap foul from {p} in a dangerous area!",
+        "{p} blocks the run illegally - free kick awarded!",
+        "{p} is late again, and the referee has had enough!",
+        "A trip by {p} stops the move dead!",
+    ],
+    "YELLOW": [
+        "YELLOW CARD! {p} goes into the book for that challenge!",
+        "{p} is cautioned - he will have to be careful now!",
+        "Into the book goes {p}! Taking one for the team is costly!",
+        "The referee shows {p} the yellow card!",
+        "{p} is walking a tightrope now - yellow card!",
+        "Booked! {p} cannot argue with that one!",
+        "That is a clear yellow for {p} - he knows it too!",
+        "Caution for {p}, and the crowd lets the referee know!",
+        "{p} picks up a card and a warning from the captain!",
+        "Yellow for {p} - the referee had his card out early!",
+    ],
+    "CORNER": [
+        "Corner kick for {t} - a chance to load the box!",
+        "{t} win a corner, and the big men come forward!",
+        "Another corner for {t}, worked short this time!",
+        "Here comes the delivery - everyone is watching the near post!",
+        "The ball goes behind for a corner off {p}!",
+        "{t} have a corner - the keeper is coming for it!",
+        "Corner to {t}. This is where set-piece drills pay off!",
+        "The crowd rises as {t} win another corner!",
+    ],
+    "OFFSIDE": [
+        "The flag is up - {p} strayed offside!",
+        "Offside against {p}, and {t} lose the moment!",
+        "{p} went too early - the assistant referee spotted it!",
+        "Offside! {p} was half a yard ahead of the line!",
+        "The flag goes up on {p} - {t} will have to wait!",
+    ],
+    "GREAT_SAVE": [
+        "What a save by {gk}! That is a match-defining stop!",
+        "{gk} produces a wonder save to keep {t} out!",
+        "Incredible from {gk} - that was heading for the top corner!",
+        "{gk} flies across and somehow gets a glove to it!",
+        "A huge save from {gk} at a huge moment!",
+    ],
+    "CORNER_SWING": [
+        "The corner is swung in with pace!",
+        "It is whipped towards the back post!",
+        "The delivery is deep and dangerous!",
+        "In it comes, right under the crossbar!",
+    ],
+    "SUB": [
+        "Fresh legs for {t} - {p} comes on!",
+        "{t} make their change, and {p} is the man!",
+        "{p} is stripped and ready - here comes the substitution!",
+        "A tactical switch from {t}, with {p} entering the fray!",
+        "The bench is used - {p} gets the call!",
+        "{p} jogs on to a warm ovation from the {t} fans!",
+    ],
+    "HATTRICK": [
+        "HAT-TRICK for {p}! A match ball and a day to remember for {t}!",
+        "That is three for {p} - a hat-trick for {t}!",
+        "{p} completes his hat-trick! What a performance!",
+        "Three goals, one man - {p} has torn this game apart for {t}!",
+        "{p} goes home with the match ball - a hat-trick for {t}!",
+    ],
+    "FLAVOR": [
+        "The noise inside the ground is rising again.",
+        "Both benches are on their feet now.",
+        "You can feel the tension in every challenge.",
+        "The tempo has dropped a notch - both sides are pacing this.",
+        "{t} are squeezing the space in midfield now.",
+        "{o} look a little rattled by the last few minutes.",
+        "The ball is spending a lot of time in the air.",
+        "A scrappy spell - neither side can keep the ball.",
+        "The crowd senses something is about to happen.",
+        "{t} are working the ball from side to side, probing.",
+        "It is a proper contest now - no quarter given.",
+        "The referee is letting a few challenges go.",
+        "{p} is dropping deeper to get on the ball.",
+        "Fatigue is starting to show in the pressing.",
+    ],
+}
+
+for _cat_name, _extra_lines in _COMMENTARY_EXTRA.items():
+    _COMMENTARY.setdefault(_cat_name, []).extend(_extra_lines)
+
+
 class _SafeFormat(dict):
     """Format helper that never raises on a missing key."""
     def __missing__(self, key):
@@ -1624,9 +1828,13 @@ class RealisticMatchEngine:
     SUB_CHECKPOINTS = [46, 55, 63, 71, 79, 87]
 
     SHOT_BASE_XG = {
-        "header_close": 0.62, "header_mid": 0.43, "header_far": 0.21,
-        "one_on_one": 0.42, "open_play_close": 0.36, "open_play_mid": 0.21,
-        "open_play_far": 0.095, "long_shot": 0.048, "volley": 0.14,
+        # v11.0: header values trimmed. Headers were 37% of all goals against a
+        # real ~18%; a free close header is a ~0.45 chance, not a penalty-grade
+        # 0.62. The open-play and long-range values take the freed weight so the
+        # total goals per game does not move.
+        "header_close": 0.45, "header_mid": 0.31, "header_far": 0.16,
+        "one_on_one": 0.42, "open_play_close": 0.38, "open_play_mid": 0.23,
+        "open_play_far": 0.105, "long_shot": 0.058, "volley": 0.15,
         "tap_in": 0.54, "penalty": 0.78, "free_kick": 0.10,
     }
 
@@ -1646,7 +1854,9 @@ class RealisticMatchEngine:
     # scales xG per shot and conversion together - the quantity real
     # football pins at ~0.11 xG/shot and ~10.5% conversion (the engine was
     # at 0.13 and 12.6%, giving 3.1 goals a game against a real ~2.7).
-    SCORE_CAL = 0.76
+    # v11.0: 0.85. The header and shot-mix fixes lowered the goal rate to ~1.16
+    # a team; this puts the xG label and the scoreline back at ~1.3 each.
+    SCORE_CAL = 0.85
 
     # v10.6: match-level scoring-spread factor (see _match_tempo in
     # simulate_match) and the crowd's shot-quality edge.  All three are
@@ -1827,7 +2037,8 @@ class RealisticMatchEngine:
         # ~50/50 every game; real games lean one way. Draw once and feed it into
         # base_poss_prob so the LIVE poss_wins shift too (shots couple to those),
         # keeping possession and shot volume consistent.
-        self._poss_tilt = float(stats.norm.rvs(0.0, 0.05))
+        # v11.0: possession spread was ~11 sd against a real ~8-9.
+        self._poss_tilt = float(stats.norm.rvs(0.0, 0.035))
 
         # v10.6: match-level "how open is this game" factor.  Real scorelines
         # are over-dispersed - some afternoons are frantic, some are flat - and
@@ -1850,8 +2061,11 @@ class RealisticMatchEngine:
         quality2 = team2.get_technical_avg() + team2.get_mental_avg() + team2.get_physical_avg()
         quality_diff = (quality1 - quality2) / 30.0
 
-        red1 = 1 if stats.bernoulli.rvs(0.05 + team1.aggression * 0.015) else 0  # red-card rate (v7.3)
-        red2 = 1 if stats.bernoulli.rvs(0.05 + team2.aggression * 0.015) else 0
+        # v11.0: scripted straight reds ran at ~0.12 per team per match (a red
+        # every four games). Real top-level football is ~0.05, most of them
+        # second yellows, so the scripted share is cut hard.
+        red1 = 1 if stats.bernoulli.rvs(0.008 + team1.aggression * 0.003) else 0
+        red2 = 1 if stats.bernoulli.rvs(0.008 + team2.aggression * 0.003) else 0
         # v9.6: early reds (first 15') are rare in real football - bias away from first 15'
         red1_min = random.randint(15, 85) if red1 else 0
         red2_min = random.randint(15, 85) if red2 else 0
@@ -1868,8 +2082,10 @@ class RealisticMatchEngine:
 
         minute = 1
         first_half_events = self._stoppage_from_events()
-        stoppage1 = max(1, int(first_half_events * 0.5))
-        stoppage1 = min(stoppage1, 3)
+        # v11.0: first-half added time sat at exactly 1 minute all game. Real
+        # first halves get ~2.5 minutes even with few stoppages.
+        stoppage1 = int(round(1.6 + first_half_events * 0.4 + random.uniform(0, 1.2)))
+        stoppage1 = max(2, min(4, stoppage1))
         stoppage2 = random.randint(2, 4)
         total_stoppage = stoppage1 + stoppage2
         match_end = 90 + total_stoppage
@@ -1921,6 +2137,10 @@ class RealisticMatchEngine:
                 half_time_shown = True
                 self._add_event(int(45), _pick("HALF_TIME", t=team1.name, o=team2.name,
                                                g1=self.goals[0], g2=self.goals[1]), key=False)
+                # v11.0: the broadcast half-time stat card (no RNG draw).
+                self._add_event(int(45), "Half-time: {0}-{1} | shots {2}-{3} | on target {4}-{5} | xG {6:.2f}-{7:.2f}".format(
+                    self.goals[0], self.goals[1], self.total_shots[0], self.total_shots[1],
+                    self.sot[0], self.sot[1], self.xg[0], self.xg[1]), key=False)
 
             if not second_half_kickoff and minute >= 46:
                 second_half_kickoff = True
@@ -3441,6 +3661,12 @@ class RealisticMatchEngine:
             pass_risk *= 1.05
             shoot_freq *= 1.05
 
+        # v11.0: game management. A side three goals up stops hunting more and
+        # kills the game off; real football almost never reaches 5-0.
+        if team.goals - opponent.goals >= 3:
+            shoot_freq *= 0.78
+            tempo *= 0.92
+
         # v9.8: continuous game-state pressure modifies possession behavior
         gs_off, gs_def = self._game_state_pressure(team_idx, minute, self.match_end)
         # Offensive pressure: more risk, more shots, faster tempo
@@ -3509,7 +3735,7 @@ class RealisticMatchEngine:
             # attempts from range - real teams shoot from distance (v7.1)
             if chain_length >= 2 and current.position in ("CM", "LB", "RB") \
                     and distance_factor >= 0.35 and phase == "SETTLED" \
-                    and random.random() < 0.065 * shoot_freq:
+                    and random.random() < 0.105 * shoot_freq:
                 shot_taken = True
                 self._shot_outcome = None
                 self._process_shot(team, opponent, current, minute, team_idx,
@@ -3519,10 +3745,15 @@ class RealisticMatchEngine:
                 break
 
             if in_shooting_zone and distance_factor < 0.5:
-                pos_shoot_mod = {"ST": 1.5, "LW": 1.3, "RW": 1.3, "CM": 0.7}.get(current.position, 0.5)
+                # v11.0: midfielders took far too few shots - they scored 7% of
+                # goals against a real ~20-25%. Wingers and strikers still lead.
+                pos_shoot_mod = {"ST": 1.42, "LW": 1.3, "RW": 1.3, "CM": 1.28}.get(current.position, 0.5)
                 if current.goals >= 2:
                     pos_shoot_mod *= 0.7  # v9.2: the hot hand is closed down
-                first_touch_factor = 0.7 if chain_length == 1 else 1.0
+                # v11.0: a first-touch shot needs no pass, so half of all goals
+                # had no assist (real: ~30% unassisted). Players now settle the
+                # ball first much more often, which builds real passing moves.
+                first_touch_factor = 0.30 if chain_length == 1 else 1.0
                 phase_shoot_mod = 1.0
                 if phase == "COUNTER":
                     phase_shoot_mod = 1.20
@@ -3533,7 +3764,7 @@ class RealisticMatchEngine:
                 close_boost = 1.0
                 if hint.get("close") and chain_length <= 2:
                     close_boost = 1.6  # follow-up on a rebound
-                shoot_chance = 0.0212 * shoot_freq * pos_shoot_mod * first_touch_factor * (1 + chain_length * 0.08) * phase_shoot_mod * close_boost
+                shoot_chance = 0.0260 * shoot_freq * pos_shoot_mod * first_touch_factor * (1 + chain_length * 0.08) * phase_shoot_mod * close_boost
                 if minute > 45:
                     shoot_chance *= 1.12  # teams push harder after the interval
                 if stats.bernoulli.rvs(np.clip(shoot_chance, 0.03, 0.60)):
@@ -3555,7 +3786,7 @@ class RealisticMatchEngine:
                 fb_in_box = (current is not None and
                              current.position in ("ST", "LW", "RW") and
                              self._position_distance(current) < 0.35 and
-                             random.random() < 0.024)
+                             random.random() < 0.032)
                 if fb_in_box:
                     self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
                     booked = stats.bernoulli.rvs(self._booking_chance(0.20 * (1.3 - self.referee_strictness), fouler))
@@ -4101,7 +4332,7 @@ class RealisticMatchEngine:
 
         # most deliveries are cleared or scrambled, but ~35% produce a real
         # attempt on goal in real football (v8.3: retuned from ~11%)
-        if random.random() < 0.28:
+        if random.random() < 0.33:
             # contested defensive header on the clearing route (55% of clears)
             if random.random() < 0.55:
                 self._aerial_duel(attacker, defender, delivery)
@@ -4209,7 +4440,7 @@ class RealisticMatchEngine:
             if carrier is not None:
                 in_box = (carrier.position in ("ST", "LW", "RW") and
                           self._position_distance(carrier) < 0.35 and
-                          random.random() < 0.024)
+                          random.random() < 0.032)
         if in_box:
             # v9.1: a box foul is a penalty, not a free kick - announce the
             # award so the restart reads like a real broadcast.
@@ -4249,8 +4480,10 @@ class RealisticMatchEngine:
             # named by where the shooter actually is.
             dist = self._position_distance(shooter)
             cq = self._chance_quality(team, opponent, chain_length, phase, assist)
+            # v11.0: open-play headers are ~12% of shots in real football; the
+            # old 0.35 made every third box chance a header.
             is_header = force_header or (assist is not None and dist <= 0.35
-                                         and random.random() < 0.35)
+                                         and random.random() < 0.16)
             shot_type = self._determine_shot_type(shooter, is_penalty, is_header,
                                                   chain_length, dist, cq, phase)
         base_xg = self.SHOT_BASE_XG.get(shot_type, 0.08)
@@ -4474,7 +4707,8 @@ class RealisticMatchEngine:
         self._last_pen_min = minute if is_penalty else getattr(self, '_last_pen_min', -99.0)
 
         if is_penalty:
-            final_xg = np.clip(final_xg * 2.0, 0.72, 0.88)
+            # v11.0: spot kicks converted at ~0.70 all game; real is ~0.78.
+            final_xg = np.clip(final_xg * 2.0, 0.76, 0.88)
 
         # v9.4: post-goal cooldown. Real football rarely produces a second
         # goal inside 2-3 minutes after one - teams reset from kick-off,
@@ -4585,9 +4819,11 @@ class RealisticMatchEngine:
                                           1, 0, 0, _shot_channel(shot_type, phase, route)))
                 return
 
+            # v11.0: the post was hit by 8% of off-target shots (~0.7 a game).
+            # Real football hits the woodwork ~0.25 times a team per match.
             miss_desc = random.choices(
                 ["wide", "over", "into the side netting", "deflected wide", "hits the post"],
-                weights=[0.34, 0.30, 0.13, 0.15, 0.08])[0]
+                weights=[0.37, 0.32, 0.14, 0.14, 0.03])[0]
             thr = min(1.6, 0.3 + final_xg * 1.5)
             if miss_desc in ("deflected wide", "hits the post"):
                 self._shot_outcome = "deflection"
@@ -4655,7 +4891,7 @@ class RealisticMatchEngine:
                        or shot_type in ("header_close", "header_mid", "header_far",
                                         "volley", "close_range", "tap_in", "long_range"))
         if not is_penalty and og_eligible:
-            og_p = 0.015 * (1.6 if route in ("corner", "free_kick") else 1.0)
+            og_p = 0.022 * (1.6 if route in ("corner", "free_kick") else 1.0)
             if random.random() < og_p:
                 og_pool = [p for p in opponent.on_pitch() if p.position in ("CB", "LB", "RB")]
                 if not og_pool:
@@ -4725,6 +4961,10 @@ class RealisticMatchEngine:
             shooter.tournament_goals += 1
             if assist:
                 assist.assists += 1
+            # v11.0: a hat-trick gets its own line - the biggest individual
+            # moment of most matches was going unremarked.
+            if shooter.goals == 3:
+                self._add_event(goal_minute, _pick("HATTRICK", p=shooter.name, t=team.name), key=False)
 
         self.goal_details.append({
             "minute": goal_minute,
@@ -4797,7 +5037,9 @@ class RealisticMatchEngine:
         dribbling = shooter.get_effective("dribbling")
 
         # a counter / through ball clear on goal becomes a one-on-one
-        if phase == "COUNTER" and chain_length <= 2 and chance_quality >= 0.45:
+        # v11.0: a one-on-one needs a ball played through - a solo first-touch
+        # break is not a one-on-one. This also gives the through ball its assist.
+        if phase == "COUNTER" and chain_length == 2 and chance_quality >= 0.45:
             if random.random() < 0.55:
                 return "one_on_one"
             return "open_play_close"
@@ -4953,7 +5195,8 @@ class RealisticMatchEngine:
         cooldown - refs don't hand out multiple yellows in quick succession."""
         p = base
         if fouler and fouler.yellow_cards >= 1:
-            p *= 0.5
+            # v11.0: 0.5 left second yellows at ~29% of all reds (real ~65%).
+            p *= 0.62
         # v9.6: yellow card clustering cooldown - refs don't hand out multiple
         # yellows to the same team in quick succession (real refs manage cards)
         team_idx = 0 if fouler in self.teams[0].players else 1
@@ -12828,7 +13071,14 @@ def _compute_match_ratings(team, goals_conceded):
     team_avg = team.avg_rating()
     for p in played:
         base = 5.5 + (p.rating - 55) / 15.0
-        performance = _gauss(0, 0.3)
+        # v11.0: the old base had a random +-0.3 on every player, so two
+        # identical performances could differ by half a point. Ratings now
+        # come from what the player actually did.
+        performance = 0.0
+        performance += min(0.25, p.key_passes * 0.05)
+        performance += min(0.20, (p.tackles_won + p.interceptions) * 0.015)
+        if p.position == "GK":
+            performance += min(0.35, p.saves * 0.05)
         quality_bonus = (team_avg - 75) / 120.0
         performance += quality_bonus
         if p.goals > 0:
@@ -13652,6 +13902,149 @@ def simulate_champions_league(commentate=True):
 
 
 # ====================================================================
+# CUSTOM CUP (v11.0)
+# ====================================================================
+
+def _cup_team_from_name(name, db=None):
+    """Build a team object from a typed name, or return None if unknown."""
+    if name in BUILT_TEAMS:
+        return BUILT_TEAMS[name]()
+    if name in ALL_CLUB_ROSTERS:
+        return _build_club_team(name)
+    pool = db if db else {}
+    pool = dict(pool)
+    pool.update(NATIONAL_TEAMS_DB)
+    pool.update(ALL_CLUB_TEAMS_DB)
+    for known, rating in pool.items():
+        if known.lower() == name.lower():
+            t = create_team(known, pool)
+            t.name = known
+            return t
+    return None
+
+
+def _cup_pick_eight():
+    """Ask for eight teams and pad from the national pool if needed."""
+    nations = sorted(NATIONAL_TEAMS_DB.keys())
+    print("\n  Enter up to 8 team names, separated by commas.")
+    print("  National teams and club teams both work. Press Enter for 8 random nations.")
+    try:
+        raw = input("  Teams: ").strip()
+    except (EOFError, KeyboardInterrupt):
+        return []
+    picked, seen = [], set()
+    if raw:
+        for part in raw.split(","):
+            part = part.strip()
+            if not part:
+                continue
+            team = _cup_team_from_name(part)
+            if team is None:
+                print("  Not found: {0} - skipped.".format(part))
+                continue
+            if team.name in seen:
+                continue
+            seen.add(team.name)
+            picked.append(team)
+    while len(picked) < 8:
+        name = random.choice(nations)
+        if name in seen:
+            continue
+        seen.add(name)
+        picked.append(_build_national_team(name))
+    return picked[:8]
+
+
+def _cup_group_table(groups, results):
+    """Print tables for a list of groups. results maps (a, b) -> (ga, gb)."""
+    tables = []
+    for gi, group in enumerate(groups):
+        rows = {t.name: {"w": 0, "d": 0, "l": 0, "gf": 0, "ga": 0,
+                         "gd": 0, "pts": 0, "played": 0} for t in group}
+        for a in group:
+            for b in group:
+                if a.name >= b.name:
+                    continue
+                ga, gb = results[(a.name, b.name)]
+                for s, gf, gaa in ((rows[a.name], ga, gb), (rows[b.name], gb, ga)):
+                    s["played"] += 1
+                    s["gf"] += gf
+                    s["ga"] += gaa
+                if ga > gb:
+                    rows[a.name]["pts"] += 3; rows[a.name]["w"] += 1; rows[b.name]["l"] += 1
+                elif ga == gb:
+                    rows[a.name]["pts"] += 1; rows[b.name]["pts"] += 1
+                    rows[a.name]["d"] += 1; rows[b.name]["d"] += 1
+                else:
+                    rows[b.name]["pts"] += 3; rows[b.name]["w"] += 1; rows[a.name]["l"] += 1
+        for s in rows.values():
+            s["gd"] = s["gf"] - s["ga"]
+        ordered = sorted(rows.items(), key=lambda x: (-x[1]["pts"], -x[1]["gd"], -x[1]["gf"]))
+        _print_league_table(ordered, "GROUP {0}".format(chr(65 + gi)))
+        tables.append(ordered)
+    return tables
+
+
+def _cup_play_tie(t1, t2, label, db, elo):
+    print("\n  --- {0} ---".format(label.upper()))
+    print("  {0} vs {1}".format(t1.name, t2.name))
+    winner = simulate_match(t1, t2, commentate=False, tournament_mode=True,
+                            elo_system=elo, match_db=db, stage=label, knockout=True)
+    if winner is None:
+        winner = simulate_extra_time(t1, t2, commentate=False, elo_system=elo, match_db=db)
+    print("  {0} {1} - {2} {3}".format(t1.name, t1.goals, t2.goals, t2.name))
+    if t1.goals == t2.goals:
+        print("  Level after extra time - penalties decided it.")
+    print("  {0} go through.".format(winner.name if winner else "Nobody"))
+    return winner
+
+
+def simulate_custom_cup():
+    """v11.0: an 8-team cup with two groups and a knockout, any teams."""
+    teams = _cup_pick_eight()
+    if len(teams) < 8:
+        return None
+    print("\n" + "=" * 60)
+    print("  CUSTOM CUP - 8 TEAMS")
+    print("=" * 60)
+    for t in teams:
+        print("    {0:<28s} {1}".format(t.name, t.rating_line() if hasattr(t, "rating_line") else ""))
+
+    elo = EloRating()
+    db = MatchDatabase()
+    for t in teams:
+        elo.ratings[t.name] = t.elo
+
+    shuffled = list(teams)
+    random.shuffle(shuffled)
+    groups = [shuffled[:4], shuffled[4:]]
+    results = {}
+    for group in groups:
+        for i, a in enumerate(group):
+            for b in group[i + 1:]:
+                simulate_match(a, b, commentate=False, tournament_mode=True,
+                               elo_system=elo, match_db=db, stage="Group Stage")
+                key = (a.name, b.name) if a.name < b.name else (b.name, a.name)
+                results[key] = (a.goals, b.goals) if key[0] == a.name else (b.goals, a.goals)
+                print("  {0:<26s} {1}-{2} {3}".format(a.name, a.goals, b.goals, b.name))
+
+    tables = _cup_group_table(groups, results)
+    a1, a2 = tables[0][0][0], tables[0][1][0]
+    b1, b2 = tables[1][0][0], tables[1][1][0]
+    by_name = {t.name: t for t in teams}
+
+    semi1 = _cup_play_tie(by_name[a1], by_name[b2], "Semi-final", db, elo)
+    semi2 = _cup_play_tie(by_name[b1], by_name[a2], "Semi-final", db, elo)
+    final = _cup_play_tie(semi1, semi2, "Final", db, elo)
+
+    print("\n" + "=" * 60)
+    print("  CUSTOM CUP WINNER: {0}".format(final.name))
+    print("=" * 60)
+    _print_top_scorers(teams)
+    return final
+
+
+# ====================================================================
 # MAIN MENU
 # ====================================================================
 
@@ -13672,11 +14065,12 @@ def main_menu():
         print("  10. Career Mode (run a club season by season)")
         print("  11. Ecosystem Analyzer (all leagues x seasons)")
         print("  13. Match + Visuals (recap + live replay)")
+        print("  14. Custom Cup (pick 8 teams, groups + knockout)")
         print("  12. Exit")
         print("=" * 50)
 
         try:
-            choice = input("  Select (1-13): ").strip()
+            choice = input("  Select (1-14): ").strip()
         except (EOFError, KeyboardInterrupt):
             print("\n")
             break
@@ -13841,6 +14235,8 @@ def main_menu():
             except ValueError:
                 seasons = 100
             analyze_ecosystem(seasons=max(10, seasons))
+        elif choice == "14":
+            simulate_custom_cup()
         elif choice == "12":
             print("Thanks for playing!")
             break
