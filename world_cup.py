@@ -649,7 +649,7 @@ _COMMENTARY = {
         "{p} almost writes himself into the match - agonisingly wide!",
         "UNBELIEVABLE! {p} sees his effort flash just wide of the upright!",
         "{p} - an absolute sitter, and it's gone begging!",
-        "SO UNLUCKY! {p} rattles the post-hole and it spins away!",
+        "SO UNLUCKY! {p} rattles the post and it spins away!",
     ],
 
     "POST": [
@@ -1100,12 +1100,18 @@ _COMMENTARY = {
         "A flat cross swings in towards the penalty spot.",
         "The corner is drilled low into the danger zone.",
         "The ball is floated to the back post.",
+        "The corner is swung in with real pace.",
+        "Inswinging corner - the keeper is crowded.",
+        "The corner drops into the six-yard box.",
     ],
 
     "FREE_KICK_SWING": [
         "The free kick is clipped into the box.",
         "The delivery hangs in the air towards the penalty area.",
         "A dangerous ball is lofted into the box.",
+        "The free kick is swung towards the back post.",
+        "It is curled into the mixer.",
+        "The ball is dropped onto the penalty spot.",
     ],
 
     "FK_POTENTIAL": [
@@ -1126,12 +1132,18 @@ _COMMENTARY = {
         "The ball breaks loose in midfield - {t} win the scramble!",
         "It's a fifty-fifty in the middle, and {t} come out on top!",
         "A loose ball there, and {t} react quickest!",
+        "The second ball falls to {t}.",
+        "{t} get a foot in and come away with it.",
+        "It drops kindly for {t} in the middle.",
     ],
 
     "REBOUND": [
         "A save! But the rebound drops kindly for {t}!",
         "The keeper spills it - the rebound is there for {t}!",
         "Parried! The loose rebound falls to {t}!",
+        "Beaten away, and {t} are first to the loose ball!",
+        "The save rebounds out to {t}!",
+        "{t} pounce on the rebound!",
     ],
 
     "KEEPER_HOLD": [
@@ -1535,7 +1547,7 @@ class _SafeFormat(dict):
 # window.  The draw count is untouched (exactly one random() for a
 # multi-line pool, none for a one-line pool, as before), so the match RNG
 # stream - and therefore every scoreline, shot and xG - is identical.
-_COMMENTARY_WINDOW = 10
+_COMMENTARY_WINDOW = 30
 
 
 def _pick(cat, **kw):
@@ -1574,6 +1586,10 @@ def _pick(cat, **kw):
             if cand not in recent:
                 line = cand
                 break
+        else:
+            # v10.7: a short pool can be all-recent. Take the line seen
+            # longest ago instead of replaying the one just drawn.
+            line = max(pool, key=lambda c: recent[::-1].index(c) if c in recent else 10 ** 6)
     recent.append(line)
     if len(recent) > _COMMENTARY_WINDOW:
         del recent[:-_COMMENTARY_WINDOW]
@@ -1680,6 +1696,7 @@ class RealisticMatchEngine:
         self.own_goal_details = []
         self.woodwork = [0, 0]
         self.offsides = [0, 0]
+        self._offside_names = [None, None]  # v10.7: last man flagged, per side
         self.poss_wins = [0, 0]
         self._poss_tilt = 0.0
         self.shot_log = []
@@ -3636,6 +3653,14 @@ class RealisticMatchEngine:
             elif pass_result["outcome"] == "offside":
                 self.offsides[team_idx] += 1
                 off_man = pass_result.get("attacker") or current.name
+                # v10.7: the same striker was named for every flag of the
+                # match. Rotate to a teammate when the name repeats.
+                if self._offside_names[team_idx] == off_man:
+                    mates = [p for p in team.on_pitch()
+                             if p.position in ("ST", "LW", "RW") and p.name != off_man]
+                    if mates:
+                        off_man = mates[self.offsides[team_idx] % len(mates)].name
+                self._offside_names[team_idx] = off_man
                 self._add_event(minute, _pick("OFFSIDE", p=off_man, t=team.name), key=False)
                 ball_lost = True
             elif pass_result["outcome"] == "intercepted":
@@ -3833,7 +3858,11 @@ class RealisticMatchEngine:
                 base_p = 0.03
             base_p *= line_mod
             base_p *= (0.7 + 0.6 * self.time_mgmt[tid])
-            base_p *= 0.85  # reduce offside frequency slightly
+            base_p *= 1.25  # v10.7: real sides are flagged about twice a game
+            # v10.7: a defence steps up once the flag has gone up a few times,
+            # so the tail end goes. Before this, one side could be flagged 9
+            # times in a match (measured max); the mean was only 1.37.
+            base_p *= max(0.30, 1.0 - 0.16 * self.offsides[tid])
             if random.random() < base_p:
                 return {"outcome": "offside", "attacker": target.name}
 
@@ -12698,9 +12727,8 @@ def _print_goals(team1, team2, reds=None):
     if reds:
         for team_name, minute, player_name in reds:
             all_events.append((minute, "RED CARD: {0}".format(str(player_name)), team_name, ""))
-    for team in (team1, team2):
-        for minute, poff, pon in team.subs_events:
-            all_events.append((minute, "SUB: {0} -> {1}".format(poff, pon), team.name, ""))
+    # v10.7: substitutions are not listed here - the commentary already prints
+    # "SUBSTITUTION: ..." for each one, so this block printed them twice.
     all_events.sort()
     if all_events:
         for minute, scorer, tname, penalty in all_events:
@@ -12964,9 +12992,12 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
         bdp = max(bdp_candidates, key=lambda x: x[3])
         awards["BDPOTM"] = "{0} ({1}) — {2} [{3:.1f} pts]".format(bdp[0].name, bdp[0].position, bdp[1], bdp[3])
 
+    # v10.7: only attackers can win this - a left-back used to take it on
+    # pass volume alone while every forward stayed on zero.
     bap_candidates = [(p, tn, attacking_score(p))
                       for p, tn, gc in all_players
-                      if attacking_score(p) > 0]
+                      if p.position in ("ST", "LW", "RW", "CM", "CAM", "CF", "SS")
+                      and attacking_score(p) > 0]
     if bap_candidates:
         bap = max(bap_candidates, key=lambda x: x[2])
         contributions = []
