@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.7"
+VERSION = "v11.8"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -5963,6 +5963,7 @@ class Player:
         self.yellow_cards = 0
         self.red_cards = 0
         self.saves = 0
+        self.shootout_saves = 0
         self.tackles_won = 0
         self.tackles_lost = 0
         self.interceptions = 0
@@ -6267,6 +6268,7 @@ class Team:
             p.shots = 0
             p.shots_on_target = 0
             p.saves = 0
+            p.shootout_saves = 0
             p.tackles_won = 0
             p.tackles_lost = 0
             p.interceptions = 0
@@ -13501,6 +13503,10 @@ def _compute_match_ratings(team, goals_conceded):
             # seven-save night into the same bonus as two saves, so a quiet
             # clean sheet could out-rate a keeper who had actually worked.
             performance += min(1.10, p.saves * 0.12)
+            # v11.8: a shootout is part of the night.  A keeper who saves two
+            # spot kicks gets a small lift; the saves stay out of p.saves so the
+            # match save count and clean-sheet logic do not change.
+            performance += min(0.60, getattr(p, "shootout_saves", 0) * 0.25)
         quality_bonus = (team_avg - 75) / 250.0
         performance += quality_bonus
         if p.goals > 0:
@@ -13997,7 +14003,7 @@ def simulate_penalties(team1, team2, commentate=True, reg_g1=None, reg_g2=None):
 
     penalty_attempts = {1: {}, 2: {}}
 
-    def take_penalty(taker, team_name, round_num, opp_gk_name, gk_rating, pressure, is_sudden_death=False, sd_round=0):
+    def take_penalty(taker, team_name, round_num, opp_gk_name, gk_rating, pressure, is_sudden_death=False, sd_round=0, opp_gk=None):
         if is_sudden_death:
             base = stats.beta.rvs(a=7, b=2.5)
             if sd_round <= 2:
@@ -14029,13 +14035,16 @@ def simulate_penalties(team1, team2, commentate=True, reg_g1=None, reg_g2=None):
         p = float(np.clip((base + adj - gk_save) * pressure_mod * (1.0 - fatigue_penalty), 0.05, 0.95))
         penalty_attempts[team_idx][taker.name] = attempts + 1
         scored = stats.bernoulli.rvs(p) == 1
+        if scored:
+            label = "GOAL"
+        else:
+            saved = stats.bernoulli.rvs(0.65) == 1
+            label = "SAVED by {0}".format(opp_gk_name) if saved else "MISS (wide/over)"
+            # v11.8: credit the keeper for a shootout save so the match rating
+            # can recognise a shootout win.  A wide miss is not a save.
+            if saved and opp_gk is not None:
+                opp_gk.shootout_saves += 1
         if commentate:
-            if scored:
-                label = "GOAL"
-            elif stats.bernoulli.rvs(0.65):
-                label = "SAVED by {0}".format(opp_gk_name)
-            else:
-                label = "MISS (wide/over)"
             print("  R{0} {1} ({2}): {3}".format(round_num, taker.name, team_name, label))
         return scored
 
@@ -14044,7 +14053,7 @@ def simulate_penalties(team1, team2, commentate=True, reg_g1=None, reg_g2=None):
         pressure = i / 4.0
 
         # Team 1 kick
-        s1 = take_penalty(takers1[i % len(takers1)], team1.name, r, gk2_name, gk2_rating, pressure, is_sudden_death=False)
+        s1 = take_penalty(takers1[i % len(takers1)], team1.name, r, gk2_name, gk2_rating, pressure, is_sudden_death=False, opp_gk=gk2)
         if s1:
             score1 += 1
         # Check if shootout is mathematically over BEFORE Team 2 kicks
@@ -14056,7 +14065,7 @@ def simulate_penalties(team1, team2, commentate=True, reg_g1=None, reg_g2=None):
             break
 
         # Team 2 kick
-        s2 = take_penalty(takers2[i % len(takers2)], team2.name, r, gk1_name, gk1_rating, pressure, is_sudden_death=False)
+        s2 = take_penalty(takers2[i % len(takers2)], team2.name, r, gk1_name, gk1_rating, pressure, is_sudden_death=False, opp_gk=gk1)
         if s2:
             score2 += 1
         if commentate:
@@ -14081,8 +14090,8 @@ def simulate_penalties(team1, team2, commentate=True, reg_g1=None, reg_g2=None):
             idx = (4 + sd_round) % len(takers1)
             t1 = takers1[idx]
             t2 = takers2[(4 + sd_round) % len(takers2)]
-            s1 = take_penalty(t1, team1.name, 5 + sd_round, gk2_name, gk2_rating, pressure, is_sudden_death=True, sd_round=sd_round)
-            s2 = take_penalty(t2, team2.name, 5 + sd_round, gk1_name, gk1_rating, pressure, is_sudden_death=True, sd_round=sd_round)
+            s1 = take_penalty(t1, team1.name, 5 + sd_round, gk2_name, gk2_rating, pressure, is_sudden_death=True, sd_round=sd_round, opp_gk=gk2)
+            s2 = take_penalty(t2, team2.name, 5 + sd_round, gk1_name, gk1_rating, pressure, is_sudden_death=True, sd_round=sd_round, opp_gk=gk1)
             if s1: score1 += 1
             if s2: score2 += 1
             if commentate:
