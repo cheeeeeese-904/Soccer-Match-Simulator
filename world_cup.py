@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.4"
+VERSION = "v11.5"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -1391,6 +1391,13 @@ _COMMENTARY = {
     "INJURY_PLAY_ON": [
         "{p} can't continue and there are no subs left - {t} play on with him clearly hampered!",
         "{p} stays on but he's laboring badly.",
+    ],
+    # v11.5: the bench can be empty of an outfield replacement while changes
+    # remain.  Do not tell the reader that every sub has been used.
+    "INJURY_NO_COVER": [
+        "{p} needs to come off, but {t} have no fit replacement - he battles on.",
+        "{p} is limping; {t} have no like-for-like option, so he stays on.",
+        "No cover for {t} - {p} has to grit his teeth and carry on.",
     ],
 
     # ---- stoppage time (v7.0) ----
@@ -3229,7 +3236,9 @@ class RealisticMatchEngine:
                 self._add_event(int(minute), _pick("MOMENTUM_WAVE_END", t=team.name, o=opp.name), key=False)
                 self.momentum_waves_log.append((int(round(wave["start"])), int(round(minute)), wave["team"]))
                 self.momentum_wave = None
-                self.wave_cooldown_until = minute + random.uniform(3, 6)
+                # v11.5: shorter cooldown - a goal right after a wave used to
+                # miss the next wave and the pressure read as a dead spell.
+                self.wave_cooldown_until = minute + random.uniform(2, 4)
             else:
                 # a decisive takeover flips the wave to the other side
                 new_team = 0 if diff > 0 else 1
@@ -3249,7 +3258,9 @@ class RealisticMatchEngine:
             return
         if minute < self.wave_cooldown_until:
             return
-        if abs(diff) < 0.22:
+        # v11.5: 0.20 catches sustained pressure that 0.22 missed, especially
+        # right after a goal, without turning every shot into a wave.
+        if abs(diff) < 0.20:
             return
         w_team = 0 if diff > 0 else 1
         team = self.teams[w_team]
@@ -3267,7 +3278,7 @@ class RealisticMatchEngine:
         if not self.momentum_wave:
             return 1.0
         diff = self.teams[0].momentum - self.teams[1].momentum
-        strength = float(min(1.25, abs(diff) / 0.22))
+        strength = float(min(1.25, abs(diff) / 0.20))
         riding = {"shot": 1.10, "risk": 1.12, "tempo": 1.10, "press": 1.15,
                   "scramble": 1.10, "shape": 0.85}
         absorb = {"shot": 0.94, "risk": 0.92, "tempo": 0.94, "press": 0.90,
@@ -3373,7 +3384,13 @@ class RealisticMatchEngine:
                 self._add_event(minute, _pick("SUB_OFF", p=player.name, t=team.name)
                                 + "  {0} on - injury change.".format(rep.name), key=True)
             else:
-                self._add_event(minute, _pick("INJURY_PLAY_ON", p=player.name, t=team.name), key=True)
+                # v11.5: tell the truth - no subs left is different from no
+                # fit outfield replacement on the bench.
+                if team.subs_used >= team.max_subs:
+                    line = _pick("INJURY_PLAY_ON", p=player.name, t=team.name)
+                else:
+                    line = _pick("INJURY_NO_COVER", p=player.name, t=team.name)
+                self._add_event(minute, line, key=True)
             return True
         if knocks:
             # minor: plays on but visibly hampered
@@ -13482,7 +13499,10 @@ def _compute_match_ratings(team, goals_conceded):
         performance += min(0.25, p.key_passes * 0.05)
         performance += min(0.20, (p.tackles_won + p.interceptions) * 0.015)
         if p.position == "GK":
-            performance += min(0.45, p.saves * 0.07)
+            # v11.5: a busy keeper earns more.  The old cap (0.45) flattened a
+            # seven-save night into the same bonus as two saves, so a quiet
+            # clean sheet could out-rate a keeper who had actually worked.
+            performance += min(0.70, p.saves * 0.10)
         quality_bonus = (team_avg - 75) / 250.0
         performance += quality_bonus
         if p.goals > 0:
@@ -13504,9 +13524,12 @@ def _compute_match_ratings(team, goals_conceded):
         performance -= fatigue_penalty
         if p.position == "GK":
             if clean_sheet:
-                performance += 0.45
+                # v11.5: the clean sheet is worth less on its own and a little
+                # more when the keeper also made saves.  One save plus a clean
+                # sheet no longer beats a seven-save shutout.
+                performance += 0.30 + min(0.15, p.saves * 0.03)
             else:
-                performance -= 0.22 * goals_conceded
+                performance -= 0.20 * goals_conceded
         elif p.position in ("CB", "LB", "RB"):
             if clean_sheet:
                 performance += 0.12
