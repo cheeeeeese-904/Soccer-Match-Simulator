@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.2"
+VERSION = "v11.3"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -2158,7 +2158,7 @@ class RealisticMatchEngine:
     # at 0.13 and 12.6%, giving 3.1 goals a game against a real ~2.7).
     # v11.0: 0.85. The header and shot-mix fixes lowered the goal rate to ~1.16
     # a team; this puts the xG label and the scoreline back at ~1.3 each.
-    SCORE_CAL = 0.83
+    SCORE_CAL = 0.78
 
     # v10.6: match-level scoring-spread factor (see _match_tempo in
     # simulate_match) and the crowd's shot-quality edge.  All three are
@@ -2356,6 +2356,12 @@ class RealisticMatchEngine:
         # edge (attack for one, defence for the other) breaks the stalemate
         # pattern that made 1-1 the most common score in the engine.
         self._match_edge = float(np.clip(stats.norm.rvs(0.0, 0.26), -0.45, 0.45))
+        # v11.3: a side having a good day also creates more. Sharing one edge
+        # between chance volume and finishing widens the scoreline spread real
+        # games have, without making a single shot bigger than it should be.
+        _fe = [float(np.clip(self._finish_form[0] * (1.0 + self._match_edge), 0.55, 1.90)),
+               float(np.clip(self._finish_form[1] * (1.0 - self._match_edge), 0.55, 1.90))]
+        self._attack_edge = _fe
 
         # v10.6: match-level "how open is this game" factor.  Real scorelines
         # are over-dispersed - some afternoons are frantic, some are flat - and
@@ -3941,6 +3947,7 @@ class RealisticMatchEngine:
         pass_risk *= self._apply_weather_mods(team_idx, "pass_acc", 1.0)
         tempo *= self._apply_weather_mods(team_idx, "tempo", 1.0)
         shoot_freq *= self._apply_weather_mods(team_idx, "shot", 1.0)
+        shoot_freq *= 1.0 + 0.22 * (self._attack_edge[team_idx] - 1.0)
 
         hint = getattr(self, "_poss_hint", None) or {}
         if hint.get("type"):
@@ -4057,7 +4064,7 @@ class RealisticMatchEngine:
             # attempts from range - real teams shoot from distance (v7.1)
             if chain_length >= 2 and current.position in ("CM", "LB", "RB") \
                     and distance_factor >= 0.35 and phase == "SETTLED" \
-                    and random.random() < 0.075 * shoot_freq:
+                    and random.random() < 0.075 * shoot_freq * (1.05 - 0.25 * self._live_dominance(team_idx)):
                 shot_taken = True
                 self._shot_outcome = None
                 self._process_shot(team, opponent, current, minute, team_idx,
@@ -5004,6 +5011,12 @@ class RealisticMatchEngine:
         # low-base shots (long_shot/free_kick/volley) get a stricter relative
         # floor than quality chances so they stay rare but not impossible.
         if not is_penalty:
+            # v11.3: a side that owns the ball works it into better areas. The
+            # engine gave a dominant team MORE shots of the SAME (or worse)
+            # quality, so a 74%-possession, 21-shot game could finish on 0.75 xG
+            # while the underdog's five shots were worth 0.90. Chance quality
+            # now rises with the live share of possession.
+            final_xg *= 1.0 + 0.30 * self._live_dominance(team_idx)
             # v10.6: the floors used to be pure functions of the shot type, so
             # they erased the strength gap the stack above had just built: a
             # giant's gilt-edged chance and a minnow's came out worth the same,
@@ -5014,18 +5027,26 @@ class RealisticMatchEngine:
             floor_gap = float(np.clip(quality_gap, self.FLOOR_GAP_LO, self.FLOOR_GAP_HI))
             if base_xg >= 0.20:
                 final_xg = max(final_xg, base_xg * 0.56 * floor_gap)
-            low_floor = base_xg * (0.28 if shot_type in ("long_shot", "free_kick", "volley") else 0.18)
-            final_xg = max(final_xg, max(low_floor * floor_gap, 0.012))
+            # v11.3: the near-zero floor let a busy but toothless side pile up
+            # 21 shots for 0.6 xG. Real 20-shot games still clear ~1.0 xG.
+            low_floor = base_xg * (0.34 if shot_type in ("long_shot", "free_kick", "volley") else 0.22)
+            final_xg = max(final_xg, max(low_floor * floor_gap, 0.020))
             # v10.6: the floors above set almost every shot's xG, so the
             # real-curve calibration has to come after them (see SCORE_CAL).
             # Penalties are excluded - a spot kick keeps its 0.72-0.88.
             final_xg = max(final_xg * self.SCORE_CAL * self._match_tempo, 0.012)
 
-        # v11.2: two independent finishing factors add real scoreline spread.
-        # Applied after the floors so a team's flat day actually bites.
+        # v11.3: finishing form and the match edge describe the SHOOTING, not
+        # the chances. Keeping them out of final_xg keeps the xG number honest
+        # (a dominant 21-shot side can no longer be shown at 0.75 xG) while the
+        # scoreline spread they create stays. They enter the goal roll below.
         if not is_penalty:
-            final_xg *= self._finish_form[team_idx]
-            final_xg *= (1.0 + self._match_edge) if team_idx == 0 else (1.0 - self._match_edge)
+            finish_edge = self._finish_form[team_idx]
+            finish_edge *= (1.0 + self._match_edge) if team_idx == 0 else (1.0 - self._match_edge)
+            # a hot day should not turn into a 7-0; keep the swing sane
+            finish_edge = float(np.clip(finish_edge, 0.55, 1.90))
+        else:
+            finish_edge = 1.0
 
         # v9.4: penalty cooldown - prevent multiple pens in same match
         # Applied BEFORE the penalty clamp so it actually suppresses
@@ -5084,7 +5105,7 @@ class RealisticMatchEngine:
             # the roster median (~0.5) so aggregate scoring is unchanged while the
             # identity of the man in goal visibly decides close matches.
             keeper_factor = 1.0 + (0.50 - save_skill) * 0.25
-        scored = stats.bernoulli.rvs(np.clip(final_xg * keeper_factor, 0.01, 0.95)) == 1
+        scored = stats.bernoulli.rvs(np.clip(final_xg * keeper_factor * finish_edge, 0.01, 0.95)) == 1
 
         # v8.9: calibration log - every shot's model probability and raw outcome.
         # Excludes penalties (fixed 0.72-0.88) so the curve reflects open play;
@@ -5399,6 +5420,18 @@ class RealisticMatchEngine:
 
         # the rest are genuinely long shots / speculative volleys
         return random.choice(["long_shot", "long_shot", "open_play_far", "volley"])
+
+    def _live_dominance(self, team_idx):
+        """Share of possession spells won so far, mapped to 0..1 dominance.
+
+        v11.3: used to price chances. A team controlling the ball for long
+        spells creates better chances, not simply more of them.
+        """
+        total = self.poss_wins[0] + self.poss_wins[1]
+        if total < 4:
+            return 0.0
+        own = self.poss_wins[team_idx] / float(total)
+        return float(np.clip((own - 0.5) * 2.0, 0.0, 1.0))
 
     def _chance_quality(self, team, opponent, chain_length, phase, assist):
         """How well the move actually opened the defence (v8.5).
