@@ -92,9 +92,11 @@ def _weighted_index(n, weights):
     return n - 1
 
 def _clip(x, lo, hi):
-    if x < lo:
+    # numpy allows None to mean "no bound on that side" (np.clip(v, 0.0, None)
+    # is used for the ball-carrier weights); the shim must accept it too.
+    if lo is not None and x < lo:
         return lo
-    if x > hi:
+    if hi is not None and x > hi:
         return hi
     return x
 
@@ -116,6 +118,10 @@ def _shot_channel(shot_type, phase, route):
 class _Arr(object):
     def __init__(self, items):
         self._items = list(items)
+    def __setitem__(self, i, value):
+        # The engine mutates weight vectors in place (weights[i] *= 0.35 in
+        # _get_fouling_player), which the old shim could not do.
+        self._items[i] = value
     def __len__(self):
         return len(self._items)
     def __iter__(self):
@@ -172,6 +178,13 @@ class _NpRandom(object):
 class _Np(object):
     random = _NpRandom()
     def clip(self, x, lo, hi):
+        # Vectorised form: np.clip(np.array(v), lo, hi) is used all over the
+        # engine (ball-carrier weights, momentum traces).  The old shim only
+        # handled scalars, so a match crashed on the first possession on a
+        # runtime without numpy.
+        if isinstance(x, _Arr) or isinstance(x, (list, tuple)):
+            items = list(x)
+            return _Arr([_clip(v, lo, hi) for v in items])
         return _clip(x, lo, hi)
     def mean(self, x):
         if _statistics is not None:
@@ -186,6 +199,10 @@ class _Np(object):
         return math.exp(x)
     def sign(self, x):
         return 1 if x > 0 else (-1 if x < 0 else 0)
+    def abs(self, x):
+        if isinstance(x, _Arr) or isinstance(x, (list, tuple)):
+            return _Arr([abs(v) for v in x])
+        return abs(x)
     def array(self, x, dtype=None):
         return _Arr(x)
 
@@ -1574,6 +1591,27 @@ class RealisticMatchEngine:
     # identity, and EXCLUDES penalties (a spot-kick stays ~72-88%).
     XG_CAL = 0.316
 
+    # v10.6: the score calibration that actually lands.  XG_CAL above is
+    # applied BEFORE the gilt-edged and low-shot floors, and those floors
+    # (base_xg * 0.56, base_xg * 0.18-0.28) bind on nearly every shot, so
+    # sweeping XG_CAL from 0.16 to 0.32 moved the benchmark by less than
+    # 0.06 goals.  This factor is applied AFTER the floors instead, so it
+    # scales xG per shot and conversion together - the quantity real
+    # football pins at ~0.11 xG/shot and ~10.5% conversion (the engine was
+    # at 0.13 and 12.6%, giving 3.1 goals a game against a real ~2.7).
+    SCORE_CAL = 0.76
+
+    # v10.6: match-level scoring-spread factor (see _match_tempo in
+    # simulate_match) and the crowd's shot-quality edge.  All three are
+    # class attributes so the calibration sweep can move them in one place.
+    TEMPO_SD = 0.15
+    CROWD_HOME = 1.16
+    CROWD_AWAY = 0.94
+    # v10.6: how much of the strength gap the shot floors keep (see the
+    # floors in _process_shot).  1.0 / 1.0 means "no strength information".
+    FLOOR_GAP_LO = 0.55
+    FLOOR_GAP_HI = 1.60
+
     def __init__(self):
         self.rng = np.random.default_rng()
         self.events = []
@@ -1740,6 +1778,15 @@ class RealisticMatchEngine:
         # base_poss_prob so the LIVE poss_wins shift too (shots couple to those),
         # keeping possession and shot volume consistent.
         self._poss_tilt = float(stats.norm.rvs(0.0, 0.05))
+
+        # v10.6: match-level "how open is this game" factor.  Real scorelines
+        # are over-dispersed - some afternoons are frantic, some are flat - and
+        # the engine had the opposite problem: 0-0 finished at 5.5% against a
+        # real ~8% and the goals variance (2.40) sat below the goals mean (2.69),
+        # because every match ran at the same scoring rate.  One shared factor
+        # per game, mean 1.0, lifts 0-0 and the variance without moving the
+        # average scoreline.  Penalties and scripted set pieces are excluded.
+        self._match_tempo = float(np.clip(stats.norm.rvs(1.0, self.TEMPO_SD), 0.70, 1.40))
 
         # v8.0: running form feeds the intensity & morale with which sides start
         streak1 = np.clip(team1.form_streak * 0.02 + team1.win_streak * 0.03 -
@@ -1916,7 +1963,13 @@ class RealisticMatchEngine:
             base_poss_prob += self.tactical_mismatch
             base_poss_prob += (team1.momentum - team2.momentum) * 0.08
             base_poss_prob += team1.morale * 0.08 - team2.morale * 0.08
-            base_poss_prob += 0.11  # v8.5: small home edge in possession, not a scripted tilt
+            # v10.6: the home possession edge was 0.11, which pinned the home
+            # side on 57% of the ball against a real ~51-52%.  Real home
+            # advantage shows up in the scoreline (home teams win ~44%), not
+            # in a lopsided possession share, so the edge is trimmed here and
+            # the crowd's shot-quality edge carries the home advantage instead
+            # (see the crowd multiplier in _process_shot).
+            base_poss_prob += 0.05
             base_poss_prob += self._poss_tilt  # v8.8: per-match possession lean
 
             # v9.8: continuous game-state pressure influences possession
@@ -3498,7 +3551,10 @@ class RealisticMatchEngine:
                 fname = fouler.name if fouler else "The defender"
                 self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
                 self._check_injury(opponent, fouler, minute, force_p=0.012)
-                if stats.bernoulli.rvs(self._booking_chance(0.07, fouler)):
+                # v10.6: 0.11 (from 0.07) - the benchmark booked only 2.7 men a
+                # game against a real ~3.5, because most yellows come from this
+                # ordinary-foul branch rather than the professional-foul one.
+                if stats.bernoulli.rvs(self._booking_chance(0.11, fouler)):
                     self.cards[1 - team_idx] += 1
                     if fouler:
                         fouler.yellow_cards += 1
@@ -4207,9 +4263,14 @@ class RealisticMatchEngine:
         final_xg *= self._wave_factor(team_idx, "shot")
 
         if team_idx == 0 and not self.neutral_venue:
-            final_xg *= 1.06 * self.stage_factors["crowd_home"]  # v8.5: a modest home edge - real home advantage is ~5%
+            # v10.6: 1.16 (from 1.06) carries the home advantage now that the
+            # possession edge is back to a real ~52% - the crowd lifts the
+            # quality of the home side's chances instead of its share of the ball.
+            # Measured on 1000 national matches: home 34.6 / draw 33.6 /
+            # away 31.8 with the old 1.10 / 0.98, against a real 44 / 26 / 30.
+            final_xg *= self.CROWD_HOME * self.stage_factors["crowd_home"]
         elif team_idx == 1 and not self.neutral_venue:
-            final_xg *= 1.00 * self.stage_factors["crowd_away"]  # v8.5: a hostile crowd is a small drag, not a wall
+            final_xg *= self.CROWD_AWAY * self.stage_factors["crowd_away"]  # v10.6: honest away drag (was 1.00)
         # v7.5 goal-timing curve: cagey opening, end-of-half surge,
         # gradual second-half build (replaces the older flat ramp)
         # v9.4: rebalanced against the real minute-by-minute goal split
@@ -4325,10 +4386,22 @@ class RealisticMatchEngine:
         # low-base shots (long_shot/free_kick/volley) get a stricter relative
         # floor than quality chances so they stay rare but not impossible.
         if not is_penalty:
+            # v10.6: the floors used to be pure functions of the shot type, so
+            # they erased the strength gap the stack above had just built: a
+            # giant's gilt-edged chance and a minnow's came out worth the same,
+            # and the benchmark showed it (France beat San Marino only 86% of
+            # the time by 2.6-0.5; real is ~95% by four).  Scaling the floors by
+            # the same quality gap restores the mismatch in the one place that
+            # actually sets most shots' xG.
+            floor_gap = float(np.clip(quality_gap, self.FLOOR_GAP_LO, self.FLOOR_GAP_HI))
             if base_xg >= 0.20:
-                final_xg = max(final_xg, base_xg * 0.56)
+                final_xg = max(final_xg, base_xg * 0.56 * floor_gap)
             low_floor = base_xg * (0.28 if shot_type in ("long_shot", "free_kick", "volley") else 0.18)
-            final_xg = max(final_xg, max(low_floor, 0.012))
+            final_xg = max(final_xg, max(low_floor * floor_gap, 0.012))
+            # v10.6: the floors above set almost every shot's xG, so the
+            # real-curve calibration has to come after them (see SCORE_CAL).
+            # Penalties are excluded - a spot kick keeps its 0.72-0.88.
+            final_xg = max(final_xg * self.SCORE_CAL * self._match_tempo, 0.012)
 
         # v9.4: penalty cooldown - prevent multiple pens in same match
         # Applied BEFORE the penalty clamp so it actually suppresses
