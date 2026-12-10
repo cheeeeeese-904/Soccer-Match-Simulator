@@ -1526,6 +1526,18 @@ class _SafeFormat(dict):
         return "{" + key + "}"
 
 
+# v10.7: narration anti-repetition.  The old guard only remembered the
+# previous line of the *same* category, so a fixture could read "Argentina
+# build from the back..." at 19', 35' and twice at 45' - the line came back
+# as soon as one other category spoke in between, and two categories that
+# share a sentence could echo each other.  We now keep the last N template
+# strings used in *any* category and draw only from the ones outside that
+# window.  The draw count is untouched (exactly one random() for a
+# multi-line pool, none for a one-line pool, as before), so the match RNG
+# stream - and therefore every scoreline, shot and xG - is identical.
+_COMMENTARY_WINDOW = 10
+
+
 def _pick(cat, **kw):
     """Pick and format a random commentary line from a pool.
 
@@ -1541,6 +1553,8 @@ def _pick(cat, **kw):
     if not pool:
         return ""
     if len(pool) > 1:
+        # The draw itself is unchanged from the old code (same call shape,
+        # same number of RNG steps) so the match stream cannot move.
         last = getattr(_pick, "_last", {})
         prev = last.get(key)
         choice = random.choice([l for l in pool if l != prev]) if prev in pool else random.choice(pool)
@@ -1549,7 +1563,24 @@ def _pick(cat, **kw):
         line = choice
     else:
         line = pool[0]
+    # v10.7: if that line already spoke recently, step to the next template in
+    # the pool that has not.  Deterministic - no extra RNG draw - so results
+    # stay exactly as they were.
+    recent = _pick._recent
+    if len(pool) > 1 and line in recent:
+        start = pool.index(line)
+        for k in range(1, len(pool)):
+            cand = pool[(start + k) % len(pool)]
+            if cand not in recent:
+                line = cand
+                break
+    recent.append(line)
+    if len(recent) > _COMMENTARY_WINDOW:
+        del recent[:-_COMMENTARY_WINDOW]
     return line.format_map(_SafeFormat(**kw))
+
+
+_pick._recent = []
 
 # ====================================================================
 # REALISTIC MATCH ENGINE
@@ -1739,6 +1770,8 @@ class RealisticMatchEngine:
 
     def simulate_match(self, team1, team2, stage="Group Stage", pressure_override=None):
         self.__init__()
+        # v10.7: each match starts with a clean narration memory (no RNG draw).
+        _pick._recent = []
         stage_mod = self.STAGE_MODS.get(stage, 1.0)
         # Link engine's goal_summary to team goal_summary lists
         self.goal_summary = [team1.goal_summary, team2.goal_summary]
