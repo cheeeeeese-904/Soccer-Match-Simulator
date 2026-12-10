@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.5"
+VERSION = "v11.6"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -415,7 +415,6 @@ _COMMENTARY = {
         "GOAL! {p} with a composed side-foot finish!",
         "GOAL! {p} slams it past the keeper!",
         "GOAL! {p} finishes from a tight angle!",
-        "GOAL! {p} adds to his tally!",
         "GOAL! {p} takes it brilliantly and scores!",
         "GOAL! {p} outruns the defence and scores!",
         "GOAL! {p} with a sweeping finish!",
@@ -8503,7 +8502,7 @@ ALL_NATIONAL_ROSTERS = {
         ('Partey', 'Elite Midfielder', 'CM', 80),
         ('Kudus', 'Elite Midfielder', 'CM', 80),
         ('Sulemana', 'Average', 'LW', 77),
-        ('Williams I', 'Average', 'ST', 76),
+        ('Inaki Williams', 'Good Striker', 'ST', 76),
         ('Jankto', 'Average', 'RW', 74),
         ('Ayew', 'Good Striker', 'ST', 78),
         ('Jojo Wollacott', 'Average', 'GK', 71),
@@ -8515,7 +8514,6 @@ ALL_NATIONAL_ROSTERS = {
         ('Elisha Owusu', 'Average', 'CM', 73),
         ('Ibrahim Sulemana', 'Average', 'CM', 71),
         ('Jordan Ayew', 'Good Striker', 'ST', 75),
-        ('Inaki Williams', 'Good Striker', 'ST', 76),
         ('Ernest Nuamah', 'Average', 'LW', 72),
         ('Fatawu Issahaku', 'Average', 'RW', 73),
     ],
@@ -13502,7 +13500,7 @@ def _compute_match_ratings(team, goals_conceded):
             # v11.5: a busy keeper earns more.  The old cap (0.45) flattened a
             # seven-save night into the same bonus as two saves, so a quiet
             # clean sheet could out-rate a keeper who had actually worked.
-            performance += min(0.70, p.saves * 0.10)
+            performance += min(1.10, p.saves * 0.12)
         quality_bonus = (team_avg - 75) / 250.0
         performance += quality_bonus
         if p.goals > 0:
@@ -13635,8 +13633,10 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
         if best_goal is not None:
             assist_str = " (assist: {0})".format(best_goal['assist']) if best_goal["assist"] else ""
             route_str = ", {0}".format(best_goal['route'].replace('_', ' ')) if best_goal.get("route") and best_goal["route"] != "open_play" and best_goal["route"] != best_goal.get("shot_type") else ""
+            minute_text = (str(best_goal["minute"]) if best_goal.get("extra_time")
+                           else _fmt_minute(best_goal['minute']))
             awards["GOTM"] = (
-                "{0} ({1}) — {2}{3} in {4}' ({5:.2f} xG, {6}-pass move){7}".format(best_goal['scorer'], best_goal['team'], best_goal['shot_type'].replace('_', ' '), route_str, _fmt_minute(best_goal['minute']), best_goal['xg'], best_goal['chain_length'], assist_str)
+                "{0} ({1}) — {2}{3} in {4}' ({5:.2f} xG, {6}-pass move){7}".format(best_goal['scorer'], best_goal['team'], best_goal['shot_type'].replace('_', ' '), route_str, minute_text, best_goal['xg'], best_goal['chain_length'], assist_str)
             )
 
     def defensive_score(p, gc):
@@ -13730,6 +13730,11 @@ def simulate_match(team1, team2, commentate=True, tournament_mode=False,
 
     engine = RealisticMatchEngine()
     r = engine.simulate_match(team1, team2, stage, pressure_override=pressure_override)
+    # v11.6: keep the regulation goal details on the teams.  A knockout tie
+    # goes to a fresh extra-time engine, which had no goal list, so Goal of the
+    # Match disappeared from every shootout report.
+    for t in (team1, team2):
+        t._last_goal_details = list(engine.goal_details)
 
     goals1, goals2 = r["goals1"], r["goals2"]
 
@@ -13882,10 +13887,33 @@ def simulate_extra_time(team1, team2, commentate=True, elo_system=None,
     times1 = sorted([random.randint(91, 120) for _ in range(goals1_et)])
     times2 = sorted([random.randint(91, 120) for _ in range(goals2_et)])
 
-    for player, minute, is_pen, is_og, assist, is_sub in engine.assign_scorers(t1, goals1_et, times1, t2):
-        t1.add_goal(player, minute, is_pen, is_og, assist, is_sub)
-    for player, minute, is_pen, is_og, assist, is_sub in engine.assign_scorers(t2, goals2_et, times2, t1):
-        t2.add_goal(player, minute, is_pen, is_og, assist, is_sub)
+    # v11.6: build goal details for extra time too, then merge them with the
+    # regulation list so awards (Goal of the Match) survive extra time and the
+    # penalty shootout.  Extra-time chances have no shot model, so use a
+    # typical value; the old code lost every goal by starting a fresh engine.
+    et_details = []
+
+    def _add_et_goal(team, opp, n_goals, times):
+        for player, minute, is_pen, is_og, assist, is_sub in engine.assign_scorers(team, n_goals, times, opp):
+            team.add_goal(player, minute, is_pen, is_og, assist, is_sub)
+            et_details.append({
+                "minute": int(round(minute)), "scorer": player.name,
+                "team": team.name, "xg": 0.80 if is_pen else 0.30,
+                "shot_type": "penalty" if is_pen else "open_play_mid",
+                "chain_length": 3,
+                "assist": (assist.name if assist else None) if not is_og else None,
+                "is_penalty": is_pen,
+                "route": "penalty" if is_pen else "open_play",
+                "is_own_goal": is_og, "is_sub": bool(is_sub),
+                "sub_goal": bool(is_sub),
+                # v11.6: 91-120 is extra time, not regulation stoppage, so the
+                # Goal of the Match line must not print it as "90+28".
+                "extra_time": True,
+            })
+
+    _add_et_goal(t1, t2, goals1_et, times1)
+    _add_et_goal(t2, t1, goals2_et, times2)
+    engine.goal_details = list(getattr(t1, "_last_goal_details", []) or []) + et_details
 
     team1.drain_all_stamina(30)
     team2.drain_all_stamina(30)
