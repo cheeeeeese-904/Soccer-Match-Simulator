@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.1"
+VERSION = "v11.2"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -1735,6 +1735,308 @@ _COMMENTARY_EXTRA = {
 for _cat_name, _extra_lines in _COMMENTARY_EXTRA.items():
     _COMMENTARY.setdefault(_cat_name, []).extend(_extra_lines)
 
+# v11.2: the short pools were the ones that echoed. Weather, occasion, skill
+# moves and second-ball lines had two or three options each, so the same
+# sentence came back every match. Add breadth where the repeat was worst.
+# Every line uses only the placeholders its own pool already receives.
+_COMMENTARY_EXTRA_V112 = {
+    "WEATHER_CLEAR": [
+        "Not a cloud in the sky - a night made for football.",
+        "Perfect conditions: dry surface, no wind, great visibility.",
+        "A calm, clear evening - nothing for either side to blame.",
+        "The pitch looks immaculate under the lights.",
+    ],
+    "WEATHER_RAIN": [
+        "The ball is skidding off the wet turf - tough for the defenders.",
+        "Rain is coming down steadily and the surface is holding water.",
+        "A wet ball, a slick pitch - the keeper will not enjoy this.",
+        "The groundstaff did their best, but the rain has won.",
+    ],
+    "WEATHER_WIND": [
+        "That wind is playing havoc with the high balls.",
+        "Corners are a real problem in this gusty weather.",
+        "The flags are snapping - the wind is across the pitch.",
+        "Keeper and defenders are misjudging the flight in this wind.",
+    ],
+    "WEATHER_HEAT": [
+        "It is baking out there - both benches are calling for water.",
+        "The heat is draining the tempo out of this game.",
+        "Players are taking every chance to stop and catch a breath.",
+        "Humid and hot - cramp is going to be a factor.",
+    ],
+    "WEATHER_SNOW": [
+        "Snow is settling on the lines - the ball is hard to see.",
+        "The orange ball is out - proper winter football.",
+        "Frozen pitch, falling snow - this is a test of character.",
+    ],
+    "WEATHER_NOTE": [
+        "The conditions are doing half the defending out there.",
+        "Neither side has come to terms with this weather yet.",
+        "Every touch is a gamble in these conditions.",
+        "The weather is the great equaliser tonight.",
+    ],
+    "OCCASION_FINAL": [
+        "A final. Ninety minutes from a place in history.",
+        "The biggest game these players will ever play.",
+        "Nerves, noise and one trophy - this is what it is all for.",
+    ],
+    "OCCASION_SHOWPIECE": [
+        "A glamour tie - the neutrals have turned up for this one.",
+        "Two big names, one big stage, a real showpiece.",
+        "This is the tie the whole tournament wanted.",
+    ],
+    "OCCASION_HIGH_STAKES": [
+        "Everything is on the line here.",
+        "One mistake could decide a whole campaign.",
+        "You can feel the weight of the occasion in every challenge.",
+    ],
+    "OCCASION_GRUDGE": [
+        "Old scores to settle - neither side is hiding it.",
+        "The handshakes were short and the tackles will be long.",
+        "There is needle in this one, right from the whistle.",
+    ],
+    "OCCASION_MISMATCH": [
+        "The bookmakers have this one-sided - the pitch may disagree.",
+        "One side is expected to win comfortably. Football rarely obliges.",
+        "A big gap on paper - a small one once the game starts.",
+    ],
+    "OCCASION_DEAD_RUBBER": [
+        "Nothing but pride at stake - and pride is enough for some.",
+        "A free hit for both sides tonight.",
+        "No qualification at stake, but plenty of reputations.",
+    ],
+    "NEUTRAL_VENUE": [
+        "A neutral ground, split down the middle in the stands.",
+        "No home crowd to lean on here.",
+        "A neutral setting - this one is decided purely on the pitch.",
+    ],
+    "SKILL_NUTMEG": [
+        "NUTMEG! {p} puts it straight through {d}!",
+        "Through the legs! {d} will not want to see that again.",
+        "{p} nutmegs {d} and the crowd roars its approval!",
+        "Cheeky from {p} - {d} is left standing!",
+    ],
+    "SKILL_ROULETTE": [
+        "A full roulette turn from {p} - {d} had no answer!",
+        "{p} spins on the spot and leaves {d} behind!",
+        "Beautiful footwork - {p} turns out of trouble!",
+        "{p} rolls his foot over the ball and glides past {d}!",
+    ],
+    "SKILL_STEPOVER": [
+        "Quick feet from {p} - {d} buys the stepover!",
+        "Two stepovers and {p} is gone!",
+        "{p} shifts it and burns {d} for pace!",
+        "A shimmy, a burst, and {p} has the yard he wanted!",
+    ],
+    "SKILL_BACKHEEL": [
+        "A backheel from {p} - the crowd loved that!",
+        "{p} flicks it behind his standing leg - outrageous!",
+        "No look, no problem - {p} backheels it into space!",
+        "{p} with the audacious flick, and it comes off!",
+    ],
+    "FLAIR_MOVE": [
+        "{p} is playing with real confidence now.",
+        "Another clever touch from {p} - {d} is chasing shadows.",
+        "{p} finds space where there should be none.",
+        "The crowd rises every time {p} gets the ball.",
+    ],
+    "SECOND_BALL": [
+        "Cleared only as far as the edge of the box - {t} recycle it!",
+        "The header drops and {t} are first to it again.",
+        "It comes back off the defender and {t} keep the pressure on.",
+        "Second ball won by {t} - the attack continues.",
+    ],
+    "BALL_STATE_DEFLECTION": [
+        "Big deflection - the ball loops behind for a corner to {t}.",
+        "It takes a touch off a defender and goes behind!",
+        "That came off a shin - corner to {t}.",
+        "The keeper is beaten by the deflection, but the post is not.",
+    ],
+    "MARKER_LOCKDOWN": [
+        "{o} has had no change out of {p} all game.",
+        "{p} is glued to {o} - not a yard of space.",
+        "Man-marking at its most stubborn from {p}.",
+    ],
+    "PROFESSIONAL_FOUL": [
+        "{p} hauls {o} down - a booking and a free kick coming.",
+        "Textbook tactical foul from {p} - the referee has seen it.",
+        "{p} stops the break with his hands, not his feet.",
+        "Ugly, necessary, and {p} knows exactly what he is doing.",
+    ],
+    "RUSHING": [
+        "{t} have thrown the shape out of the window now.",
+        "Bodies forward for {t} - the full-backs are playing as wingers.",
+        "{t} are going direct and going early - no time to build.",
+        "{t} pile into the box - it is kitchen-sink stuff.",
+    ],
+    "SUSTAINED": [
+        "Wave after wave from {t} - {o} are hanging on.",
+        "{o} cannot get out of their own half.",
+        "{t} have complete control of this passage of play.",
+        "The ball has barely left {o}'s defensive third.",
+    ],
+    "COMEBACK": [
+        "{t} have dragged themselves back into this - game on!",
+        "From nowhere, {t} are level and {o} look shaken.",
+        "The momentum has swung completely - {t} believe again.",
+        "{o} were cruising. They are not cruising now.",
+    ],
+    "GAME_MANAGEMENT": [
+        "{t} keep the ball in the corners and take the sting out of it.",
+        "Every {t} throw-in is taking twenty seconds now.",
+        "{t} are in no rush - and why would they be?",
+        "The leaders have shut this game down completely.",
+    ],
+    "DESPERATION": [
+        "{t} have everyone in the box except the keeper.",
+        "It is frantic from {t} now - quality has given way to urgency.",
+        "{t} are launching it long and hoping.",
+        "The shape has gone - {t} are chasing the game on instinct.",
+    ],
+    "GEGENPRESS": [
+        "{t} counter-press instantly - {o} have no time on the ball.",
+        "Three {t} players converge on the ball the moment it is lost.",
+        "{t} win it back inside two seconds - relentless.",
+        "The press is suffocating {o} now.",
+    ],
+    "GOAL_FIRST": [
+        "GOAL! {p} with the opening goal!",
+        "GOAL! The deadlock is broken by {p}!",
+        "GOAL! {p} strikes first for {t}!",
+        "GOAL! {p} gets the goal his side needed!",
+    ],
+    "GOAL_EXT": [
+        "GOAL! {p} makes it two for {t}!",
+        "GOAL! {p} adds another - {t} are pulling away!",
+        "GOAL! {p} puts real daylight between the sides!",
+    ],
+    "STOPPAGE": [
+        "The board is up - {x} minutes more.",
+        "We will have {x} minutes of added time.",
+        "{x} minutes added - there is still time for drama.",
+    ],
+    "PRESS_BROKEN": [
+        "{t} pass their way out of the trap beautifully.",
+        "One touch, two touches - {t} are through the press.",
+        "The press is beaten and {t} have space ahead.",
+    ],
+    "SPRING_TRAP": [
+        "{p} reads it and steps in for {t} - the trap worked!",
+        "Intercepted by {p}! {t} set that up perfectly.",
+        "{p} was waiting for that pass all along.",
+    ],
+    "PRESSURE_MOMENT": [
+        "You can hear the nerves in the crowd now.",
+        "This is the part of the game where heroes are made.",
+        "Both benches are up. Both sets of players look tight.",
+    ],
+    "INJURY_PLAY_ON": [
+        "{p} is limping but {t} have used every change.",
+        "No substitution left - {p} has to grit his teeth and carry on.",
+        "{p} waves the physio away. He knows his side needs him.",
+    ],
+    "KEEPER_HOLD": [
+        "{gk} reads it early and collects with ease.",
+        "Safe hands from {gk} - no second chance there.",
+        "{gk} smothers it at the second attempt.",
+    ],
+    "PLAY_TRANSITION": [
+        "{t} turn defence into attack in two passes.",
+        "Quick switch! {o} have not recovered their shape.",
+        "{t} break at speed while {o} are still turning.",
+        "Space opens up for {t} in transition.",
+    ],
+    "BUILDUP": [
+        "{p} switches the play to {q} - patient stuff from {t}.",
+        "{p} drops deep and takes it off the centre-backs.",
+        "{t} work it patiently, waiting for a gap.",
+        "{p} carries it forward and finds {q} wide.",
+        "Good weight on that pass from {p} - {q} does not break stride.",
+    ],
+    "OFFSIDE": [
+        "Offside! {p} was a fraction early and the flag is up.",
+        "The assistant's flag catches {p} - the move dies.",
+        "Offside against {p}, and {t} have to come again.",
+        "{p} mistimed the run and the flag punishes him.",
+        "Whistle and flag - {p} was beyond the line.",
+        "Offside! A tight one, but the assistant was certain.",
+    ],
+    "POST": [
+        "THE POST! {p} is denied by inches!",
+        "Off the inside of the post and away - how has that stayed out?",
+        "{p} beats the keeper and the woodwork saves him.",
+        "Crossbar! The whole stadium heard that one.",
+        "{p} strikes the base of the post - agony!",
+        "The frame comes to the rescue again - {p} cannot believe it.",
+    ],
+    "NEAR_MISS": [
+        "Just wide! {p} had the keeper beaten.",
+        "{p} takes it early and it flashes past the far post.",
+        "A whisker away from the top corner from {p}!",
+        "{p} will be thinking about that one tonight.",
+        "The ball skims off the turf and inches wide of the post.",
+        "So nearly the opener - {p} drags it just past the upright.",
+    ],
+    "GREAT_SAVE": [
+        "{gk} tips it over the bar - what reflexes!",
+        "Fingertips from {gk}! That was going in.",
+        "{gk} stands tall and blocks it with his chest!",
+        "A full-stretch dive from {gk} and the ball is turned away!",
+        "{gk} gets a strong hand to it - brilliant goalkeeping.",
+        "Denied by {gk}! He had no right to reach that.",
+        "{gk} beats it away and {t} survive.",
+        "That is as good a save as you will see this season from {gk}.",
+    ],
+    "FK_WALL": [
+        "The wall holds firm - {p} is frustrated.",
+        "Straight into the wall from {p}.",
+        "The wall does its job and the danger is cleared.",
+    ],
+    "HATTRICK": [
+        "Three for {p}! Match ball secured!",
+        "{p} has his hat-trick, and the ground is on its feet.",
+        "A treble for {p} - a night he will never forget.",
+    ],
+    "PENALTY_SAVE": [
+        "SAVED! {gk} guesses right and keeps the penalty out!",
+        "{gk} stands up and beats the spot kick away!",
+        "A huge penalty save from {gk}!",
+    ],
+    "PENALTY_MISS": [
+        "Wide! {p} sends the penalty past the post!",
+        "Over the bar! {p} will not want to see that again.",
+        "{p} misses from twelve yards - the chance is gone!",
+    ],
+    "PENALTY_GOAL": [
+        "Buried! {p} sends the keeper the wrong way.",
+        "{p} keeps his nerve from the spot!",
+        "No mistake from {p} - low and hard into the corner.",
+    ],
+    "TEAM_TALK_SMASHING": [
+        "{t} come out for the second half with the game in hand.",
+        "{t} have the cushion - now they want the statement.",
+    ],
+    "TEAM_TALK_CHASING": [
+        "{t} have to find something in the next forty-five.",
+        "{t} need a response, and they need it now.",
+    ],
+    "TEAM_TALK_AHEAD": [
+        "{t} lead at the break - the plan is working.",
+        "{t} go in ahead and will look to protect it.",
+    ],
+    "TEAM_TALK_LEVEL": [
+        "All square at the break - this one is wide open.",
+        "Level at half-time, and everything still to play for.",
+    ],
+    "TEAM_TALK_DESPERATE": [
+        "{t} need a miracle now, and they know it.",
+        "{t} have nothing to lose - and that can be dangerous.",
+    ],
+}
+
+for _cat_name, _extra_lines in _COMMENTARY_EXTRA_V112.items():
+    _COMMENTARY.setdefault(_cat_name, []).extend(_extra_lines)
+
 
 class _SafeFormat(dict):
     """Format helper that never raises on a missing key."""
@@ -1832,7 +2134,7 @@ class RealisticMatchEngine:
         # real ~18%; a free close header is a ~0.45 chance, not a penalty-grade
         # 0.62. The open-play and long-range values take the freed weight so the
         # total goals per game does not move.
-        "header_close": 0.45, "header_mid": 0.31, "header_far": 0.16,
+        "header_close": 0.36, "header_mid": 0.25, "header_far": 0.13,
         "one_on_one": 0.42, "open_play_close": 0.38, "open_play_mid": 0.23,
         "open_play_far": 0.105, "long_shot": 0.058, "volley": 0.15,
         "tap_in": 0.54, "penalty": 0.78, "free_kick": 0.10,
@@ -1856,12 +2158,15 @@ class RealisticMatchEngine:
     # at 0.13 and 12.6%, giving 3.1 goals a game against a real ~2.7).
     # v11.0: 0.85. The header and shot-mix fixes lowered the goal rate to ~1.16
     # a team; this puts the xG label and the scoreline back at ~1.3 each.
-    SCORE_CAL = 0.85
+    SCORE_CAL = 0.83
 
     # v10.6: match-level scoring-spread factor (see _match_tempo in
     # simulate_match) and the crowd's shot-quality edge.  All three are
     # class attributes so the calibration sweep can move them in one place.
-    TEMPO_SD = 0.15
+    # v11.2: shared match tempo at sd 0.15 made both teams score on the same
+    # afternoons (goal correlation 0.20, too many draws). Trimmed, because the
+    # per-team finishing form now carries the scoreline spread.
+    TEMPO_SD = 0.11
     CROWD_HOME = 1.16
     CROWD_AWAY = 0.94
     # v10.6: how much of the strength gap the shot floors keep (see the
@@ -2038,7 +2343,19 @@ class RealisticMatchEngine:
         # base_poss_prob so the LIVE poss_wins shift too (shots couple to those),
         # keeping possession and shot volume consistent.
         # v11.0: possession spread was ~11 sd against a real ~8-9.
-        self._poss_tilt = float(stats.norm.rvs(0.0, 0.035))
+        # v11.2: 0.035 flattened every match to a ~50/50 share (sd 5.9 against a
+        # real ~8.5). Real games lean; 0.046 restores that lean.
+        self._poss_tilt = float(stats.norm.rvs(0.0, 0.085))
+        # v11.2: each side has its own finishing day. The shared tempo factor
+        # made both teams score on the same afternoons, which pushed drawn
+        # games to 37% (real ~25%). One independent factor per team adds the
+        # scoring spread real scorelines have without moving the average.
+        self._finish_form = [float(np.clip(np.random.lognormal(0.0, 0.72), 0.55, 1.75)),
+                             float(np.clip(np.random.lognormal(0.0, 0.72), 0.55, 1.75))]
+        # v11.2: one side is usually the better team on the day. A small shared
+        # edge (attack for one, defence for the other) breaks the stalemate
+        # pattern that made 1-1 the most common score in the engine.
+        self._match_edge = float(np.clip(stats.norm.rvs(0.0, 0.26), -0.45, 0.45))
 
         # v10.6: match-level "how open is this game" factor.  Real scorelines
         # are over-dispersed - some afternoons are frantic, some are flat - and
@@ -3409,7 +3726,7 @@ class RealisticMatchEngine:
         lead = self.goals[def_idx] - self.goals[att_idx]
         if lead < -1:
             return None
-        p = (0.016 + defender.aggression * 0.007) * (1.30 - self.referee_strictness)
+        p = (0.0400 + defender.aggression * 0.007) * (1.30 - self.referee_strictness)
         if lead >= 1:
             p *= 1.40
         if lead == 0 and self.importance > 0.6:
@@ -3673,8 +3990,10 @@ class RealisticMatchEngine:
         # v9.8: continuous game-state pressure modifies possession behavior
         gs_off, gs_def = self._game_state_pressure(team_idx, minute, self.match_end)
         # Offensive pressure: more risk, more shots, faster tempo
-        pass_risk *= (0.88 + 0.25 * gs_off)
-        shoot_freq *= (0.82 + 0.30 * gs_off)
+        # v11.2: 1-1 came out 17% of the time (real ~11%) because the
+        # trailing side's shot boost was much larger than the leader's. Trimmed.
+        pass_risk *= (0.90 + 0.20 * gs_off)
+        shoot_freq *= (0.90 + 0.18 * gs_off)
         tempo *= (0.92 + 0.18 * gs_off)
         # Defensive vulnerability: more space conceded -> opponent counter-attacks easier
         # (handled when opponent has possession)
@@ -3738,7 +4057,7 @@ class RealisticMatchEngine:
             # attempts from range - real teams shoot from distance (v7.1)
             if chain_length >= 2 and current.position in ("CM", "LB", "RB") \
                     and distance_factor >= 0.35 and phase == "SETTLED" \
-                    and random.random() < 0.105 * shoot_freq:
+                    and random.random() < 0.075 * shoot_freq:
                 shot_taken = True
                 self._shot_outcome = None
                 self._process_shot(team, opponent, current, minute, team_idx,
@@ -3756,7 +4075,7 @@ class RealisticMatchEngine:
                 # v11.0: a first-touch shot needs no pass, so half of all goals
                 # had no assist (real: ~30% unassisted). Players now settle the
                 # ball first much more often, which builds real passing moves.
-                first_touch_factor = 0.30 if chain_length == 1 else 1.0
+                first_touch_factor = 0.18 if chain_length == 1 else 1.0
                 phase_shoot_mod = 1.0
                 if phase == "COUNTER":
                     phase_shoot_mod = 1.20
@@ -3767,7 +4086,7 @@ class RealisticMatchEngine:
                 close_boost = 1.0
                 if hint.get("close") and chain_length <= 2:
                     close_boost = 1.6  # follow-up on a rebound
-                shoot_chance = 0.0260 * shoot_freq * pos_shoot_mod * first_touch_factor * (1 + chain_length * 0.08) * phase_shoot_mod * close_boost
+                shoot_chance = 0.0195 * shoot_freq * pos_shoot_mod * first_touch_factor * (1 + chain_length * 0.08) * phase_shoot_mod * close_boost
                 if minute > 45:
                     shoot_chance *= 1.12  # teams push harder after the interval
                 if stats.bernoulli.rvs(np.clip(shoot_chance, 0.03, 0.60)):
@@ -3903,7 +4222,7 @@ class RealisticMatchEngine:
             elif pass_result["outcome"] == "out":
                 ball_lost = True
                 out_of_play = True
-                if random.random() < 0.72:
+                if random.random() < 0.78:
                     corner_man = current
                     self._add_event(minute, _pick("CORNER", p=corner_man.name, t=team.name, o=opponent.name), key=False)
                     self._momentum_shift(team_idx, 0.02)
@@ -4313,9 +4632,9 @@ class RealisticMatchEngine:
 
     def _corner_shot_type(self):
         r = random.random()
-        if r < 0.20:
+        if r < 0.14:
             return "header_close"
-        if r < 0.60:
+        if r < 0.58:
             return "header_mid"
         return "header_far"
 
@@ -4374,7 +4693,8 @@ class RealisticMatchEngine:
         if not dangerous:
             # v9.2: free kicks used to be a dead restart - raise the swing-in
             # rate so set-piece goals climb back toward the real ~30-35% share.
-            if random.random() < 0.11:
+            # v11.2: free kicks produced 2.2 shots a team, double real life.
+            if random.random() < 0.06:
                 taker = self._best_set_piece_taker(team)
                 attacker = self._pick_header_attacker(team)
                 defender = self._best_headed_defender(opponent)
@@ -4395,7 +4715,7 @@ class RealisticMatchEngine:
         # v9.2: a dangerous free kick is a genuine scoring chance in real
         # football (~0.10 xG). Lift the direct-shot and swing-in frequencies so
         # dead-ball goals aren't a rounding error.
-        if r < 0.18:
+        if r < 0.14:
             taker = self._best_set_piece_taker(team)
             if taker:
                 tname = taker.name
@@ -4408,7 +4728,7 @@ class RealisticMatchEngine:
                                    form, motiv, stage_mod, red, red_min, 1, phase,
                                    route="free_kick", force_type="free_kick", set_piece=True)
                 return "shot"
-        if r < 0.62:
+        if r < 0.55:
             taker = self._best_set_piece_taker(team)
             attacker = self._pick_header_attacker(team)
             defender = self._best_headed_defender(opponent)
@@ -4486,7 +4806,7 @@ class RealisticMatchEngine:
             # v11.0: open-play headers are ~12% of shots in real football; the
             # old 0.35 made every third box chance a header.
             is_header = force_header or (assist is not None and dist <= 0.35
-                                         and random.random() < 0.16)
+                                         and random.random() < 0.10)
             shot_type = self._determine_shot_type(shooter, is_penalty, is_header,
                                                   chain_length, dist, cq, phase)
         base_xg = self.SHOT_BASE_XG.get(shot_type, 0.08)
@@ -4701,6 +5021,12 @@ class RealisticMatchEngine:
             # Penalties are excluded - a spot kick keeps its 0.72-0.88.
             final_xg = max(final_xg * self.SCORE_CAL * self._match_tempo, 0.012)
 
+        # v11.2: two independent finishing factors add real scoreline spread.
+        # Applied after the floors so a team's flat day actually bites.
+        if not is_penalty:
+            final_xg *= self._finish_form[team_idx]
+            final_xg *= (1.0 + self._match_edge) if team_idx == 0 else (1.0 - self._match_edge)
+
         # v9.4: penalty cooldown - prevent multiple pens in same match
         # Applied BEFORE the penalty clamp so it actually suppresses
         if is_penalty:
@@ -4782,7 +5108,7 @@ class RealisticMatchEngine:
             # likely to be directed goalwards. The keeper then decides how many
             # of those are saved (below), so a keeper's quality doesn't inflate
             # the on-target count itself.
-            on_target_prob = np.clip(0.20 + final_xg * 0.50, 0.20, 0.62)
+            on_target_prob = np.clip(0.215 + final_xg * 0.50, 0.21, 0.62)
             on_target = stats.bernoulli.rvs(on_target_prob) == 1
 
             if on_target:
@@ -4848,7 +5174,7 @@ class RealisticMatchEngine:
                                               o=opponent.name) + pht)
             else:
                 self._add_event(minute, _pick("SHOT_MISS", p=shooter.name, t=team.name) + pht)
-            if miss_desc in ("deflected wide", "hits the post") and random.random() < 0.65 and not set_piece:
+            if miss_desc in ("deflected wide", "hits the post") and random.random() < 0.78 and not set_piece:
                 self._simulate_corner(team, opponent, team_idx, minute, form, motiv,
                                       stage_mod, red, red_min, phase)
             self.shots_detail.append((int(round(minute)), team_idx, float(final_xg),
@@ -5196,7 +5522,9 @@ class RealisticMatchEngine:
         given far more leeway by the referee - the second yellow stays a rare,
         dramatic moment rather than a cascade. v9.6: yellow card clustering
         cooldown - refs don't hand out multiple yellows in quick succession."""
-        p = base
+        # v11.2: 22% of fouls were being booked (real ~15%), which pushed
+        # cards to 2.5 a team. Scale every foul's booking chance together.
+        p = base * 0.74
         if fouler and fouler.yellow_cards >= 1:
             # v11.0: 0.5 left second yellows at ~29% of all reds (real ~65%).
             p *= 0.62
