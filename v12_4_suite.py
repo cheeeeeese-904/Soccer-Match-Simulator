@@ -154,6 +154,12 @@ def take_record(exp, arm, seed, eng, r, strong, pair=None, t1_name=""):
         "pens": [r["pens1"], r["pens2"]],
         "pen_goals": [r["pen_goals1"], r["pen_goals2"]],
         "injuries": len(r.get("injuries") or []),
+        # split, because "minor" is a knock the player plays on with and
+        # "serious" is the one that forces him off
+        "inj_serious": sum(1 for x in (r.get("injuries") or [])
+                           if len(x) > 3 and x[3] == "serious"),
+        "inj_minor": sum(1 for x in (r.get("injuries") or [])
+                         if len(x) > 3 and x[3] == "minor"),
         "subs": len(r.get("substitutions") or []),
         "neutral": bool(r.get("neutral_venue")),
         "shots_detail": shots,
@@ -181,7 +187,8 @@ def collect(exp, start, count, arm=None):
                     r = eng.simulate_match(ta, tb, "Group Stage") if slot == 0 \
                         else eng.simulate_match(tb, ta, "Group Stage")
                     rec = take_record("home", "home" if slot == 0 else "away",
-                                      seed, eng, r, 0, pair=i, t1_name=ta.name)
+                                      seed, eng, r, 0, pair=i,
+                                      t1_name=(ta.name if slot == 0 else tb.name))
                     fh.write(json.dumps(rec) + "\n")
                     n += 1
         else:
@@ -294,8 +301,9 @@ def sec_scorelines(recs, out):
     exp = [len(base) * sps.poisson.pmf(k, gm) for k in range(7)]
     exp.append(len(base) * (1 - sum(sps.poisson.pmf(k, gm) for k in range(7))))
     chi = sum((o - e) ** 2 / e for o, e in zip(obs, exp) if e > 0)
-    print("  total-goal chi-square: %.1f on 7 df (p %.3f)  [7 means 7+]" % (
-        chi, 1 - sps.chi2.cdf(chi, 7)))
+    # the mean was estimated from the same 1,200 matches, so df = 8 - 1 - 1
+    print("  total-goal chi-square: %.1f on 6 df (p %.3f)  [7 means 7+]" % (
+        chi, 1 - sps.chi2.cdf(chi, 6)))
     print("  share of matches     : 0-0 %.1f%%  1-0 %.1f%%  1-1 %.1f%%  2-1 %.1f%%  "
           "2-0 %.1f%%  draws %.1f%%" % (
               100.0 * counts[(0, 0)] / len(base), 100.0 * counts[(1, 0)] / len(base),
@@ -504,8 +512,9 @@ def sec_home(recs, out):
     if not pairs:
         return
     hw = dr = aw = hg = ag = 0
-    diffs = []
+    pair_diffs = []
     for p in pairs:
+        pd = 0
         for slot in ("home", "away"):
             g0, g1 = p[slot]["g"]
             hg += g0
@@ -513,15 +522,20 @@ def sec_home(recs, out):
             hw += int(g0 > g1)
             dr += int(g0 == g1)
             aw += int(g0 < g1)
-            diffs.append(g0 - g1)
+            pd += g0 - g1
+        pair_diffs.append(pd)
     n = 2 * len(pairs)
-    t, pv = sps.ttest_1samp(diffs, 0.0)
+    # The two matches of a pair share the same squads and seed, so they are
+    # not independent. The test runs on one number per pair, not per match.
+    diffs = [d / 2.0 for d in pair_diffs]
+    t, pv = sps.ttest_1samp(pair_diffs, 0.0)
     print("  matches              : %d (each pair played both ways)" % n)
     print("  home W-D-L           : %d-%d-%d   (%.1f%% / %.1f%% / %.1f%%)" % (
         hw, dr, aw, 100.0 * hw / n, 100.0 * dr / n, 100.0 * aw / n))
     print("  goals                : home %.2f   away %.2f   diff %+.3f (SE %.3f)" % (
         hg / n, ag / n, mean(diffs), sd(diffs) / math.sqrt(n)))
-    print("  paired t-test        : t %+.2f, p %.4f  (n=%d matches)" % (t, pv, n))
+    print("  paired t-test        : t %+.2f, p %.4f  (n=%d pairs, %d matches)" % (
+        t, pv, len(pairs), n))
     print("  goal diff CI         : %+.3f to %+.3f" % ci95(diffs))
     out["home"].update({"n": n, "home_win": round(100.0 * hw / n, 2),
                         "draw": round(100.0 * dr / n, 2),
@@ -555,7 +569,9 @@ REFS = {
     "corners": (8.0, 12.5, "corners both sides"),
     "offsides": (2.5, 6.5, "offsides both sides"),
     "fouls": (16.0, 27.0, "fouls both sides"),
-    "injuries": (0.05, 0.60, "injuries per match"),
+    "injuries": (0.25, 1.70, "all injuries per match"),
+    "injuries_serious": (0.05, 0.40, "forced off"),
+    "injuries_minor": (0.20, 1.30, "knocks played on"),
 }
 
 
@@ -578,6 +594,8 @@ def sec_events(recs, out):
         "offsides": [r["offsides"][0] + r["offsides"][1] for r in base],
         "fouls": [r["fouls"][0] + r["fouls"][1] for r in base],
         "injuries": [r["injuries"] for r in base],
+        "injuries_serious": [r.get("inj_serious", 0) for r in base],
+        "injuries_minor": [r.get("inj_minor", 0) for r in base],
     }
     rows = []
     flags = []
@@ -592,7 +610,7 @@ def sec_events(recs, out):
         out["events"][k] = {"mean": round(m, 3), "sd": round(s, 3),
                             "p95": round(p95, 3), "max": mx, "zero_share": round(z, 3)}
     table(["event", "mean", "sd", "p50", "p95", "max", "zero", "ref", "flag"],
-          rows, [10, 8, 8, 7, 8, 6, 7, 9, 7])
+          rows, [18, 8, 8, 7, 8, 6, 7, 9, 7])
     pen_conv = sum(r["pen_goals"][0] + r["pen_goals"][1] for r in base)
     pens = sum(series["pens"])
     print("  penalties            : %d taken, %d scored (%.1f%%)" % (

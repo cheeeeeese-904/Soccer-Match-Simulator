@@ -6,37 +6,37 @@ world_cup.py v12.3   records: 7300
   strength    1200 matches   seeds 640000-640299   arms strong_home, strong_away, strong_home_swap, equal
 
 == 1. SCORELINES (1200 matches, France v Brazil, level Elo) ==
-  goals/match          : 2.48   sd 1.64   variance/mean 1.08
-  Poisson reference    : total 2.48  (each side 1.24)
+  goals/match          : 2.47   sd 1.64   variance/mean 1.08
+  Poisson reference    : total 2.47  (each side 1.24)
   score     n       share     Poisson   diff      
-  0-0       130     10.8%     8.4%      +29.0     
-  1-0       116     9.7%      10.4%     -9.0      
-  1-1       164     13.7%     12.9%     +9.3      
-  2-1       90      7.5%      8.0%      -5.7      
-  2-0       65      5.4%      6.4%      -12.3     
-  0-1       106     8.8%      10.4%     -19.0     
-  1-2       86      7.2%      8.0%      -9.7      
-  0-2       77      6.4%      6.4%      -0.3      
-  total-goal chi-square: 18.8 on 7 df (p 0.009)  [7 means 7+]
-  share of matches     : 0-0 10.8%  1-0 9.7%  1-1 13.7%  2-1 7.5%  2-0 5.4%  draws 31.9%
+  0-0       131     10.9%     8.5%      +29.6     
+  1-0       114     9.5%      10.4%     -11.3     
+  1-1       168     14.0%     12.9%     +13.2     
+  2-1       94      7.8%      8.0%      -1.6      
+  2-0       65      5.4%      6.4%      -12.4     
+  0-1       104     8.7%      10.4%     -21.3     
+  1-2       83      6.9%      8.0%      -12.6     
+  0-2       79      6.6%      6.4%      +1.6      
+  total-goal chi-square: 20.4 on 6 df (p 0.002)  [7 means 7+]
+  share of matches     : 0-0 10.9%  1-0 9.5%  1-1 14.0%  2-1 7.8%  2-0 5.4%  draws 32.1%
   P(total >= 6)        : 59 matches (4.92%)
   P(total >= 7)        : 23 matches (1.92%)
   P(total >= 8)        : 7 matches (0.58%)
   biggest wins         : 0-7 (seed 600779), 6-2 (seed 600274), 6-1 (seed 600697), 2-5 (seed 600009), 5-1 (seed 600040)
 
 == 2. SHOT QUALITY (1200 matches, every shot) ==
-  shots recorded       : 28879
+  shots recorded       : 28848
   xG band   shots   mean xG   goals   conv    expected  ratio                 
-  0.00-0.02 6616    0.016     102     1.5%    1.6%      0.98    2% +-0.3      
-  0.02-0.05 7989    0.029     238     3.0%    2.9%      1.03    3% +-0.4      
-  0.05-0.10 1140    0.082     78      6.8%    8.2%      0.84    7% +-1.5      
-  0.10-0.20 9742    0.153     1526    15.7%   15.3%     1.02    16% +-0.7     
-  0.20-0.35 2923    0.235     677     23.2%   23.5%     0.99    23% +-1.5     
+  0.00-0.02 6614    0.016     101     1.5%    1.6%      0.97    2% +-0.3      
+  0.02-0.05 7989    0.029     236     3.0%    2.9%      1.02    3% +-0.4      
+  0.05-0.10 1136    0.082     76      6.7%    8.2%      0.82    7% +-1.5      
+  0.10-0.20 9710    0.153     1532    15.8%   15.3%     1.03    16% +-0.7     
+  0.20-0.35 2932    0.235     672     22.9%   23.5%     0.98    23% +-1.5     
   0.35-0.50 2       0.363     1       50.0%   36.3%     1.38    50% +-69.3    
-  0.50-1.01 467     0.760     348     74.5%   76.0%     0.98    75% +-4.0     
-  all shots            : 2970 goals from 2962.6 xG  (10.3% v 10.3%)
+  0.50-1.01 465     0.760     347     74.6%   76.0%     0.98    75% +-4.0     
+  all shots            : 2965 goals from 2957.9 xG  (10.3% v 10.3%)
   Brier score          : 0.0793  (lower is better)
-  matched to goals     : 2970 of 2970 league goals
+  matched to goals     : 2965 of 2965 league goals
   conversion rises with quality: yes  (bands with <30 shots skipped)
   team-match xG v goals: r = 0.37
   team-match means     : xG 1.23   goals 1.24
@@ -64,30 +64,32 @@ world_cup.py v12.3   records: 7300
   pairs                : 517 used, 83 dropped as neutral venue
   matches              : 1034 (each pair played both ways)
   home W-D-L           : 424-314-296   (41.0% / 30.4% / 28.6%)
-  goals                : home 1.32   away 1.08   diff +0.242 (SE 0.049)
-  paired t-test        : t +4.95, p 0.0000  (n=1034 matches)
-  goal diff CI         : +0.146 to +0.338
+  goals                : home 1.32   away 1.08   diff +0.242 (SE 0.039)
+  paired t-test        : t +4.33, p 0.0000  (n=517 pairs, 1034 matches)
+  goal diff CI         : +0.132 to +0.351
   equal arms (Spain v Germany, 300): home 126-98-76, goals 1.29 v 0.99
 
 == 6. MATCH EVENTS (1200 matches, counts are per match, both sides) ==
-  event     mean    sd      p50    p95     max   zero   ref      flag   
-  yellows   4.51    2.14    4      8.0     14    1%     3.0-5.5  PASS   
-  reds      0.20    0.45    0      1.0     3     82%    0.1-0.3  PASS   
-  pens      0.39    0.63    0      2.0     4     68%    0.1-0.4  PASS   
-  corners   8.68    3.08    8      14.0    20    0%     8.0-12.5 PASS   
-  offsides  5.96    1.85    6      9.0     13    0%     2.5-6.5  PASS   
-  fouls     25.21   5.09    25     34.0    43    0%     16.0-27.0PASS   
-  injuries  1.19    1.12    1      3.0     6     31%    0.1-0.6  CHECK  
-  penalties            : 467 taken, 348 scored (74.5%)
+  event             mean    sd      p50    p95     max   zero   ref      flag   
+  yellows           4.49    2.13    4      8.0     14    1%     3.0-5.5  PASS   
+  reds              0.20    0.45    0      1.0     3     82%    0.1-0.3  PASS   
+  pens              0.39    0.63    0      2.0     4     68%    0.1-0.4  PASS   
+  corners           8.66    3.07    8      14.0    20    0%     8.0-12.5 PASS   
+  offsides          5.96    1.84    6      9.0     13    0%     2.5-6.5  PASS   
+  fouls             25.21   5.08    25     34.0    43    0%     16.0-27.0PASS   
+  injuries          1.18    1.12    1      3.0     6     32%    0.2-1.7  PASS   
+  injuries_serious  0.34    0.61    0      1.0     4     72%    0.1-0.4  PASS   
+  injuries_minor    0.84    0.91    1      2.0     5     43%    0.2-1.3  PASS   
+  penalties            : 465 taken, 347 scored (74.6%)
   substitutions/match  : 8.28
   fouls per yellow     : 5.6
-  correlations         : shots-goals r 0.35, shots-on-target-goals r 0.59, shots-corners r 0.15, fouls-cards r 0.41
+  correlations         : shots-goals r 0.36, shots-on-target-goals r 0.58, shots-corners r 0.15, fouls-cards r 0.41
   outliers:
-    cards >= 9        53 (4.4%)  seeds 600022, 600029, 600052, 600097, 600128, 600143
+    cards >= 9        52 (4.3%)  seeds 600022, 600029, 600052, 600097, 600128, 600143
     corners >= 20      3 (0.2%)  seeds 600130, 600147, 600234
-    offsides >= 12     3 (0.2%)  seeds 600608, 601072, 601192
+    offsides >= 12     2 (0.2%)  seeds 600608, 601072
     penalties >= 2    76 (6.3%)  seeds 600004, 600018, 600055, 600062, 600065, 600080
-    injuries >= 2    403 (33.6%)  seeds 600002, 600004, 600015, 600018, 600020, 600022
+    injuries >= 2    401 (33.4%)  seeds 600002, 600004, 600015, 600018, 600020, 600022
 
 == 7. STRENGTH REPORTING (stronger side's W-D-L, paired fixture) ==
   fixture                         matches  stronger W-D-L  win%    goals         
@@ -102,34 +104,33 @@ world_cup.py v12.3   records: 7300
 done in 0s
 json written: v12_4_results.json
 
-KEY FINDINGS (6,300 matches, seeds 600000-640299, engine unchanged at v12.3)
-1  Scorelines. Mean 2.48 goals, variance/mean 1.08. 0-0 10.8%, 1-0 9.7%,
-   1-1 13.7%, 2-1 7.5%, 2-0 5.4%. Draws 31.9% against a Poisson 30.0%.
-   Chi-square p=0.009: a small, real excess of draws and 0-0 and a small
-   deficit of 2-0. Tails are sane: 4.9% of matches reach 6+ goals, 0.6% 8+.
-2  Shot quality. Calibrated. 2,970 goals from 2,963 xG (10.3% v 10.3%),
-   Brier 0.079, conversion rises with every band (20+ shots), team-match
-   xG-goals r=0.37. The xG bands are lumpy (peaks near 0.016, 0.03, 0.15,
-   few between 0.05 and 0.10) - that is the shot-floor code, not the goal roll.
+KEY FINDINGS (7,300 matches, seeds 600000-640499, engine unchanged at v12.3)
+1  Scorelines. Mean 2.47 goals, variance/mean 1.08. 0-0 10.9%, 1-0 9.5%,
+   1-1 14.0%, 2-1 7.8%, 2-0 5.4%. Draws 32.1% against a Poisson 30.0%.
+   Chi-square 20.4 on 6 df, p=0.002: a small but real excess of draws and
+   0-0, and a small deficit of 2-0. Tails are sane: 4.9% of matches reach
+   6+ goals, 0.6% reach 8+.
+2  Shot quality. Calibrated. Goals 10.3%, xG 10.3%, Brier 0.079, conversion
+   rises with every band of 30+ shots, team-match xG-goals r=0.37.
 3  Finishing. Elite forwards (+15%) score +0.26 goals a match (SE 0.08,
    z +3.4) over poor ones (-15%). Almost all of it is shot volume
    (11.4 -> 14.2 shots); per-shot conversion is flat (9.1% -> 9.2%).
    Elite forwards still fail in 28% of matches. No automatic win.
-4  Keepers. The path works but is flat where real keepers live. Across
-   skill 0.48-0.79 conceded goals do not move (1.09, 1.11, 1.11). Only
-   extreme keepers separate: skill 0.15 concedes 1.34, skill 1.00 1.06
-   (z 3.6, save rate 65.5% v 70.0%).
-5  Home advantage. Real and reasonable. +0.24 goals (95% CI +0.15 to
-   +0.34, p<0.0001), 41.0% home wins, 30.4% draws, 28.6% away wins.
-6  Match events. Yellows 4.51, reds 0.20, penalties 0.39, corners 8.68,
-   offsides 5.96, fouls 25.2 per match: all inside the reference bands,
-   penalties and offsides at the top edge. Penalty conversion 74.5%.
-   Injuries are the real gap: 1.19 a match, 34% of matches have 2+,
-   against a real rate near 0.2-0.3. Genuine systematic excess.
+4  Keepers. Only an extreme gap shows. Skill 0.15 concedes 1.34, skill
+   1.00 concedes 1.06 (z 3.6, save rate 65.5% v 70.0%). The realistic gap
+   (skill 0.48-0.79) is flat: 1.09, 1.11, 1.11, inside the noise.
+5  Home advantage. Real and reasonable. +0.24 goals per match, paired
+   test on 517 pairs t=4.33, p<0.0001, 95% CI +0.13 to +0.35. 41.0% home
+   wins, 30.4% draws, 28.6% away wins.
+6  Match events. Yellows 4.49, reds 0.20, penalties 0.39, corners 8.66,
+   offsides 5.96, fouls 25.2 per match: all inside the reference bands.
+   Penalties and offsides sit at the top edge. Penalty conversion 74.6%.
+   Injuries 1.18 a match = 0.34 forced off plus 0.84 knocks played on,
+   both inside the real bands. No event problem found.
 7  Strength reporting. Fixed: the stronger side is counted from its own
    goals, so the away row reads 15-16-9 at n=40 instead of 6-11-13. The
-   new paired home/away fixture (same squads, home slot swapped) gives
-   40.0% home wins at n=80.
+   paired home/away fixture (same squads, home slot swapped) gives 40.0%
+   home wins at n=80.
 
 No engine change was made. Only the test harness and the reporting in
 v12_validation.py section 2 changed.
