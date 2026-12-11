@@ -1,0 +1,13 @@
+world_cup.py v12.2
+
+== 2. TEAM STRENGTH (30 matches per setup) ==
+  setup       W-D-L (strong/home)goals       xG          shots       
+  strong v weak   (home)11-16-3     2.13        2.58        24.97       
+    ! seed 20007  2 red cards in 3-2
+  strong v weak   (away)6-11-13     2.6         2.59        24.5        
+  equal v equal8-18-4      2.03        2.2         21.77       
+
+== ANOMALIES (1) ==
+  seed 20007  2 red cards in 3-2
+
+done in 26.7s
