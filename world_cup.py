@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v12.0"
+VERSION = "v12.1"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -2281,6 +2281,7 @@ class RealisticMatchEngine:
         self._recovery = None              # (team_idx, player) who has the ball
         self.continuity_starts = [0, 0]    # spells that began with a real recovery
         self.continuity_roles = collections.Counter()
+        self.pass_kinds = collections.Counter()
 
         # ---- momentum waves & play narration (v6.8) ----
         self.momentum_wave = None          # dict {team, start, until} or None
@@ -4380,6 +4381,13 @@ class RealisticMatchEngine:
         tid = 0 if self.teams and team is self.teams[0] else 1
         wmod = lambda a, v: self._apply_weather_mods(tid, a, v)
 
+        # v12.1: only passes the passer can actually reach are on the table.
+        reach = self._pass_reach(carrier, team)
+        in_reach = [o for o in options
+                    if self._player_distance_factor(carrier, o) <= reach]
+        if in_reach:
+            options = in_reach
+
         opp_ins = opponent.get_menality_instructions()
         press_intensity = opp_ins.get("press_intensity", 0.7)
 
@@ -4478,6 +4486,8 @@ class RealisticMatchEngine:
         pass_weights /= pass_weights.sum()
         target = options[np.random.choice(len(options), p=pass_weights)]
         lane_q = self._pass_lane(carrier, target, opponent)
+        pass_kind = self._pass_kind(carrier, target)
+        self.pass_kinds[pass_kind] += 1
 
         # ---- pass completion: passing quality vs press (v7.1 calibration) ----
         q = (carrier.get_effective("passing") * 0.5 +
@@ -4489,6 +4499,8 @@ class RealisticMatchEngine:
         # v12.0: the same passer keeps the ball through an open lane and loses
         # it through a blocked one. Centred near the old rate.
         completion += (lane_q - 0.39) * 0.20
+        # v12.1: a short ball is the safest, a switch or a long ball is not
+        completion += {"short": 0.02, "switch": -0.06, "long": -0.03}.get(pass_kind, 0.0)
 
         through_bias = role_mod.get("through_bias", 0.2)
         vision_through = vision / 20.0
@@ -4622,8 +4634,28 @@ class RealisticMatchEngine:
             didx = self._team_idx_of(opponent)
             if didx is not None:
                 self._recovery = (didx, closest)
+                # v12.1: he steps onto the ball instead of winning it from afar
+                cidx = self._team_idx_of(carrier)
+                tx, ty = carrier.px, carrier.py
+                if cidx is not None and cidx != didx:
+                    tx, ty = 1.0 - tx, 1.0 - ty
+                closest.px = float(np.clip(closest.px + (tx - closest.px) * 0.6, 0.02, 0.95))
+                closest.py = float(np.clip(closest.py + (ty - closest.py) * 0.6, 0.03, 0.97))
+                self._move_ball(closest)
         else:
             carrier.dribbles_completed += 1
+            # v12.1: he actually goes past him. The carrier steps forward and
+            # away from the defender, and the ball travels with him.
+            cidx = self._team_idx_of(carrier)
+            didx = self._team_idx_of(opponent)
+            fx, fy = getattr(closest, "px", 0.5), getattr(closest, "py", 0.5)
+            if cidx is not None and didx is not None and cidx != didx:
+                fx, fy = 1.0 - fx, 1.0 - fy
+            step = 0.035 + 0.004 * carrier.get_effective("acceleration")
+            carrier.px = float(np.clip(carrier.px + step, 0.02, 0.95))
+            carrier.py = float(np.clip(carrier.py + (0.04 if carrier.py >= fy else -0.04),
+                                      0.03, 0.97))
+            self._move_ball(carrier)
             # v8.0: skill moments - a genuinely slick attacker will flash one
             # past a beaten marker
             skill = carrier.get_effective("dribbling") + carrier.get_effective("agility")
@@ -4651,7 +4683,11 @@ class RealisticMatchEngine:
         around). High completion, low progress - this is where structure
         interceptions and real pass volume come from (v7.1)."""
         recycle_targets = [p for p in team.on_pitch() if p.position in ("CB", "LB", "RB", "CM")]
-        target = random.choice(recycle_targets) if recycle_targets else random.choice(team.on_pitch())
+        # v12.1: keeping the ball means a pass he can actually play
+        short = [p for p in recycle_targets
+                 if self._player_distance_factor(carrier, p) <= 0.50]
+        pool = short or recycle_targets
+        target = random.choice(pool) if pool else random.choice(team.on_pitch())
         opp_ins = opponent.get_menality_instructions()
         press = opp_ins.get("press_intensity", 0.7) * 0.045
         fatigue = carrier.fatigue_factor()
@@ -4913,6 +4949,7 @@ class RealisticMatchEngine:
             assist = None
         self.total_shots[team_idx] += 1
         shooter.shots += 1
+        self._move_ball(shooter)
         self._shot_outcome = None
         if not hasattr(self, "_process_shot_guard_triggers"):
             self._process_shot_guard_triggers = 0
@@ -5670,7 +5707,6 @@ class RealisticMatchEngine:
         if not hasattr(opponent, "spatial_slots"):
             self._assign_slots(opponent, reset=True)
 
-        self._move_ball(holder)
         idx = 0 if team is self.teams[0] else 1
         bx, by = holder.px, holder.py
 
@@ -5696,10 +5732,16 @@ class RealisticMatchEngine:
                          "LB": 0.02, "RB": 0.02, "CB": -0.03}.get(p.position, 0.0)
             pull = {"ST": 0.10, "LW": 0.04, "RW": 0.04, "CM": 0.22,
                     "LB": 0.06, "RB": 0.06, "CB": 0.18}.get(p.position, 0.12)
-            tx = sx + push + role_push
-            ty = sy + (by - sy) * pull
+            # v12.1: the player adds his own run to the team shape
+            rdx, rdy = self._individual_run(p, team, phase, bx, by)
+            tx = sx + push + role_push + rdx
+            ty = sy + (by - sy) * pull + rdy
             self._move_player(p, tx, ty,
                               1.0 + (p.get_effective("pace") - 10) * 0.02)
+
+        # v12.1: the ball sits where the carrier ended up, not where he was
+        # when the spell began.
+        self._move_ball(holder)
 
         oins = opponent.get_menality_instructions()
         line_h = oins.get("line_height", 0.5)
@@ -5711,9 +5753,16 @@ class RealisticMatchEngine:
             mean_x = float(np.mean([s[0] for _, s in outfield]))
             block = float(np.clip(obx - 0.16 - 0.12 * (1.0 - line_h), 0.10, 0.60))
             shift = (block - mean_x) * 0.70
+            # v12.1: a marker tracks his man instead of only his zone
+            marked_by = {v: k for k, v in self.marker_map.items()}
+            attackers = {p.name: p for p in team.on_pitch()}
             for p, (sx, sy) in outfield:
                 tx = float(np.clip(sx + shift, 0.04, 0.85))
                 ty = sy + (oby - sy) * 0.24
+                man = attackers.get(marked_by.get(p.name))
+                if man is not None and hasattr(man, "px"):
+                    tx = float(np.clip(tx + (man.px - sx) * 0.35, 0.04, 0.90))
+                    ty = ty + (man.py - sy) * 0.35
                 self._move_player(p, tx, ty,
                                   1.0 + (p.get_effective("pace") - 10) * 0.02)
             back = [p.px for p, _ in outfield if p.position in ("CB", "LB", "RB")]
@@ -5724,6 +5773,38 @@ class RealisticMatchEngine:
         gk = opponent.get_gk()
         if gk is not None:
             self._move_player(gk, 0.05, 0.5 + (oby - 0.5) * 0.20, 0.8)
+        self._move_ball(holder)
+
+    def _individual_run(self, p, team, phase, bx, by):
+        """One player's own movement choice, on top of the team shape (v12.1).
+
+        A winger cuts inside, a full-back overlaps, a midfielder drops to
+        receive, a striker runs behind. Attributes and the match phase decide
+        how often each one happens.
+        """
+        dx = dy = 0.0
+        if p.position in ("LW", "RW"):
+            if p.get_effective("dribbling") >= 13 and random.random() < 0.30:
+                dy = (0.5 - p.py) * 0.35      # come inside onto the ball
+                dx = -0.02
+            elif random.random() < 0.20:
+                dy = (1.0 - p.py) * 0.10      # stay wide, stretch the line
+        elif p.position in ("LB", "RB"):
+            if random.random() < 0.22 + 0.014 * p.get_effective("stamina"):
+                dx = 0.10                     # overlap
+                dy = (1.0 - p.py) * 0.06
+        elif p.position == "CM":
+            if phase == "FINAL_THIRD" and random.random() < 0.25:
+                dx = 0.08                     # arrive in the box
+            elif random.random() < 0.30:
+                dx = -0.06                    # drop to receive
+        elif p.position == "ST":
+            behind = phase in ("COUNTER", "TRANSITION", "FINAL_THIRD")
+            if random.random() < (0.25 if behind else 0.12) + 0.010 * p.get_effective("pace"):
+                dx = 0.09                     # run behind the line
+            elif random.random() < 0.18:
+                dx = -0.06                    # drop deep to link play
+        return dx, dy
 
     def _lane_gaps(self, passer, receiver, opponent):
         """Distance from each defender to the passing lane, world frame."""
@@ -5748,6 +5829,31 @@ class RealisticMatchEngine:
                 g = float(np.hypot(wx - bx, wy - by))
             gaps[id(d)] = g
         return gaps
+
+    def _pass_reach(self, carrier, team=None):
+        """The longest pass this player can realistically find (v12.1)."""
+        reach = 0.45 + 0.026 * carrier.get_effective("passing")
+        style = team.style if team is not None else "balanced"
+        if style == "direct":
+            reach += 0.10
+        elif style == "counter":
+            reach += 0.07
+        elif style == "possession":
+            reach -= 0.05
+        return float(np.clip(reach, 0.35, 0.98))
+
+    def _pass_kind(self, carrier, target):
+        """Name the pass from its geometry: short, switch, long or through."""
+        d = self._player_distance_factor(carrier, target)
+        if target.position in ("ST", "LW", "RW") and carrier.position not in ("ST", "LW", "RW") and d > 0.30:
+            return "through"
+        if abs(getattr(target, "py", 0.5) - getattr(carrier, "py", 0.5)) > 0.45 and d > 0.30:
+            return "switch"
+        if d <= 0.28:
+            return "short"
+        if d >= 0.55:
+            return "long"
+        return "medium"
 
     def _pass_lane(self, passer, receiver, opponent):
         """How clear the passing lane is: 0 = blocked, 1 = wide open."""
@@ -5897,6 +6003,7 @@ class RealisticMatchEngine:
             idx = self._team_idx_of(opponent)
             if idx is not None:
                 self._recovery = (idx, interceptor)
+                self._move_ball(interceptor)
 
     def _booking_chance(self, base, fouler):
         """Probability a foul earns a yellow. v9.1: a player already booked is
