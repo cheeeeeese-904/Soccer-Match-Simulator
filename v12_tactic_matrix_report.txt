@@ -1,4 +1,4 @@
-world_cup.py v12.2
+world_cup.py v12.3
 same roster, attributes, roles, formation 4-3-3, mentality Balanced, Elo 1700
 neutral venue, 100 matches per setup, seeds 60000..60099
   Both Balanced            done (100 matches)
