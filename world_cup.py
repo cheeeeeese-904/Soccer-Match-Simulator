@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v11.8"
+VERSION = "v12.0"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -2114,6 +2114,37 @@ _pick._recent = []
 # REALISTIC MATCH ENGINE
 # ====================================================================
 
+# ---------------------------------------------------------------------------
+# v12.0 SPATIAL LAYER
+# ---------------------------------------------------------------------------
+# Every player now has a real place on the pitch.
+#   x: 0 = own goal line, 1 = opponent goal line (each team's own direction)
+#   y: 0 = left touchline, 1 = right touchline
+# The ball has a place too, so passes travel through lanes and defenders can
+# stand in them. Shot range, pressing and pass choice all read this geometry.
+_SLOT_BASE = {
+    "GK": (0.05, 0.50),
+    "CB": (0.22, 0.50),
+    "LB": (0.25, 0.13),
+    "RB": (0.25, 0.87),
+    "CM": (0.45, 0.50),
+    "LW": (0.68, 0.15),
+    "RW": (0.68, 0.85),
+    "ST": (0.75, 0.50),
+}
+
+
+class PitchSpace:
+    """Ball position and the live shape of both teams (v12.0)."""
+
+    __slots__ = ("ball", "def_line", "carrier")
+
+    def __init__(self):
+        self.ball = (0.5, 0.5)
+        self.def_line = [0.5, 0.5]
+        self.carrier = None
+
+
 class RealisticMatchEngine:
     """
     Possession-level match engine.
@@ -2243,6 +2274,14 @@ class RealisticMatchEngine:
         self._shot_outcome = None
         self._last_save_is_closer = False
 
+        # ---- v12.0 spatial state ----
+        self.space = None                  # PitchSpace, filled at kick-off
+        self._spatial_ready = False
+        self._pidx = {}                    # id(player) -> team index
+        self._recovery = None              # (team_idx, player) who has the ball
+        self.continuity_starts = [0, 0]    # spells that began with a real recovery
+        self.continuity_roles = collections.Counter()
+
         # ---- momentum waves & play narration (v6.8) ----
         self.momentum_wave = None          # dict {team, start, until} or None
         self.wave_cooldown_until = 0.0
@@ -2330,6 +2369,7 @@ class RealisticMatchEngine:
         self.marker_map = {}
         self._assign_markers(team1, team2)
         self._assign_markers(team2, team1)
+        self._init_spatial(team1, team2)
 
         # ---- weather, venue, derby (v7.0) ----
         self._setup_conditions(stage, team1, team2)
@@ -3855,6 +3895,7 @@ class RealisticMatchEngine:
                 self._poss_hint = {"type": "keeper_hold", "winner": w, "tempo_mult": 0.95,
                                    "risk_mult": 1.0, "shoot_boost": 1.0}
                 gk = self.teams[w].get_gk()
+                self._recovery = (w, gk) if gk is not None else None
                 self._add_event(minute, _pick("KEEPER_HOLD", gk=gk.name if gk else "the keeper",
                                               t=self.teams[w].name, o=self.teams[1 - w].name), key=False)
             else:
@@ -3879,6 +3920,10 @@ class RealisticMatchEngine:
             if random.random() < 0.4:
                 self._add_event(minute, _pick("LOOSE_BALL", t=self.teams[w].name,
                                               o=self.teams[1 - w].name), key=False)
+        # v12.0: the winning side is not a vague block. The player nearest the
+        # ball takes it, so the next spell starts with that man.
+        if self._recovery is None or bs != "REBOUND":
+            self._recovery = self._recoverer(w, self.teams[w])
         return w
 
     def _game_state_flavor(self, minute, sd):
@@ -3906,7 +3951,18 @@ class RealisticMatchEngine:
     def _simulate_possession(self, team, opponent, team_idx, minute, stage_mod,
                               form, motiv, red, red_min,
                               last_poss_team=None, last_poss_result=None):
-        carrier = team.get_ball_carrier()
+        # v12.0: a turnover has a name. If a defender won the ball, he starts
+        # the next move instead of a fresh weighted draw.
+        carrier = None
+        rec = self._recovery
+        self._recovery = None
+        if rec is not None and rec[0] == team_idx and rec[1] is not None \
+                and rec[1] in team.on_pitch():
+            carrier = rec[1]
+            self.continuity_starts[team_idx] += 1
+            self.continuity_roles[carrier.position] += 1
+        if carrier is None:
+            carrier = team.get_ball_carrier()
         if not carrier:
             return {"outcome": "turnover"}
         for x in (team, opponent):
@@ -4039,6 +4095,9 @@ class RealisticMatchEngine:
 
         phase = self._determine_phase(carrier, chain_length, last_poss_team, last_poss_result, team_idx)
         self._last_phase = phase
+        # v12.0: both teams move into their shape for this spell before any
+        # pass or shot is judged from the geometry.
+        self._advance_spatial(team, opponent, carrier, phase)
         role_mod = _ROLE_MODIFIERS.get(carrier.role, {})
         pass_risk *= role_mod.get("pass_risk", 1.0)
         shoot_freq *= role_mod.get("shoot_freq", 1.0)
@@ -4231,6 +4290,7 @@ class RealisticMatchEngine:
                 last_passer.passes_completed += 1
                 current = pass_result["target"]
                 current.drain_stamina_action("positioning")
+                self._move_ball(current)
                 if not buildup_done and random.random() < 0.16 and chain_length > 1:
                     buildup_done = True
                     self._narrate_play(minute, team, opponent, phase,
@@ -4359,6 +4419,7 @@ class RealisticMatchEngine:
                  opt.get_effective("anticipation") * 0.2 +
                  opt.get_effective("first_touch") * 0.1)
             dist = self._player_distance_factor(carrier, opt)
+            lane_q = self._pass_lane(carrier, opt, opponent)
 
             is_short_pass = dist < 0.25
             is_long_pass = dist > 0.45
@@ -4404,6 +4465,7 @@ class RealisticMatchEngine:
                 w *= 1.15  # the bait pass looks tempting
 
             w *= fatigue
+            w *= (0.55 + 0.90 * lane_q)      # v12.0: open lanes get the ball
             if opt.goals >= 2:
                 # v9.2: the defence reacts to a man already on a brace - they
                 # cut the supply to him. Without this, the final-third funnel
@@ -4415,6 +4477,7 @@ class RealisticMatchEngine:
         pass_weights = np.array(pass_weights, dtype=float)
         pass_weights /= pass_weights.sum()
         target = options[np.random.choice(len(options), p=pass_weights)]
+        lane_q = self._pass_lane(carrier, target, opponent)
 
         # ---- pass completion: passing quality vs press (v7.1 calibration) ----
         q = (carrier.get_effective("passing") * 0.5 +
@@ -4423,6 +4486,9 @@ class RealisticMatchEngine:
         completion = 0.76 + q * 0.62
         completion -= (1.0 - fatigue) * 0.10
         completion -= press_intensity * 0.06
+        # v12.0: the same passer keeps the ball through an open lane and loses
+        # it through a blocked one. Centred near the old rate.
+        completion += (lane_q - 0.39) * 0.20
 
         through_bias = role_mod.get("through_bias", 0.2)
         vision_through = vision / 20.0
@@ -4449,6 +4515,11 @@ class RealisticMatchEngine:
             else:
                 base_p = 0.03
             base_p *= line_mod
+            # v12.0: the real height of the opponent's back line now moves the
+            # flag. A line pushed up to the halfway line steps into offside;
+            # a deep block does not.
+            if getattr(self, "_spatial_ready", False) and self.space is not None:
+                base_p *= (0.75 + 1.10 * float(np.clip(self.space.def_line[1 - tid], 0.0, 0.85)))
             base_p *= (0.7 + 0.6 * self.time_mgmt[tid])
             base_p *= 1.25  # v10.7: real sides are flagged about twice a game
             # v10.7: a defence steps up once the flag has gone up a few times,
@@ -4467,7 +4538,8 @@ class RealisticMatchEngine:
             completion -= 0.05
             if not self._aerial_duel(target, self._best_headed_defender(opponent),
                                      delivery=self._delivery_quality(carrier)):
-                return {"outcome": "intercepted", "interceptor": self._get_interceptor(opponent)}
+                return {"outcome": "intercepted",
+                        "interceptor": self._get_interceptor(opponent, carrier, target)}
 
         # long forward balls are regularly contested in the air (v7.1)
         long_forward = (target.position in ("ST", "LW", "RW") and
@@ -4475,7 +4547,8 @@ class RealisticMatchEngine:
         if long_forward and random.random() < 0.3 and \
                 not self._aerial_duel(target, self._best_headed_defender(opponent),
                                       delivery=self._delivery_quality(carrier)):
-            return {"outcome": "intercepted", "interceptor": self._get_interceptor(opponent)}
+            return {"outcome": "intercepted",
+                "interceptor": self._get_interceptor(opponent, carrier, target)}
 
         # spring the press trap when the bait is taken
         if trap_zone and target.position in bait_positions and random.random() < 0.65:
@@ -4506,8 +4579,10 @@ class RealisticMatchEngine:
                                         _pick("FLAIR_MOVE", p=carrier.name, d=target.name), key=False)
                         self._narration_budget -= 1
             return {"outcome": "completed", "target": target, "assist_chance": assist_chance}
-        interceptor = self._get_interceptor(opponent)
+        # v12.0: the man in the lane cuts it out
+        interceptor = self._get_interceptor(opponent, carrier, target)
         return {"outcome": "intercepted", "interceptor": interceptor}
+
 
     def _resolve_dribble(self, carrier, opponent):
         attacker_score = (carrier.get_effective("dribbling") * 0.4 +
@@ -4543,6 +4618,10 @@ class RealisticMatchEngine:
         if not won:
             closest.tackles_won += 1
             closest.drain_stamina_action("tackle")
+            # v12.0: the tackler comes away with the ball.
+            didx = self._team_idx_of(opponent)
+            if didx is not None:
+                self._recovery = (didx, closest)
         else:
             carrier.dribbles_completed += 1
             # v8.0: skill moments - a genuinely slick attacker will flash one
@@ -4585,8 +4664,9 @@ class RealisticMatchEngine:
             carrier.passes_completed += 1
             target.drain_stamina_action("positioning")
             return {"outcome": "completed", "target": target}
-        interceptor = self._get_interceptor(opponent)
+        interceptor = self._get_interceptor(opponent, carrier, target)
         return {"outcome": "intercepted", "interceptor": interceptor}
+
 
     def _phase_text(self, phase):
         return {
@@ -5491,12 +5571,226 @@ class RealisticMatchEngine:
             return 0.25
         return 0.40
 
+    # ------------------------------------------------------------------
+    # v12.0: SPATIAL FOUNDATION - places, movement, lanes, recovery
+    # ------------------------------------------------------------------
+    def _team_idx_of(self, player):
+        if not self.teams:
+            return None
+        for i, t in enumerate(self.teams):
+            if player in t.players:
+                return i
+        return None
+
+    def _world_xy(self, player):
+        """Put a player in one shared frame (team 0 attacks to the right)."""
+        px = float(getattr(player, "px", 0.5))
+        py = float(getattr(player, "py", 0.5))
+        idx = self._pidx.get(id(player))
+        if idx is None:
+            idx = self._team_idx_of(player)
+            if idx is None:
+                return px, py
+            self._pidx[id(player)] = idx
+        if idx == 1:
+            return 1.0 - px, 1.0 - py
+        return px, py
+
+    def _assign_slots(self, team, reset=False):
+        """Give every player a starting place from his position and the shape."""
+        groups = {}
+        for p in team.on_pitch():
+            groups.setdefault(p.position, []).append(p)
+        slots = {}
+        for pos, group in groups.items():
+            bx, by = _SLOT_BASE.get(pos, (0.45, 0.5))
+            n = len(group)
+            for i, p in enumerate(group):
+                mid = (n - 1) / 2.0
+                if pos == "GK":
+                    x, y = bx, 0.5
+                elif pos in ("LB", "RB", "LW", "RW"):
+                    x, y = bx, by
+                elif pos == "ST":
+                    y = 0.5 + (i - mid) * 0.26
+                    x = bx - 0.03 * abs(i - mid)
+                else:  # CB / CM spread across the middle
+                    y = 0.5 + (i - mid) * 0.22
+                    x = bx + (0.03 if i % 2 else 0.0)
+                slots[p.name] = (float(np.clip(x, 0.03, 0.95)),
+                                 float(np.clip(y, 0.07, 0.93)))
+        team.spatial_slots = slots
+        for p in team.on_pitch():
+            x, y = slots.get(p.name, (0.45, 0.5))
+            if reset or not hasattr(p, "px"):
+                p.px, p.py = x, y
+
+    def _init_spatial(self, team1, team2):
+        self.space = PitchSpace()
+        self._pidx = {}
+        for i, team in enumerate((team1, team2)):
+            for p in team.players:
+                self._pidx[id(p)] = i
+            self._assign_slots(team, reset=True)
+        self._spatial_ready = True
+
+    def _move_player(self, player, tx, ty, speed=1.0):
+        """Move a player toward a target place at a limited step."""
+        cx = float(getattr(player, "px", 0.45))
+        cy = float(getattr(player, "py", 0.50))
+        step = 0.075 * speed * random.uniform(0.75, 1.25)
+        dx, dy = tx - cx, ty - cy
+        d = float(np.hypot(dx, dy))
+        if d <= step or d < 1e-6:
+            player.px, player.py = float(tx), float(ty)
+        else:
+            player.px = cx + dx / d * step
+            player.py = cy + dy / d * step
+        player.px = float(np.clip(player.px, 0.02, 0.96))
+        player.py = float(np.clip(player.py, 0.03, 0.97))
+
+    def _move_ball(self, player):
+        if getattr(self, "_spatial_ready", False) and player is not None \
+                and hasattr(player, "px"):
+            self.space.ball = (player.px, player.py)
+            self.space.carrier = player
+
+    def _advance_spatial(self, team, opponent, holder, phase="SETTLED"):
+        """Move both teams one step toward their jobs for this spell (v12.0).
+
+        The side in possession pushes forward by role and tactics. The other
+        side slides its block toward the ball and squeezes the space between
+        the lines. Nobody teleports: each player moves at a pace-limited step.
+        """
+        if not getattr(self, "_spatial_ready", False) or holder is None \
+                or not hasattr(holder, "px"):
+            return
+        if not hasattr(team, "spatial_slots"):
+            self._assign_slots(team, reset=True)
+        if not hasattr(opponent, "spatial_slots"):
+            self._assign_slots(opponent, reset=True)
+
+        self._move_ball(holder)
+        idx = 0 if team is self.teams[0] else 1
+        bx, by = holder.px, holder.py
+
+        ins = team.get_menality_instructions()
+        sp = (team.tactical_state.get("shape_phase", "balanced")
+              if hasattr(team, "tactical_state") else "balanced")
+        push = {"push": 0.14, "attack": 0.10, "high": 0.12, "balanced": 0.05,
+                "compact": 0.03, "low_block": -0.03}.get(sp, 0.05)
+        push += (ins.get("line_height", 0.5) - 0.5) * 0.12
+        if phase in ("COUNTER", "TRANSITION"):
+            push += 0.06
+        elif phase == "FINAL_THIRD":
+            push += 0.04
+
+        for p in team.on_pitch():
+            sx, sy = team.spatial_slots.get(p.name, _SLOT_BASE.get(p.position, (0.45, 0.5)))
+            if p.position == "GK":
+                tx = 0.05 + 0.10 * max(0.0, bx - 0.5)
+                ty = 0.5 + (by - 0.5) * 0.25
+                self._move_player(p, tx, ty, 0.8)
+                continue
+            role_push = {"ST": 0.10, "LW": 0.06, "RW": 0.06, "CM": 0.04,
+                         "LB": 0.02, "RB": 0.02, "CB": -0.03}.get(p.position, 0.0)
+            pull = {"ST": 0.10, "LW": 0.04, "RW": 0.04, "CM": 0.22,
+                    "LB": 0.06, "RB": 0.06, "CB": 0.18}.get(p.position, 0.12)
+            tx = sx + push + role_push
+            ty = sy + (by - sy) * pull
+            self._move_player(p, tx, ty,
+                              1.0 + (p.get_effective("pace") - 10) * 0.02)
+
+        oins = opponent.get_menality_instructions()
+        line_h = oins.get("line_height", 0.5)
+        obx, oby = 1.0 - bx, 1.0 - by      # ball in the defender's own frame
+        outfield = [(p, opponent.spatial_slots.get(p.name,
+                                                   _SLOT_BASE.get(p.position, (0.35, 0.5))))
+                    for p in opponent.on_pitch() if p.position != "GK"]
+        if outfield:
+            mean_x = float(np.mean([s[0] for _, s in outfield]))
+            block = float(np.clip(obx - 0.16 - 0.12 * (1.0 - line_h), 0.10, 0.60))
+            shift = (block - mean_x) * 0.70
+            for p, (sx, sy) in outfield:
+                tx = float(np.clip(sx + shift, 0.04, 0.85))
+                ty = sy + (oby - sy) * 0.24
+                self._move_player(p, tx, ty,
+                                  1.0 + (p.get_effective("pace") - 10) * 0.02)
+            back = [p.px for p, _ in outfield if p.position in ("CB", "LB", "RB")]
+            if back:
+                self.space.def_line[1 - idx] = float(np.mean(back))
+            else:
+                self.space.def_line[1 - idx] = float(mean_x)
+        gk = opponent.get_gk()
+        if gk is not None:
+            self._move_player(gk, 0.05, 0.5 + (oby - 0.5) * 0.20, 0.8)
+
+    def _lane_gaps(self, passer, receiver, opponent):
+        """Distance from each defender to the passing lane, world frame."""
+        ax, ay = self._world_xy(passer)
+        bx, by = self._world_xy(receiver)
+        dx, dy = bx - ax, by - ay
+        L2 = dx * dx + dy * dy
+        gaps = {}
+        for d in opponent.on_pitch():
+            if d.position == "GK":
+                continue
+            wx, wy = self._world_xy(d)
+            if L2 > 1e-6:
+                t = ((wx - ax) * dx + (wy - ay) * dy) / L2
+                if t < 0.02 or t > 1.04:
+                    gaps[id(d)] = 1.0     # behind the passer, cannot cut it out
+                    continue
+                t = float(np.clip(t, 0.02, 1.0))
+                g = float(np.hypot(wx - (ax + dx * t), wy - (ay + dy * t)))
+                g = min(g, float(np.hypot(wx - bx, wy - by)) * 1.3)
+            else:
+                g = float(np.hypot(wx - bx, wy - by))
+            gaps[id(d)] = g
+        return gaps
+
+    def _pass_lane(self, passer, receiver, opponent):
+        """How clear the passing lane is: 0 = blocked, 1 = wide open."""
+        if not getattr(self, "_spatial_ready", False):
+            return 0.6
+        gaps = self._lane_gaps(passer, receiver, opponent)
+        if not gaps:
+            return 0.95
+        return float(np.clip(min(gaps.values()) / 0.15, 0.0, 1.0))
+
+    def _recoverer(self, team_idx, team):
+        """Name the player who actually picks the ball up (v12.0)."""
+        if not getattr(self, "_spatial_ready", False):
+            p = team.get_ball_carrier()
+            return (team_idx, p) if p is not None else None
+        bx, by = self.space.ball
+        if team_idx == 1:
+            bx, by = 1.0 - bx, 1.0 - by
+        pool = [p for p in team.on_pitch() if p.position != "GK"] or team.on_pitch()
+        if not pool:
+            return None
+        best = min(pool, key=lambda p: np.hypot(getattr(p, "px", 0.5) - bx,
+                                                (getattr(p, "py", 0.5) - by) * 0.75))
+        return (team_idx, best)
+
     def _position_distance(self, player):
+        """How far the player is from the goal he attacks (0 = on the line)."""
         dist_map = {"ST": 0.15, "LW": 0.30, "RW": 0.30, "CM": 0.45,
-                     "LB": 0.55, "RB": 0.55, "CB": 0.65, "GK": 0.85}
-        return dist_map.get(player.position, 0.5)
+                    "LB": 0.55, "RB": 0.55, "CB": 0.65, "GK": 0.85}
+        prior = dist_map.get(player.position, 0.5)
+        if not getattr(self, "_spatial_ready", False):
+            return prior
+        px = getattr(player, "px", None)
+        if px is None:
+            return prior      # blend the live place with the positional prior
+        return float(np.clip(0.55 * (1.0 - px) + 0.45 * prior - 0.02, 0.02, 0.98))
 
     def _player_distance_factor(self, p1, p2):
+        if getattr(self, "_spatial_ready", False) and hasattr(p1, "px") and hasattr(p2, "px"):
+            x1, y1 = self._world_xy(p1)
+            x2, y2 = self._world_xy(p2)
+            d = float(np.hypot(x1 - x2, (y1 - y2) * 0.75))
+            return float(np.clip(d * 1.30, 0.03, 1.0))
         pos_dist = {
             ("ST", "ST"): 0.1, ("ST", "LW"): 0.2, ("ST", "RW"): 0.2,
             ("ST", "CM"): 0.35, ("ST", "CB"): 0.5, ("LW", "LW"): 0.1,
@@ -5550,7 +5844,7 @@ class RealisticMatchEngine:
             best *= 0.96
         return best
 
-    def _get_interceptor(self, opponent):
+    def _get_interceptor(self, opponent, passer=None, receiver=None):
         defenders = [p for p in opponent.on_pitch() if p.position != "GK"]
         if not defenders:
             return None
@@ -5560,6 +5854,14 @@ class RealisticMatchEngine:
                             p.get_effective("tackling") * 0.3
                             for p in defenders], dtype=float), 0.0, None)
         weights *= shape_factor
+        # v12.0: the man standing in the lane reads the ball, not a random
+        # defender. Tight to the lane or the receiver means a real cut-out.
+        if passer is not None and receiver is not None \
+                and getattr(self, "_spatial_ready", False):
+            gaps = self._lane_gaps(passer, receiver, opponent)
+            for i, d in enumerate(defenders):
+                g = gaps.get(id(d), 0.4)
+                weights[i] *= (1.0 + 2.2 * max(0.0, 0.18 - g) / 0.18)
         weights = np.clip(weights, 0.0, None)
         if weights.sum() == 0:
             return random.choice(defenders)
@@ -5591,6 +5893,10 @@ class RealisticMatchEngine:
         if interceptor:
             interceptor.interceptions += 1
             interceptor.drain_stamina_action("tackle")
+            # v12.0: the man who wins it starts the next move.
+            idx = self._team_idx_of(opponent)
+            if idx is not None:
+                self._recovery = (idx, interceptor)
 
     def _booking_chance(self, base, fouler):
         """Probability a foul earns a yellow. v9.1: a player already booked is
@@ -5941,6 +6247,9 @@ class Player:
         self.tournament_stamina = 100
         self.match_load = 0
         self.minutes_played = 0
+        # v12.0: place on the pitch (own attacking frame)
+        self.px = 0.5
+        self.py = 0.5
         # injury + form profile (v7.0)
         self.injury_prone = float(np.clip(
             0.003 + max(0, self.age - 24) * 0.0005 + random.uniform(0, 0.008), 0.003, 0.03))
