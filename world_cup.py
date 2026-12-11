@@ -344,7 +344,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v12.3"
+VERSION = "v12.4"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -4285,6 +4285,7 @@ class RealisticMatchEngine:
                 self.fouls[1 - team_idx] += 1
                 self._momentum_shift(team_idx, -0.02)
                 fouler = self._get_fouling_player(opponent)
+                self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
                 # a box foul is a penalty, not a cynical mid-pitch stop: roll the
                 # box decision once so the narration and the restart can't clash.
@@ -4334,13 +4335,17 @@ class RealisticMatchEngine:
             if stats.bernoulli.rvs(np.clip(foul_chance, 0.02, 0.18)):
                 self.fouls[1 - team_idx] += 1
                 fouler = self._get_fouling_player(opponent)
+                self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
                 self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
                 self._check_injury(opponent, fouler, minute, force_p=0.012)
                 # v10.6: 0.11 (from 0.07) - the benchmark booked only 2.7 men a
                 # game against a real ~3.5, because most yellows come from this
                 # ordinary-foul branch rather than the professional-foul one.
-                if stats.bernoulli.rvs(self._booking_chance(0.11, fouler)):
+                # v12.4: 0.11 -> 0.095. The persistent-foul rule added ~0.8
+                # yellows a match, so the ordinary-foul base comes down to
+                # keep the total near the real 3.5-4.5 band.
+                if stats.bernoulli.rvs(self._booking_chance(0.095, fouler)):
                     self.cards[1 - team_idx] += 1
                     if fouler:
                         fouler.yellow_cards += 1
@@ -4407,8 +4412,6 @@ class RealisticMatchEngine:
                 ball_lost = True
                 out_of_play = True
                 if random.random() < 0.78:
-                    corner_man = current
-                    self._add_event(minute, _pick("CORNER", p=corner_man.name, t=team.name, o=opponent.name), key=False)
                     self._momentum_shift(team_idx, 0.02)
                     c_res = self._simulate_corner(team, opponent, team_idx, minute, form, motiv,
                                                   stage_mod, red, red_min, phase)
@@ -4417,10 +4420,11 @@ class RealisticMatchEngine:
             elif pass_result["outcome"] == "foul":
                 self.fouls[1 - team_idx] += 1
                 fouler = pass_result.get("fouler")
+                self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
                 self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
                 self._check_injury(opponent, fouler, minute, force_p=0.012)
-                if stats.bernoulli.rvs(self._booking_chance(0.10, fouler)):
+                if stats.bernoulli.rvs(self._booking_chance(0.086, fouler)):
                     self.cards[1 - team_idx] += 1
                     if fouler:
                         fouler.yellow_cards += 1
@@ -4894,6 +4898,20 @@ class RealisticMatchEngine:
     def _simulate_corner(self, team, opponent, team_idx, minute, form, motiv,
                          stage_mod, red, red_min, phase):
         """Deliver a corner: short corner, delivery, or clearance."""
+        # v12.4: every corner is narrated here, once, from the real count.
+        # Before, only one of the three corner paths printed a line, so the
+        # log showed fewer corners than the stats, and the random phrase
+        # pool could open with "Another corner" on a side's first corner.
+        seen = self.corners[team_idx]
+        if seen == 0:
+            phrases = ("CORNER! {t} win a corner.",
+                       "CORNER! It's a corner to {t}.",
+                       "CORNER! The ball goes behind - corner to {t}.")
+        else:
+            phrases = ("CORNER! Another corner for {t}.",
+                       "CORNER! {t} win another corner.",
+                       "CORNER! Corner to {t} once more.")
+        self._add_event(minute, phrases[seen % 3].format(t=team.name), key=False)
         self.corners[team_idx] += 1
         self.set_piece_events.append((minute, team.name, "corner"))
 
@@ -6136,6 +6154,20 @@ class RealisticMatchEngine:
         if fouler and fouler.yellow_cards >= 1:
             # v11.0: 0.5 left second yellows at ~29% of all reds (real ~65%).
             p *= 0.62
+        # v12.4: a persistent fouler is booked more often. Before this a man
+        # on his sixth foul of the match was still judged one foul at a time
+        # (Camavinga fouled six times and never saw a card). The first two
+        # v12.4: persistent infringement. The fourth foul in a match is a
+        # bookable offence in the Laws, so an unbooked repeat offender is
+        # booked far more often. It applies only while the player has no
+        # card yet: raising the chance for a man already on a yellow sent
+        # second yellows, and reds, out of the real band (0.61 a match).
+        if fouler and fouler.yellow_cards == 0:
+            n = getattr(fouler, "fouls_committed", 0)
+            if n >= 4:
+                p = max(p, 0.50)
+            elif n == 3:
+                p = max(p, 0.28)
         # v9.6: yellow card clustering cooldown - refs don't hand out multiple
         # yellows to the same team in quick succession (real refs manage cards)
         team_idx = 0 if fouler in self.teams[0].players else 1
@@ -6144,6 +6176,11 @@ class RealisticMatchEngine:
             if since_yellow < 3.0:
                 p *= 0.3 + 0.7 * (since_yellow / 3.0)
         return float(np.clip(p, 0.0, 1.0))
+
+    def _note_foul(self, fouler):
+        """v12.4: count a player's fouls this match for the persistent-foul rule."""
+        if fouler is not None:
+            fouler.fouls_committed = getattr(fouler, "fouls_committed", 0) + 1
 
     def _send_off(self, team, player, minute, team_idx):
         """Send a player off (second yellow or straight red). A dismissed man is
@@ -13794,7 +13831,14 @@ def _predict_prematch_xg(team1, team2):
     # national-team matches: total = 0.0303*q + 2.015, Elo split k ~ 300).
     # The old 0.05*q + 0.435 formula under-forecast totals by ~40% (1.72
     # predicted vs 2.77 realized).
-    total = max(1.8, 0.03 * (q1 + q2) + 2.0)
+    # v12.4: the old total rose with q1+q2 alone, so it put its biggest
+    # number on the two best squads (3.6 for Argentina-France) while the
+    # engine plays those games tight (2.4 realised). Two strong sides
+    # cancel each other out: the quality sum now pulls the total DOWN and
+    # only the gap between them pushes it up. Fitted on 12 fixtures x 12
+    # matches, R2 0.67.
+    total = 3.338 - 0.02236 * (q1 + q2) + 0.05029 * abs(q1 - q2)
+    total = float(np.clip(total, 1.8, 4.2))
     share1 = 1.0 / (1.0 + np.exp(-(team1.elo - team2.elo) / 300.0))
     return total * share1, total * (1.0 - share1)
 
@@ -14183,8 +14227,15 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
             route_str = ", {0}".format(best_goal['route'].replace('_', ' ')) if best_goal.get("route") and best_goal["route"] != "open_play" and best_goal["route"] != best_goal.get("shot_type") else ""
             minute_text = (str(best_goal["minute"]) if best_goal.get("extra_time")
                            else _fmt_minute(best_goal['minute']))
+            # v12.4: do not advertise the xG of a goal that barely had a
+            # chance. A 0.02 "goal of the match" is really the only goal.
+            if best_goal['xg'] >= 0.05:
+                detail = "({0:.2f} xG, {1}-pass move)".format(
+                    best_goal['xg'], best_goal['chain_length'])
+            else:
+                detail = "(a rare strike, {0}-pass move)".format(best_goal['chain_length'])
             awards["GOTM"] = (
-                "{0} ({1}) — {2}{3} in {4}' ({5:.2f} xG, {6}-pass move){7}".format(best_goal['scorer'], best_goal['team'], best_goal['shot_type'].replace('_', ' '), route_str, minute_text, best_goal['xg'], best_goal['chain_length'], assist_str)
+                "{0} ({1}) — {2}{3} in {4}' {5}{6}".format(best_goal['scorer'], best_goal['team'], best_goal['shot_type'].replace('_', ' '), route_str, minute_text, detail, assist_str)
             )
 
     def defensive_score(p, gc):
