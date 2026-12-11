@@ -330,7 +330,7 @@ except ImportError:
 # CONFIGURATION
 # ====================================================================
 
-VERSION = "v12.1"
+VERSION = "v12.2"
 SHOW_COMMENTARY = True
 
 # ====================================================================
@@ -2282,6 +2282,7 @@ class RealisticMatchEngine:
         self.continuity_starts = [0, 0]    # spells that began with a real recovery
         self.continuity_roles = collections.Counter()
         self.pass_kinds = collections.Counter()
+        self.forced_passes = 0
 
         # ---- momentum waves & play narration (v6.8) ----
         self.momentum_wave = None          # dict {team, start, until} or None
@@ -4387,6 +4388,14 @@ class RealisticMatchEngine:
                     if self._player_distance_factor(carrier, o) <= reach]
         if in_reach:
             options = in_reach
+        elif options:
+            # v12.2: nobody is in reach. Play the shortest ball there is and
+            # drop every impossible option - do not restore the full list.
+            nearest = min(options,
+                          key=lambda o: self._player_distance_factor(carrier, o))
+            options = [nearest]
+            reach = max(reach, self._player_distance_factor(carrier, nearest))
+            self.forced_passes += 1
 
         opp_ins = opponent.get_menality_instructions()
         press_intensity = opp_ins.get("press_intensity", 0.7)
@@ -4686,7 +4695,12 @@ class RealisticMatchEngine:
         # v12.1: keeping the ball means a pass he can actually play
         short = [p for p in recycle_targets
                  if self._player_distance_factor(carrier, p) <= 0.50]
-        pool = short or recycle_targets
+        # v12.2: if nobody is near, pass to the nearest man only
+        pool = short or sorted(recycle_targets,
+                               key=lambda p: self._player_distance_factor(carrier, p))[:1]
+        if not pool:
+            pool = sorted(team.on_pitch(),
+                          key=lambda p: self._player_distance_factor(carrier, p))[:1]
         target = random.choice(pool) if pool else random.choice(team.on_pitch())
         opp_ins = opponent.get_menality_instructions()
         press = opp_ins.get("press_intensity", 0.7) * 0.045
@@ -5729,7 +5743,7 @@ class RealisticMatchEngine:
                 self._move_player(p, tx, ty, 0.8)
                 continue
             role_push = {"ST": 0.10, "LW": 0.06, "RW": 0.06, "CM": 0.04,
-                         "LB": 0.02, "RB": 0.02, "CB": -0.03}.get(p.position, 0.0)
+                         "LB": 0.06, "RB": 0.06, "CB": -0.03}.get(p.position, 0.0)
             pull = {"ST": 0.10, "LW": 0.04, "RW": 0.04, "CM": 0.22,
                     "LB": 0.06, "RB": 0.06, "CB": 0.18}.get(p.position, 0.12)
             # v12.1: the player adds his own run to the team shape
@@ -5741,7 +5755,6 @@ class RealisticMatchEngine:
 
         # v12.1: the ball sits where the carrier ended up, not where he was
         # when the spell began.
-        self._move_ball(holder)
 
         oins = opponent.get_menality_instructions()
         line_h = oins.get("line_height", 0.5)
@@ -5785,13 +5798,13 @@ class RealisticMatchEngine:
         dx = dy = 0.0
         if p.position in ("LW", "RW"):
             if p.get_effective("dribbling") >= 13 and random.random() < 0.30:
-                dy = (0.5 - p.py) * 0.35      # come inside onto the ball
-                dx = -0.02
+                dy = (0.5 - p.py) * 0.90      # come inside onto the ball
+                dx = 0.04
             elif random.random() < 0.20:
                 dy = (1.0 - p.py) * 0.10      # stay wide, stretch the line
         elif p.position in ("LB", "RB"):
             if random.random() < 0.22 + 0.014 * p.get_effective("stamina"):
-                dx = 0.10                     # overlap
+                dx = 0.15                     # overlap
                 dy = (1.0 - p.py) * 0.06
         elif p.position == "CM":
             if phase == "FINAL_THIRD" and random.random() < 0.25:

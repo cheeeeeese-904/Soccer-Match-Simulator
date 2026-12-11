@@ -1,0 +1,66 @@
+world_cup.py v12.2
+
+== 1. TACTICAL IDENTITY (each style vs balanced, 24 matches) ==
+  style       poss%       pass%       long%       shots       goals       poss/card   shots/card  
+  possession  55.2        83.8        4.9         13.58       1.0         7.8         3.9         
+  balanced    54.1        83.0        6.8         12.71       1.42        8.5         4.1         
+  direct      56.6        82.7        9.2         14.71       1.62        8.8         4.3         
+  counter     52.9        83.0        8.3         14.46       1.17        11.4        4.7         
+  checks: possession football plays shorter passes than direct football;
+  possession share and shot volume differ by style, not only by chance.
+
+== 2. TEAM STRENGTH (30 matches per setup) ==
+  setup       W-D-L (strong/home)goals       xG          shots       
+    ! seed 20018  high score 7-1
+  strong v weak   (home)24-2-4      2.57        2.64        24.9        
+    ! seed 20020  2 red cards in 0-2
+  strong v weak   (away)6-8-16      2.53        2.44        24.63       
+  equal v equal11-6-13     1.6         2.18        22.57       
+
+== 3. SPATIAL BEHAVIOUR (60 matches) ==
+  ball checks           : 10426 samples, 0 stale
+  pass distance         : mean 0.35  p10 0.18  p50 0.35  p90 0.53
+  passes played         : 10271
+  dribbles won / moved  : 2026 / 1882
+  defensive line height : home 0.34  away 0.31
+  mean CB height        : home 0.32  away 0.31
+  team 1 wingers       : mean |y-0.5| 0.29, inside 4.4% (n=20852)
+  team 1 fullbacks    : mean x 0.39, past halfway 9.5% (n=21423)
+  team 1 strikers     : mean x 0.81, deep (<0.60) 4.9% (n=20318)
+  team 2 wingers       : mean |y-0.5| 0.28, inside 4.5% (n=22330)
+  team 2 fullbacks    : mean x 0.36, past halfway 5.5% (n=17208)
+  team 2 strikers     : mean x 0.75, deep (<0.60) 12.9% (n=22567)
+  forced longest ball   : 0
+  pass fallback        : ok (forced 1, target is nearest: True)
+  goals per match       : 2.70   reds per match: 0.17
+
+== 4. MATCH STATISTICS (120 matches, counts are per team) ==
+  metric      mean        sd          p5          p50         p95         
+  goals       1.23        1.06        0.0         1.0         3.0         
+  shots       11.66       3.98        6.0         11.0        18.05       
+  sot         4.02        2.03        1.0         4.0         8.0         
+  xg          1.23        0.56        0.44        1.13        2.22        
+  fouls       12.97       4.01        7.0         12.5        19.05       
+  cards       2.22        1.35        0.0         2.0         4.05        
+  corners     4.28        2.35        1.0         4.0         8.0         
+  offsides    3.1         1.52        1.0         3.0         6.0         
+  poss        50.0        8.5         35.56       50.0        64.44       
+  reds/match        : 0.250
+  injuries/match    : 1.38
+  substitutions     : 8.29
+  possession sd     : 8.5
+  goals sd          : 1.06
+
+== 5. EDGE CASES (knockout, 20 matches) ==
+  matches              : 20
+  crashes / bad results: 0
+  level after 90'      : 6
+  decided on penalties : 4
+  red cards total      : 5
+  injuries total       : 28
+
+== ANOMALIES (2) ==
+  seed 20018  high score 7-1
+  seed 20020  2 red cards in 0-2
+
+done in 141.2s
