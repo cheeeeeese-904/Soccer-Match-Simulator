@@ -43,6 +43,10 @@ def seed_all(s):
     random.seed(s)
     np.random.seed(s)
     W["_AGE_RNG"] = np.random.default_rng(s)
+    # v12.4: world_cup.py builds attributes from its own module-level RNG.
+    # Without reseeding it the same seed gives a different squad each run.
+    if "_ATTR_RNG" in W:
+        W["_ATTR_RNG"] = np.random.default_rng(s)
 
 
 def make_team(name, style=None, formation=None, mentality=None, scale=1.0, elo=None):
@@ -227,18 +231,24 @@ def section_strength(n):
         ("strong v weak   (away)", 0.86, 1.12),
         ("equal v equal", 1.0, 1.0),
     ]
-    line("setup", "W-D-L (strong/home)", "goals", "xG", "shots")
+    line("setup", "stronger W-D-L", "goals", "xG", "shots")
     for label, sa, sb in setups:
         w = d = l = 0
         gl, gx, sh = [], [], []
+        # v12.4: count from the stronger side. Before, W-D-L always compared
+        # goals1 with goals2, so the away row was read as if the strong side
+        # were team 1, and its 6-11-13 looked like the strong side losing.
+        strong = 0 if sa >= sb else 1
         for i in range(n):
             s = 20_000 + i
             ta = make_team("Spain", scale=sa)
             tb = make_team("Germany", scale=sb)
             eng, r, _, _ = play(s, ta, tb)
-            if r["goals1"] > r["goals2"]:
+            gf = r["goals1"] if strong == 0 else r["goals2"]
+            ga = r["goals2"] if strong == 0 else r["goals1"]
+            if gf > ga:
                 w += 1
-            elif r["goals1"] == r["goals2"]:
+            elif gf == ga:
                 d += 1
             else:
                 l += 1
@@ -252,6 +262,47 @@ def section_strength(n):
                 note(s, "high score %d-%d" % (r["goals1"], r["goals2"]))
         line(label, "%d-%d-%d" % (w, d, l), round(mean(gl), 2),
              round(mean(gx), 2), round(mean(sh), 2))
+    paired_home_test(n)
+
+
+def paired_home_test(n):
+    """Play the same two squads home and away, one pair per seed.
+
+    The strength rows above keep Spain first and only swap the attribute
+    scaling, so a home edge and a strength edge cannot be told apart. Here
+    both matches of a pair use the same squads and the same seed, and only
+    the home slot changes.
+    """
+    print("  paired fixture (same squads, home slot swapped, %d pairs)" % n)
+    hw = dr = aw = 0
+    used = 0
+    for i in range(n):
+        s = 21_000 + i
+        seed_all(s)
+        ta = make_team("Spain")
+        tb = make_team("Germany")
+        eng1, r1, _, _ = play(s, ta, tb)
+        if r1["neutral_venue"]:
+            continue
+        seed_all(s)
+        ta2 = make_team("Spain")
+        tb2 = make_team("Germany")
+        eng2, r2, _, _ = play(s, tb2, ta2)
+        used += 1
+        for r in (r1, r2):
+            # the home side is team 1 in both matches by construction
+            if r["goals1"] > r["goals2"]:
+                hw += 1
+            elif r["goals1"] == r["goals2"]:
+                dr += 1
+            else:
+                aw += 1
+    if not used:
+        print("    no non-neutral pairs")
+        return
+    tot = 2 * used
+    print("    home W-D-L        : %d-%d-%d  (%.1f%% home wins, %.1f%% neutral venue dropped)"
+          % (hw, dr, aw, 100.0 * hw / tot, 100.0 * (n - used) / n))
 
 
 def check_pass_fallback():
