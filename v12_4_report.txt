@@ -63,10 +63,10 @@ world_cup.py v12.3   records: 7300
 == 5. HOME ADVANTAGE (paired fixture: France/Brazil, home slot swapped) ==
   pairs                : 517 used, 83 dropped as neutral venue
   matches              : 1034 (each pair played both ways)
-  home W-D-L           : 424-314-296   (41.0% / 30.4% / 28.6%)
-  goals                : home 1.32   away 1.08   diff +0.242 (SE 0.039)
-  paired t-test        : t +4.33, p 0.0000  (n=517 pairs, 1034 matches)
-  goal diff CI         : +0.132 to +0.351
+  home W-D-L           : 426-312-296   (41.2% / 30.2% / 28.6%)
+  goals                : home 1.32   away 1.08   diff +0.244 (SE 0.039)
+  paired t-test        : t +4.37, p 0.0000  (n=517 pairs, 1034 matches)
+  goal diff CI         : +0.134 to +0.353
   equal arms (Spain v Germany, 300): home 126-98-76, goals 1.29 v 0.99
 
 == 6. MATCH EVENTS (1200 matches, counts are per match, both sides) ==
@@ -104,14 +104,15 @@ world_cup.py v12.3   records: 7300
 done in 0s
 json written: v12_4_results.json
 
-KEY FINDINGS (7,300 matches, seeds 600000-640499, engine unchanged at v12.3)
+KEY FINDINGS (7,300 matches, seeds 600000-640599, engine unchanged at v12.3)
 1  Scorelines. Mean 2.47 goals, variance/mean 1.08. 0-0 10.9%, 1-0 9.5%,
    1-1 14.0%, 2-1 7.8%, 2-0 5.4%. Draws 32.1% against a Poisson 30.0%.
    Chi-square 20.4 on 6 df, p=0.002: a small but real excess of draws and
    0-0, and a small deficit of 2-0. Tails are sane: 4.9% of matches reach
    6+ goals, 0.6% reach 8+.
-2  Shot quality. Calibrated. Goals 10.3%, xG 10.3%, Brier 0.079, conversion
-   rises with every band of 30+ shots, team-match xG-goals r=0.37.
+2  Shot quality. Calibrated. 2,965 goals from 2,958 xG (10.3% v 10.3%),
+   Brier 0.079, conversion rises with every band of 30+ shots, team-match
+   xG-goals r=0.37.
 3  Finishing. Elite forwards (+15%) score +0.26 goals a match (SE 0.08,
    z +3.4) over poor ones (-15%). Almost all of it is shot volume
    (11.4 -> 14.2 shots); per-shot conversion is flat (9.1% -> 9.2%).
@@ -120,8 +121,9 @@ KEY FINDINGS (7,300 matches, seeds 600000-640499, engine unchanged at v12.3)
    1.00 concedes 1.06 (z 3.6, save rate 65.5% v 70.0%). The realistic gap
    (skill 0.48-0.79) is flat: 1.09, 1.11, 1.11, inside the noise.
 5  Home advantage. Real and reasonable. +0.24 goals per match, paired
-   test on 517 pairs t=4.33, p<0.0001, 95% CI +0.13 to +0.35. 41.0% home
-   wins, 30.4% draws, 28.6% away wins.
+   test on 517 pairs t=4.37, p<0.0001, 95% CI +0.13 to +0.35. 41.2% home
+   wins, 30.2% draws, 28.6% away wins. 83 of 600 pairs were neutral venue
+   and are left out; the neutral flag is the same for both halves of a pair.
 6  Match events. Yellows 4.49, reds 0.20, penalties 0.39, corners 8.66,
    offsides 5.96, fouls 25.2 per match: all inside the reference bands.
    Penalties and offsides sit at the top edge. Penalty conversion 74.6%.
@@ -131,6 +133,10 @@ KEY FINDINGS (7,300 matches, seeds 600000-640499, engine unchanged at v12.3)
    goals, so the away row reads 15-16-9 at n=40 instead of 6-11-13. The
    paired home/away fixture (same squads, home slot swapped) gives 40.0%
    home wins at n=80.
+
+Checks on the harness itself: the same seed rebuilds the same squads and
+the same match (compared byte for byte); all 600 home pairs are complete;
+the paired test counts one observation per pair, not per match.
 
 No engine change was made. Only the test harness and the reporting in
 v12_validation.py section 2 changed.

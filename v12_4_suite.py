@@ -62,7 +62,7 @@ ARMS = {
     "strength": ["strong_home", "strong_away", "strong_home_swap", "equal"],
 }
 
-DATA_DIR = "v124_data"
+DATA_DIR = os.environ.get("V124_DATA", "v124_data")
 
 
 # ---------------------------------------------------------------- fixtures

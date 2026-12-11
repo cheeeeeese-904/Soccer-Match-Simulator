@@ -73,10 +73,10 @@
  },
  "home": {
   "n": 1034,
-  "home_win": 41.01,
-  "draw": 30.37,
+  "home_win": 41.2,
+  "draw": 30.17,
   "away_win": 28.63,
-  "goal_diff": 0.242,
+  "goal_diff": 0.244,
   "p_value": 0.0,
   "equal": {
    "n": 300,
