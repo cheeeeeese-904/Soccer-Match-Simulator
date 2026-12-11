@@ -101,18 +101,32 @@ def _clip(x, lo, hi):
     return x
 
 
-def _shot_channel(shot_type, phase, route):
+def _shot_channel(shot_type, phase, route, style=None):
     """Deterministic coarse pitch-x (0..10) for a shot, derived from the shot
     type / phase / route - used ONLY by the visual replay + static recap.
-    No RNG is drawn here, so the calibrated match stream is untouched."""
+    No RNG is drawn here, so the calibrated match stream is untouched.
+
+    v12.3: style separates the places a tactic shoots from.  A direct side
+    shoots earlier and from wider, longer places; possession works into the
+    box; a press wins the ball close to goal.
+    """
     if shot_type == "penalty":
         return 5
     cornerish = route in ("corner", "free_kick") or "header" in shot_type
-    longish = shot_type in ("header_mid", "header_far", "long_range")
     if shot_type in ("close_range", "tap_in", "header_close", "volley"):
         return 8 if cornerish else 6
-    if longish:
+    if shot_type == "one_on_one":
+        return 8 if style == "gegenpress" else 6
+    if shot_type == "open_play_close":
+        return 6
+    if shot_type in ("header_mid", "header_far", "long_range",
+                     "long_shot", "open_play_far"):
         return 7 if cornerish else 4
+    if shot_type == "open_play_mid":
+        if style == "direct":
+            return 4
+        if style == "possession":
+            return 6
     return 5
 
 class _Arr(object):
@@ -2297,6 +2311,9 @@ class RealisticMatchEngine:
         self.momentum_trace = []           # (minute, home_tilt, away_tilt)
         self._poss_streak = [0, 0]
         self._last_phase = None
+        self._regain_transition = False   # this spell is a break after a regain
+        self._press_regain = None         # team that won the ball with a press
+        self._press_break = False         # that press win turned into a break
         self._narration_budget = 70
 
         # ---- visuals (v10.5): lightweight positional/shot traces consumed by
@@ -2773,6 +2790,22 @@ class RealisticMatchEngine:
                 return "TRANSITION"
             elif chain_length <= 2 and self._position_distance(carrier) < 0.4:
                 return "COUNTER"
+        if not prev_team_had_poss and getattr(self, "_regain_transition", False):
+            # v12.3: the side that just won the ball can break at once.  Direct,
+            # gegenpress and counter sides look for this; possession mostly does not.
+            style = self.teams[team_idx].style if self.teams else "balanced"
+            dist = self._position_distance(carrier)
+            press_break = getattr(self, "_press_break", False)
+            break_chain = 3 if style in ("direct", "gegenpress", "counter") else 2
+            break_dist = 0.70 if press_break else {"direct": 0.58,
+                                                   "gegenpress": 0.58,
+                                                   "counter": 0.58,
+                                                   "balanced": 0.45,
+                                                   "possession": 0.38}.get(style, 0.45)
+            if chain_length <= break_chain and dist < break_dist:
+                if style == "counter" and dist < 0.40:
+                    return "COUNTER"
+                return "TRANSITION"
         if chain_length >= 3:
             if self._position_distance(carrier) < 0.35:
                 return "FINAL_THIRD"
@@ -2930,11 +2963,15 @@ class RealisticMatchEngine:
         spacing = shape.get("spacing", 0.6)
         mid_protection = shape.get("midfield_protection", 0.6)
         pressing_intensity = 0.7
+        # v12.3: the style's own pressing level shapes the block, not only the
+        # current mentality.  A gegenpress side squeezes harder than a direct one.
+        style_press = shape.get("pressing", pressing_intensity)
         ins = opponent.get_menality_instructions()
         if hasattr(opponent, 'tactical_state'):
             ts_ment = opponent.tactical_state.get("current_mentality", opponent.mentality)
             ins = _MENTALITY_INSTRUCTIONS.get(ts_ment, _MENTALITY_INSTRUCTIONS["Balanced"])
             pressing_intensity = ins.get("press_intensity", 0.7)
+        pressing_intensity = 0.55 * pressing_intensity + 0.45 * style_press
         # dynamic shape phase reshapes the block (v6.8)
         sp = opponent.tactical_state.get("shape_phase", "balanced") if hasattr(opponent, 'tactical_state') else "balanced"
         if sp == "low_block":
@@ -3604,6 +3641,27 @@ class RealisticMatchEngine:
         elif a == "counter" and d == "possession":
             m = {"pass_mod": 1.08, "tempo_mod": 1.10, "press_bonus": 0.10,
                  "shape_mod": 1.05, "label": "Counter-press targets the build-up"}
+        elif a == "gegenpress" and d == "possession":
+            m = {"pass_mod": 1.02, "tempo_mod": 1.10, "press_bonus": 0.12,
+                 "shape_mod": 1.03, "label": "Press vs the build-up"}
+        elif a == "possession" and d == "gegenpress":
+            m = {"pass_mod": 0.96, "tempo_mod": 0.95, "press_bonus": 0.04,
+                 "shape_mod": 0.98, "label": "Control under pressure"}
+        elif a == "gegenpress" and d == "direct":
+            m = {"pass_mod": 1.03, "tempo_mod": 1.08, "press_bonus": 0.08,
+                 "shape_mod": 1.02, "label": "Press vs the long ball"}
+        elif a == "direct" and d == "gegenpress":
+            m = {"pass_mod": 1.00, "tempo_mod": 1.05, "press_bonus": 0.06,
+                 "shape_mod": 1.00, "label": "Directness vs the press"}
+        elif a == "gegenpress" and d == "gegenpress":
+            m = {"pass_mod": 1.00, "tempo_mod": 1.12, "press_bonus": 0.10,
+                 "shape_mod": 1.00, "label": "Press vs press"}
+        elif a == "gegenpress" and d == "balanced":
+            m = {"pass_mod": 1.02, "tempo_mod": 1.06, "press_bonus": 0.07,
+                 "shape_mod": 1.01, "label": "Press vs the settled shape"}
+        elif a == "balanced" and d == "gegenpress":
+            m = {"pass_mod": 0.98, "tempo_mod": 0.98, "press_bonus": 0.03,
+                 "shape_mod": 0.99, "label": "Settled vs the press"}
         return m
 
     def _apply_weather_mods(self, team_idx, attr, value):
@@ -3686,7 +3744,8 @@ class RealisticMatchEngine:
         team = self.teams[team_idx]
         opp = self.teams[1 - team_idx]
         style = team.style if hasattr(team, "style") else "balanced"
-        press_prob = {"counter": 0.10, "direct": 0.04, "possession": 0.09, "balanced": 0.06}.get(style, 0.06)
+        press_prob = {"counter": 0.10, "direct": 0.04, "possession": 0.09,
+                      "balanced": 0.06, "gegenpress": 0.20}.get(style, 0.06)
         press_prob *= self._wave_factor(team_idx, "press")
         if opp.tactical_state.get("shape_phase") in ("low", "deep"):
             press_prob *= 1.3
@@ -3704,6 +3763,9 @@ class RealisticMatchEngine:
         win_p = np.clip(0.45 + (team.get_technical_avg() - opp.get_technical_avg()) * 0.006
                         + (0.5 - carry_quality) * 0.3, 0.25, 0.75)
         if stats.bernoulli.rvs(win_p):
+            # v12.3: a press win is a start, not a reward.  The winning side
+            # gets the first chance to break on the next spell.
+            self._press_regain = team_idx
             self._add_event(minute, _pick("GEGENPRESS", t=team.name, o=opp.name), key=False)
             return {"team": team_idx}
         # the trap failed: the ball-side team plays out cleanly with the space
@@ -3967,6 +4029,18 @@ class RealisticMatchEngine:
             carrier = team.get_ball_carrier()
         if not carrier:
             return {"outcome": "turnover"}
+        # v12.3: a regain can become a break.  The chance depends on the style
+        # and rises sharply when the ball was won by a press.
+        self._regain_transition = False
+        self._press_break = getattr(self, "_press_regain", None) == team_idx
+        if last_poss_team is not None and last_poss_team != team_idx:
+            style = team.style if hasattr(team, "style") else "balanced"
+            p_break = {"possession": 0.08, "balanced": 0.18, "direct": 0.38,
+                       "gegenpress": 0.40, "counter": 0.45}.get(style, 0.18)
+            if self._press_break:
+                p_break = min(0.90, p_break + 0.30)
+            self._regain_transition = random.random() < p_break
+        self._press_regain = None
         for x in (team, opponent):
             if hasattr(x, '_cached_shape_factor'):
                 del x._cached_shape_factor
@@ -4108,14 +4182,20 @@ class RealisticMatchEngine:
         if random.random() < 0.35:
             self._narrate_play(minute, team, opponent, phase, start=True)
 
+        trans_shot = {"direct": 1.55, "gegenpress": 1.55, "counter": 1.55,
+                      "balanced": 1.0, "possession": 0.80}.get(team.style, 1.0)
         if phase == "TRANSITION":
             pass_risk *= 1.25
-            shoot_freq *= 1.20
+            shoot_freq *= 1.20 * trans_shot
             tempo *= 1.30
         elif phase == "COUNTER":
             pass_risk *= 1.40
-            shoot_freq *= 1.35
+            shoot_freq *= 1.35 * trans_shot
             tempo *= 1.50
+        # v12.3: the ball won by a press is the best moment to shoot.
+        if getattr(self, "_press_break", False):
+            shoot_freq *= 1.45
+            tempo *= 1.15
         elif phase == "SETTLED":
             pass_risk *= 0.90
             shoot_freq *= 0.95
@@ -4130,7 +4210,8 @@ class RealisticMatchEngine:
             # possession-retention passes: teams with the ball knock it around the
             # back instead of always attacking - builds pass volume and gives a
             # pressing side structure interceptions (v7.1)
-            recycle_style = {"possession": 1.6, "balanced": 1.0, "direct": 0.45, "counter": 0.25}.get(team.style, 1.0)
+            recycle_style = {"possession": 1.6, "balanced": 1.0, "direct": 0.45,
+                             "counter": 0.25, "gegenpress": 0.7}.get(team.style, 1.0)
             if recycle_count < 3 and phase == "SETTLED" and chain_length >= 1 \
                     and current.position not in ("ST", "LW", "RW") \
                     and random.random() < 0.40 * tempo * recycle_style:
@@ -4155,9 +4236,11 @@ class RealisticMatchEngine:
             distance_factor = self._position_distance(current)
 
             # attempts from range - real teams shoot from distance (v7.1)
+            style_range = {"direct": 1.45, "gegenpress": 1.12, "balanced": 1.0,
+                           "possession": 0.78, "counter": 0.95}.get(team.style, 1.0)
             if chain_length >= 2 and current.position in ("CM", "LB", "RB") \
                     and distance_factor >= 0.35 and phase == "SETTLED" \
-                    and random.random() < 0.075 * shoot_freq * (1.05 - 0.25 * self._live_dominance(team_idx)):
+                    and random.random() < 0.075 * shoot_freq * style_range * (1.05 - 0.25 * self._live_dominance(team_idx)):
                 shot_taken = True
                 self._shot_outcome = None
                 self._process_shot(team, opponent, current, minute, team_idx,
@@ -4378,7 +4461,8 @@ class RealisticMatchEngine:
         fatigue = carrier.fatigue_factor()
 
         style = team.style if team else "balanced"
-        style_long_bias = {"direct": 1.6, "counter": 1.3, "balanced": 1.0, "possession": 0.6}
+        style_long_bias = {"direct": 1.6, "counter": 1.3, "balanced": 1.0,
+                           "possession": 0.6, "gegenpress": 1.15}
         tid = 0 if self.teams and team is self.teams[0] else 1
         wmod = lambda a, v: self._apply_weather_mods(tid, a, v)
 
@@ -4980,10 +5064,14 @@ class RealisticMatchEngine:
             cq = self._chance_quality(team, opponent, chain_length, phase, assist)
             # v11.0: open-play headers are ~12% of shots in real football; the
             # old 0.35 made every third box chance a header.
+            header_rate = {"direct": 0.17, "gegenpress": 0.12,
+                           "possession": 0.07, "balanced": 0.10,
+                           "counter": 0.08}.get(team.style, 0.10)
             is_header = force_header or (assist is not None and dist <= 0.35
-                                         and random.random() < 0.10)
+                                         and random.random() < header_rate)
             shot_type = self._determine_shot_type(shooter, is_penalty, is_header,
-                                                  chain_length, dist, cq, phase)
+                                                  chain_length, dist, cq, phase,
+                                                  team.style)
         base_xg = self.SHOT_BASE_XG.get(shot_type, 0.08)
         # v8.3: set-piece headers aren't the gilt-edged chances they used to be.
         # Real corner shots average ~0.10-0.14 xG (Opta) and corners only become
@@ -5334,7 +5422,7 @@ class RealisticMatchEngine:
                     self._add_event(minute, _pick("SAVE", p=shooter.name, gk=gk.name if gk else "the keeper",
                                                   t=team.name, o=opponent.name) + pht)
                 self.shots_detail.append((int(round(minute)), team_idx, float(final_xg),
-                                          1, 0, 0, _shot_channel(shot_type, phase, route)))
+                                          1, 0, 0, _shot_channel(shot_type, phase, route, team.style)))
                 return
 
             # v11.0: the post was hit by 8% of off-target shots (~0.7 a game).
@@ -5368,7 +5456,7 @@ class RealisticMatchEngine:
                                       stage_mod, red, red_min, phase)
             self.shots_detail.append((int(round(minute)), team_idx, float(final_xg),
                                       0, 0, int(miss_desc == "hits the post"),
-                                      _shot_channel(shot_type, phase, route)))
+                                      _shot_channel(shot_type, phase, route, team.style)))
             return
 
         self.goals[team_idx] += 1
@@ -5398,7 +5486,7 @@ class RealisticMatchEngine:
             self._add_event(goal_minute, _pick("GOAL_DISALLOWED", t=self.teams[team_idx].name,
                                                o=self.teams[1 - team_idx].name), key=False)
             self.shots_detail.append((goal_minute, team_idx, float(final_xg),
-                                      1, 0, 0, _shot_channel(shot_type, phase, route)))
+                                      1, 0, 0, _shot_channel(shot_type, phase, route, team.style)))
             return
 
         # v7.3: own goals are rare - only deflection-prone situations count
@@ -5520,7 +5608,7 @@ class RealisticMatchEngine:
                                   tag, assist_str))
 
         self.shots_detail.append((goal_minute, team_idx, float(final_xg),
-                                  1, 1, 0, _shot_channel(shot_type, phase, route)))
+                                  1, 1, 0, _shot_channel(shot_type, phase, route, team.style)))
 
         # v8.3: a goal scored against the run of play (while absorbing pressure)
         # is the biggest swing of all - the graph flips to the underdog
@@ -5539,7 +5627,8 @@ class RealisticMatchEngine:
             self._add_event(goal_minute, _pick("COMEBACK", t=team.name, o=opponent.name), key=False)
 
     def _determine_shot_type(self, shooter, is_penalty, is_header, chain_length,
-                             distance=0.45, chance_quality=0.3, phase="SETTLED"):
+                             distance=0.45, chance_quality=0.3, phase="SETTLED",
+                             style="balanced"):
         """Pick the shot type from WHERE the chance was taken and HOW it was
         created, not just how many passes preceded it (v8.5).
 
@@ -5563,7 +5652,8 @@ class RealisticMatchEngine:
         # v11.0: a one-on-one needs a ball played through - a solo first-touch
         # break is not a one-on-one. This also gives the through ball its assist.
         if phase == "COUNTER" and chain_length == 2 and chance_quality >= 0.45:
-            if random.random() < 0.55:
+            counter_one_on_one = 0.70 if style == "gegenpress" else 0.55
+            if random.random() < counter_one_on_one:
                 return "one_on_one"
             return "open_play_close"
 
@@ -5579,7 +5669,8 @@ class RealisticMatchEngine:
 
         if distance <= 0.30:
             # edge-of-the-box: wingers cut inside, strikers spin
-            if chance_quality >= 0.65 and random.random() < 0.35:
+            one_on_one_p = {"gegenpress": 0.50, "possession": 0.25}.get(style, 0.35)
+            if chance_quality >= 0.65 and random.random() < one_on_one_p:
                 return "one_on_one"
             if finishing > 14 and random.random() < 0.3:
                 return "open_play_close"
@@ -5587,11 +5678,17 @@ class RealisticMatchEngine:
 
         if distance <= 0.50:
             # the midfield arc - only a genuine long-range merchant shoots here
-            if long_shots > 14 and random.random() < 0.22:
+            range_p = {"direct": 0.32, "gegenpress": 0.24,
+                       "possession": 0.14}.get(style, 0.22)
+            if long_shots > 14 and random.random() < range_p:
                 return random.choice(["long_shot", "volley"])
             return random.choice(["open_play_mid", "open_play_far", "open_play_far"])
 
         # the rest are genuinely long shots / speculative volleys
+        if style == "possession":
+            return random.choice(["open_play_far", "open_play_far", "long_shot", "open_play_far"])
+        if style == "direct":
+            return random.choice(["long_shot", "long_shot", "long_shot", "volley"])
         return random.choice(["long_shot", "long_shot", "open_play_far", "volley"])
 
     def _live_dominance(self, team_idx):
@@ -5612,6 +5709,8 @@ class RealisticMatchEngine:
         Recycled possession -> low. Through-balls / breaks onto goal -> high.
         """
         if chain_length <= 2 and phase in ("COUNTER", "TRANSITION"):
+            if getattr(self, "_press_break", False):
+                return 0.80
             return 0.85 if phase == "COUNTER" else 0.60
         if chain_length <= 2:
             return 0.45
@@ -5758,20 +5857,26 @@ class RealisticMatchEngine:
 
         oins = opponent.get_menality_instructions()
         line_h = oins.get("line_height", 0.5)
+        oshape = getattr(opponent, "defensive_shape", {})
+        # v12.3: the style's own line height now moves the block, so a
+        # gegenpress side holds a higher line than a counter side.
+        line_h = 0.25 * line_h + 0.75 * oshape.get("line_height", line_h)
+        ocompact = oshape.get("compactness", 0.7)
+        opress = oshape.get("pressing", 0.6)
         obx, oby = 1.0 - bx, 1.0 - by      # ball in the defender's own frame
         outfield = [(p, opponent.spatial_slots.get(p.name,
                                                    _SLOT_BASE.get(p.position, (0.35, 0.5))))
                     for p in opponent.on_pitch() if p.position != "GK"]
         if outfield:
             mean_x = float(np.mean([s[0] for _, s in outfield]))
-            block = float(np.clip(obx - 0.16 - 0.12 * (1.0 - line_h), 0.10, 0.60))
+            block = float(np.clip(obx - 0.30 - 0.95 * (0.5 - line_h), 0.07, 0.70))
             shift = (block - mean_x) * 0.70
             # v12.1: a marker tracks his man instead of only his zone
             marked_by = {v: k for k, v in self.marker_map.items()}
             attackers = {p.name: p for p in team.on_pitch()}
             for p, (sx, sy) in outfield:
                 tx = float(np.clip(sx + shift, 0.04, 0.85))
-                ty = sy + (oby - sy) * 0.24
+                ty = sy + (oby - sy) * (0.22 + 0.28 * opress)
                 man = attackers.get(marked_by.get(p.name))
                 if man is not None and hasattr(man, "px"):
                     tx = float(np.clip(tx + (man.px - sx) * 0.35, 0.04, 0.90))
@@ -5853,6 +5958,8 @@ class RealisticMatchEngine:
             reach += 0.07
         elif style == "possession":
             reach -= 0.05
+        elif style == "gegenpress":
+            reach += 0.03
         return float(np.clip(reach, 0.35, 0.98))
 
     def _pass_kind(self, carrier, target):
@@ -6598,6 +6705,8 @@ class Team:
                            "midfield_protection": 0.6, "pressing": 0.5, "defensive_line": 0.3},
             "direct":     {"compactness": 0.6, "line_height": 0.4, "spacing": 0.5,
                            "midfield_protection": 0.5, "pressing": 0.8, "defensive_line": 0.4},
+            "gegenpress": {"compactness": 0.75, "line_height": 0.68, "spacing": 0.55,
+                           "midfield_protection": 0.7, "pressing": 0.9, "defensive_line": 0.68},
             "balanced":   {"compactness": 0.7, "line_height": 0.5, "spacing": 0.6,
                            "midfield_protection": 0.6, "pressing": 0.6, "defensive_line": 0.5},
         }
@@ -6616,6 +6725,9 @@ class Team:
             "direct":     {"pass_length": 0.8, "tempo_bias": 0.7, "shoot_from_range": 0.6,
                            "cross_freq": 0.6, "through_ball_freq": 0.3, "short_pass_bias": 0.2,
                            "long_pass_bias": 0.8, "width": 0.5, "risk_aversion": 0.2},
+            "gegenpress": {"pass_length": 0.55, "tempo_bias": 0.85, "shoot_from_range": 0.45,
+                           "cross_freq": 0.5, "through_ball_freq": 0.65, "short_pass_bias": 0.5,
+                           "long_pass_bias": 0.5, "width": 0.6, "risk_aversion": 0.35},
             "balanced":   {"pass_length": 0.5, "tempo_bias": 0.6, "shoot_from_range": 0.4,
                            "cross_freq": 0.5, "through_ball_freq": 0.5, "short_pass_bias": 0.5,
                            "long_pass_bias": 0.5, "width": 0.5, "risk_aversion": 0.5},
@@ -6722,6 +6834,7 @@ class Team:
         if not on:
             return 1.0
         return float(np.mean([p.fatigue_factor() for p in on]))
+
 
     def reset_group_stats(self):
         self.wins = self.draws = self.losses = 0
