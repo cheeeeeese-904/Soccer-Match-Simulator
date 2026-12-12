@@ -708,11 +708,11 @@ _COMMENTARY = {
         "YELLOW CARD! {p} - that's a harsh one, but it's a card.",
         "YELLOW CARD! {p} is sanctioned.",
         "YELLOW CARD! {p} is cautioned for the tackle.",
-        "YELLOW CARD! {p} - a yellow card for the defender.",
+        "YELLOW CARD! {p} - a yellow card, and he knows it.",
         "YELLOW CARD! {p} - the challenge earns a booking.",
         "YELLOW CARD! {p} - he'll have to be careful now.",
         "YELLOW CARD! {p} is booked - a fair decision.",
-        "YELLOW CARD! {p} - one to forget for the midfielder.",
+        "YELLOW CARD! {p} - one to forget for him.",
         "YELLOW CARD! {p} is carded - {t} will be cautious now.",
     ],
 
@@ -750,7 +750,7 @@ _COMMENTARY = {
         "RED CARD! {p} - the ref reaches for red after a second yellow!",
         "RED CARD! {p} - two yellows, and he's gone!",
         "RED CARD! {p} is off after collecting a second booking!",
-        "RED CARD! {p} - a second yellow for the defender.",
+        "RED CARD! {p} - a second yellow, and he is off.",
         "RED CARD! {p} - second booking, and {t} are down to ten!",
     ],
 
@@ -1581,7 +1581,7 @@ _COMMENTARY_EXTRA = {
         "GOAL! That is a striker's finish from {p}!",
         "GOAL! {p} arrives at the perfect moment and finishes!",
         "GOAL! Bedlam in the stands - {p} has scored for {t}!",
-        "GOAL! {p} side-foots it past the keeper - {t} are in front of the play!",
+        "GOAL! {p} side-foots it past the keeper - {t} have the lead!",
         "GOAL! No doubt about that one - {p} buries it for {t}!",
         "GOAL! {p} takes one touch, then rifles it in!",
     ],
@@ -14098,7 +14098,9 @@ def _print_match_context(team1, team2, r):
             who = team1.name if t_idx == 0 else team2.name
             print("  VAR {0}': {1} goal ({2})".format(minute, 'disallowed' if upheld else 'upheld', who))
     stp = r.get("stoppage") or [0, 0]
-    print("  {0:20s} {1}' + {2}'".format('Added time', stp[0], stp[1]))
+    # v12.4: the first half ends at 45' with no added minutes, so the old
+    # "3' + 7'" line claimed a first-half stoppage the clock never played.
+    print("  {0:20s} {1}'".format('Added time (2nd half)', stp[1]))
 
 
 def _compute_match_ratings(team, goals_conceded):

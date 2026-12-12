@@ -202,3 +202,12 @@ u  A booking is printed before the injury and substitution lines of the
    after the sub.
 v  A shot off the post no longer reads "Frame of the goal again!" on the
    first hit. The line promised a repeat that had not happened.
+w  A card line no longer names a position. "a yellow card for the defender"
+   and "one to forget for the midfielder" printed for every player, so Theo
+   Hernandez (left back) read "midfielder" at 69'. In 400 matches 95 of
+   1,441 card lines gave a position the man does not play. Now 0 of 1,441.
+x  One goal line said the scoring side was "in front of the play". It now
+   says "{t} have the lead".
+y  The context line now shows only the added time that is played. The first
+   half ends at 45' with no added minutes, but the line printed "3' + 7'".
+   It now reads "Added time (2nd half) 7'".
