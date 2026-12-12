@@ -154,8 +154,8 @@ g  Best Defender award: a midfielder who concedes is now penalised 3 pts
    matched tests the winner's side conceded 4+ in 0.25% of games.
 h  Attendance: a neutral fixture is now gated by the host tournament
    venue, not by either side's home ground. A World Cup Final draws
-   64k-80k (mean 71.6k) instead of 36.6k. The random draw is unchanged,
-   so the 7,300-match data set still reproduces exactly.
+   58k-87k (mean 72.7k over 300 finals) instead of 36.6k. The random draw
+   is unchanged, so the 7,300-match data set still reproduces exactly.
 i  The menu's World Cup Final is now played as a final. It used to run as
    a group match: importance 0.45, a "dead rubber" occasion and a 33.6k
    home gate. It now carries importance 0.95, a showpiece occasion, a
@@ -184,3 +184,7 @@ q  The penalty award no longer says the appeals were "waved down" and then
    gives the penalty in the same line.
 r  The injury list now shows the same minute as the commentary. An injury
    at 45'40" read 46' in the list and 45' in the text.
+s  Every open-play, header, equaliser and goal-that-pulls-one-back line
+   now starts with "GOAL!". 27 of those lines did not, so 84 of 662 goal
+   lines in 300 Finals had no tag. Now 0 of 662. Some goals read like a
+   normal passage of play before this.
