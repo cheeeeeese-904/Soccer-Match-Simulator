@@ -689,7 +689,7 @@ _COMMENTARY = {
         "YELLOW CARD! {p} is shown the yellow.",
         "YELLOW CARD! {p} picks up a booking.",
         "YELLOW CARD! {p} goes in the book for a pull back.",
-        "YELLOW CARD! {p} is booked for dissent.",
+        "YELLOW CARD! {p} is booked, and he does not like it.",
         "YELLOW CARD! {p} - that's a yellow.",
         "YELLOW CARD! {p} gets a yellow for that tackle.",
         "YELLOW CARD! {p} booked after stopping the counter.",
@@ -872,6 +872,16 @@ _COMMENTARY = {
         "SUBSTITUTION: {t} freshen the midfield, {p} off.",
         "SUBSTITUTION: {p} is replaced after a quiet spell.",
         "SUBSTITUTION: {t} - change coming up, {p} off.",
+    ],
+
+    # v12.4: an injury change names both men in one sentence. The old code
+    # glued "  {rep} on - injury change." onto a SUB_OFF line, so it read
+    # "Saliba makes way for a teammate.  Maxence Lacroix on - injury change."
+    "SUB_INJURY": [
+        "SUBSTITUTION: {p} cannot continue - {n} comes on for {t}.",
+        "SUBSTITUTION: Injury for {t} - {p} off, {n} on.",
+        "SUBSTITUTION: {p} limps off; {n} replaces him for {t}.",
+        "SUBSTITUTION: {t} forced into a change - {n} on for the injured {p}.",
     ],
 
     "KICKOFF": [
@@ -1674,7 +1684,7 @@ _COMMENTARY_EXTRA = {
         "{p} leaves a leg in, and the whistle blows!",
         "Cheap foul from {p} in a dangerous area!",
         "{p} blocks the run illegally - free kick awarded!",
-        "{p} is late again, and the referee has had enough!",
+        "{p} is late again - the whistle goes!",
         "A trip by {p} stops the move dead!",
     ],
     "YELLOW": [
@@ -1682,7 +1692,7 @@ _COMMENTARY_EXTRA = {
         "{p} is cautioned - he will have to be careful now!",
         "Into the book goes {p}! Taking one for the team is costly!",
         "The referee shows {p} the yellow card!",
-        "{p} is walking a tightrope now - yellow card!",
+        "{p} goes into the book for that one!",
         "Booked! {p} cannot argue with that one!",
         "That is a clear yellow for {p} - he knows it too!",
         "Caution for {p}, and the crowd lets the referee know!",
@@ -3459,8 +3469,8 @@ class RealisticMatchEngine:
                 self.substitutions.append((int(round(minute)), player.name, rep.name))
                 self._sub_boost[0 if team is self.teams[0] else 1] = 1.0
                 # v11.1: injury path - the injured man is the one coming off.
-                self._add_event(minute, _pick("SUB_OFF", p=player.name, t=team.name)
-                                + "  {0} on - injury change.".format(rep.name), key=True)
+                self._add_event(minute, _pick("SUB_INJURY", p=player.name,
+                                              t=team.name, n=rep.name), key=True)
             else:
                 # v11.5: tell the truth - no subs left is different from no
                 # fit outfield replacement on the bench.

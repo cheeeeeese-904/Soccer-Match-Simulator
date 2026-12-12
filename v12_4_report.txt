@@ -165,3 +165,11 @@ j  A deflected shot that goes behind no longer says "corner" in the same
    breath as the CORNER line. The deflection line stops at "behind".
 k  A tactical foul that is not booked no longer promises "a booking and a
    free kick coming". Checked over 300 matches: no false promise left.
+l  A foul line no longer says the referee "has had enough", since the
+   foul pool does not always book. The card pool still says it.
+m  A booking line no longer says "booked for dissent" (the card comes for
+   the foul), and a first booking no longer calls the player a man
+   "walking a tightrope". Checked over 300 matches: no such line left.
+n  An injury change names both men in one sentence: "SUBSTITUTION: Injury
+   for France - Saliba off, Maxence Lacroix on." Before, a SUB_OFF line
+   was glued to "  Lacroix on - injury change."
