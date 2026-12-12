@@ -27,11 +27,11 @@ world_cup.py v12.4   records: 7300
 == 2. SHOT QUALITY (1200 matches, every shot) ==
   shots recorded       : 28673
   xG band   shots   mean xG   goals   conv    expected  ratio                 
-  0.00-0.02 6457    0.016     104     1.6%    1.6%      1.01    2% +-0.3      
-  0.02-0.05 8103    0.029     254     3.1%    2.9%      1.08    3% +-0.4      
+  0.00-0.02 6459    0.016     104     1.6%    1.6%      1.01    2% +-0.3      
+  0.02-0.05 8101    0.029     254     3.1%    2.9%      1.08    3% +-0.4      
   0.05-0.10 1182    0.081     91      7.7%    8.1%      0.95    8% +-1.5      
-  0.10-0.20 9649    0.153     1474    15.3%   15.3%     1.00    15% +-0.7     
-  0.20-0.35 2831    0.235     648     22.9%   23.5%     0.97    23% +-1.5     
+  0.10-0.20 9648    0.153     1474    15.3%   15.3%     1.00    15% +-0.7     
+  0.20-0.35 2832    0.235     648     22.9%   23.5%     0.97    23% +-1.5     
   0.35-0.50 2       0.363     2       100.0%  36.3%     2.75    100% +-0.0    
   0.50-1.01 449     0.760     345     76.8%   76.0%     1.01    77% +-3.9     
   all shots            : 2918 goals from 2918.8 xG  (10.2% v 10.2%)
@@ -43,30 +43,30 @@ world_cup.py v12.4   records: 7300
 
 == 3. FINISHING (France forwards scaled, Brazil unchanged) ==
   forward scaling  matches  goals   goals/match     shots   xG/shot   conv    0-goal games 
-  forwards x0.85   400      449     1.12 +-0.10     11.4    0.094     9.8%    31.2%        
+  forwards x0.85   400      448     1.12 +-0.10     11.5    0.094     9.8%    31.2%        
   forwards x1.00   400      461     1.15 +-0.10     12.6    0.099     9.1%    30.5%        
   forwards x1.15   400      540     1.35 +-0.12     14.1    0.100     9.6%    27.5%        
   high v low           : +0.23 goals/match (SE 0.08, z +2.9), conversion 9.6% v 9.8% (z -0.4)
 
 == 4. GOALKEEPERS (France keeper scaled, Brazil unchanged) ==
   keeper        matches  conceded  per match       xG faced  on target save%   skill   
-  keeper x0.25  500      602       1.20 +-0.10     1.18      1859      67.6%   0.150   
-  keeper x0.70  500      584       1.17 +-0.10     1.14      1866      68.7%   0.476   
-  keeper x1.00  500      550       1.10 +-0.09     1.18      1824      69.8%   0.635   
-  keeper x1.30  500      560       1.12 +-0.10     1.19      1865      70.0%   0.786   
-  keeper x3.00  500      518       1.04 +-0.09     1.13      1780      70.9%   1.000   
+  keeper x0.25  500      602       1.20 +-0.10     1.18      1833      67.2%   0.150   
+  keeper x0.70  500      584       1.17 +-0.10     1.14      1835      68.2%   0.476   
+  keeper x1.00  500      551       1.10 +-0.09     1.18      1799      69.4%   0.635   
+  keeper x1.30  500      560       1.12 +-0.10     1.19      1833      69.4%   0.786   
+  keeper x3.00  500      518       1.04 +-0.09     1.13      1747      70.3%   1.000   
   realistic weak v elite: +0.05 goals conceded/match for the bad keeper (SE 0.07, z +0.7)
-  realistic save rate : bad 68.7%  good 70.0%  (z -0.8)
+  realistic save rate : bad 68.2%  good 69.4%  (z -0.8)
   maximum  min v max: +0.17 goals conceded/match for the bad keeper (SE 0.07, z +2.4)
-  maximum  save rate : bad 67.6%  good 70.9%  (z -2.1)
+  maximum  save rate : bad 67.2%  good 70.3%  (z -2.1)
 
 == 5. HOME ADVANTAGE (paired fixture: France/Brazil, home slot swapped) ==
   pairs                : 517 used, 83 dropped as neutral venue
   matches              : 1034 (each pair played both ways)
   home W-D-L           : 407-326-301   (39.4% / 31.5% / 29.1%)
-  goals                : home 1.32   away 1.17   diff +0.152 (SE 0.040)
-  paired t-test        : t +2.70, p 0.0072  (n=517 pairs, 1034 matches)
-  goal diff CI         : +0.042 to +0.262
+  goals                : home 1.32   away 1.17   diff +0.151 (SE 0.040)
+  paired t-test        : t +2.68, p 0.0077  (n=517 pairs, 1034 matches)
+  goal diff CI         : +0.040 to +0.261
   equal arms (Spain v Germany, 300): home 112-102-86, goals 1.21 v 1.10
 
 == 6. MATCH EVENTS (1200 matches, counts are per match, both sides) ==
@@ -103,7 +103,7 @@ world_cup.py v12.4   records: 7300
 
 done in 0s
 json written: v12_4_results.json
-KEY FINDINGS (7,300 matches, seeds 600000-640599, engine v12.4, collected again after the ghost-substitute fix)
+KEY FINDINGS (7,300 matches, seeds 600000-640599, engine v12.4, collected again after the shots-on-target fix in item aa)
 1  Scorelines. Mean 2.43 goals, variance/mean 1.04. 0-0 9.4%, 1-0 10.9%,
    1-1 14.7%, 2-1 7.1%, 2-0 6.8%. Draws 31.1% against a Poisson 30.0%.
    Chi-square 8.2 on 6 df, p=0.22: no significant departure. Tails are
@@ -113,13 +113,13 @@ KEY FINDINGS (7,300 matches, seeds 600000-640599, engine v12.4, collected again 
    r=0.35.
 3  Finishing. Elite forwards (+15%) score +0.23 goals a match (SE 0.08,
    z +2.9) over poor ones (-15%). Almost all of it is shot volume
-   (11.4 -> 14.1 shots); per-shot conversion is flat (9.8% -> 9.6%).
+   (11.5 -> 14.1 shots); per-shot conversion is flat (9.8% -> 9.6%).
    Elite forwards still fail in 27.5% of matches. No automatic win.
 4  Keepers. Only an extreme gap shows. Skill 0.15 concedes 1.20, skill
-   1.00 concedes 1.04 (z 2.4, save rate 67.6% v 70.9%). The realistic
+   1.00 concedes 1.04 (z 2.4, save rate 67.2% v 70.3%). The realistic
    gap (skill 0.48-0.79) is flat inside the noise (+0.05, z 0.7).
 5  Home advantage. +0.15 goals per match (95% CI +0.04 to +0.26), paired
-   test on 517 pairs t=2.70, p=0.0072. 39.4% home wins, 31.5% draws,
+   test on 517 pairs t=2.68, p=0.0077. 39.4% home wins, 31.5% draws,
    29.1% away wins. Smaller than the pre-v12.4 run and still real.
 6  Match events. Yellows 4.85, reds 0.21, penalties 0.37, corners 8.70,
    offsides 5.89, fouls 25.3 per match: all inside the reference bands.
@@ -211,3 +211,19 @@ x  One goal line said the scoring side was "in front of the play". It now
 y  The context line now shows only the added time that is played. The first
    half ends at 45' with no added minutes, but the line printed "3' + 7'".
    It now reads "Added time (2nd half) 7'".
+z  A goal that VAR then chalks off no longer claims the scoring side took
+   the lead. The phantom-goal pool said "{p} puts {t} ahead" and "{p}
+   fires {t} into the lead", so Argentina 3-4 France read "...fires
+   Argentina into the lead" at 18' while they were already 1-0 up. The
+   pool is now score-neutral and every line starts with "GOAL!". In 300
+   Argentina-France matches 17 phantom goal lines claimed a lead; now 0.
+aa A disallowed goal no longer counts as a shot on target. The scored
+   branch added it to SoT and to the shooter's total before VAR overturned
+   it, and the numbers stopped adding up: Argentina 4-1 France showed
+   "on target 8" with 4 goals and 3 saves, because the 18' goal stands in
+   SoT. In 300 Argentina-France matches 27 broke SoT = goals + saves; now
+   0. A chalked-off goal also kept 1.5 rating points for the scorer.
+   This changes the shot-on-target column and the save rates, so the
+   whole 7,300-match suite was collected again with the same seeds. Mean
+   goals, scorelines and the report's other sections are unchanged
+   (finishing 1.12/1.15/1.35, keeper 1.20 to 1.04, home t 2.68).

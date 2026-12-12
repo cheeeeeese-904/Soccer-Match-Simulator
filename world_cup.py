@@ -1456,11 +1456,17 @@ _COMMENTARY = {
     # broadcast announces it first, then the review cuts it down. Previously
     # the overturn branch returned before the goal line, so a phantom goal read
     # "VAR reviewing that... no goal" with nothing to review.
+    # v12.4: this pool is used for a goal that is then chalked off, and it can
+    # happen at any scoreline.  Two lines said the side took the lead ("puts
+    # {t} ahead", "fires {t} into the lead"), which is false when the scorer's
+    # side already led - Argentina 4-1 France, 18': 1-0 up, "fires Argentina
+    # into the lead".  Keep the lines score-neutral, and give every one the
+    # GOAL! tag like the other goal pools.
     "GOAL_PHANTOM": [
-        "GOAL! {p} puts {t} ahead! ... wait - the flag is up!",
-        "{p} fires {t} into the lead! ... but it may not count!",
+        "GOAL! {p} scores for {t}! ... wait - the flag is up!",
+        "GOAL! {p} finds the net for {t}! ... but it may not count!",
         "GOAL! {p}! ... hold on, the linesman is flagging!",
-        "{p} scores for {t}! But VAR is checking...",
+        "GOAL! {p} scores for {t}! But VAR is checking...",
     ],
 
     # ---- offside in open play (v7.3) ----
@@ -5528,6 +5534,13 @@ class RealisticMatchEngine:
             self.goals[team_idx] -= 1
             self.goal_times[team_idx].pop()
             self._shot_outcome = None
+            # v12.4: a goal chalked off is not a shot on target.  The scored
+            # branch above had already added it to SoT and to the shooter's
+            # total, so the table stopped adding up (SoT = goals + saves) and
+            # the scorer kept the rating credit.  Argentina 4-1 France read
+            # "on target 8" with 4 goals and 3 saves: the 18' VAR goal.
+            self.sot[team_idx] = max(0, self.sot[team_idx] - 1)
+            shooter.shots_on_target = max(0, shooter.shots_on_target - 1)
             self.var_checks.append((int(round(minute)), team_idx, True))
             # v10.4: announce the goal on the pitch BEFORE the review so the
             # disallowed goal reads like a broadcast, not a phantom review.
