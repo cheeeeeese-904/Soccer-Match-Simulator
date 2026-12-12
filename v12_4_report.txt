@@ -193,3 +193,12 @@ t  Every open-play, header, equaliser and goal-that-pulls-one-back line
    now starts with "GOAL!". 27 of those lines did not, so 84 of 662 goal
    lines in 300 Finals had no tag. Now 0 of 662. Some goals read like a
    normal passage of play before this.
+u  A booking is printed before the injury and substitution lines of the
+   same foul. The card roll sits after the injury check, so a card named a
+   man the physio had already taken off: Otamendi was booked at 34' two
+   lines after Balerdi replaced him. The card line is now placed at its own
+   slot instead, so the roll order is untouched and the data still
+   reproduces. 11 card-plus-forced-sub moments in 600 Finals, 0 printed
+   after the sub.
+v  A shot off the post no longer reads "Frame of the goal again!" on the
+   first hit. The line promised a repeat that had not happened.

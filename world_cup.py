@@ -1658,7 +1658,7 @@ _COMMENTARY_EXTRA = {
         "The post saves the keeper - {p} cannot believe it!",
         "Rattles the frame! {p} was millimetres from a goal!",
         "{p} hits the post! The sound tells the story!",
-        "Frame of the goal again! {p} is cursed today!",
+        "Off the frame of the goal! {p} is cursed today!",
         "It strikes the woodwork and bounces clear - agonising for {p}!",
     ],
     "HEADER_MISS": [
@@ -4339,6 +4339,7 @@ class RealisticMatchEngine:
                     booked = stats.bernoulli.rvs(self._booking_chance(0.97 * (1.3 - self.referee_strictness), fouler))
                     self._add_event(minute, _pick("PROFESSIONAL_FOUL_BOOKING" if booked else "PROFESSIONAL_FOUL",
                                                   p=fname, t=opponent.name, o=team.name), key=False)
+                card_slot = len(self.events)
                 self._check_injury(opponent, fouler, minute, force_p=0.015)
                 if booked:
                     self.cards[1 - team_idx] += 1
@@ -4347,9 +4348,9 @@ class RealisticMatchEngine:
                         self._last_yellow_min[1 - team_idx] = minute
                     if fouler and fouler.yellow_cards >= 2:
                         self._send_off(opponent, fouler, minute, 1 - team_idx)
-                        self._add_event(minute, _pick("SECOND_YELLOW", p=fname, t=opponent.name, o=team.name))
+                        self._add_event(minute, _pick("SECOND_YELLOW", p=fname, t=opponent.name, o=team.name), insert_at=card_slot)
                     else:
-                        self._add_event(minute, _pick("YELLOW", p=fname, t=opponent.name, o=team.name))
+                        self._add_event(minute, _pick("YELLOW", p=fname, t=opponent.name, o=team.name), insert_at=card_slot)
                 self._handle_foul_kick(team, opponent, team_idx, minute, form, motiv,
                                        stage_mod, red, red_min, phase, current, in_box=fb_in_box)
                 ball_lost = True
@@ -4369,6 +4370,7 @@ class RealisticMatchEngine:
                 self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
                 self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
+                card_slot = len(self.events)
                 self._check_injury(opponent, fouler, minute, force_p=0.012)
                 # v10.6: 0.11 (from 0.07) - the benchmark booked only 2.7 men a
                 # game against a real ~3.5, because most yellows come from this
@@ -4383,9 +4385,9 @@ class RealisticMatchEngine:
                         self._last_yellow_min[1 - team_idx] = minute
                     if fouler and fouler.yellow_cards >= 2:
                         self._send_off(opponent, fouler, minute, 1 - team_idx)
-                        self._add_event(minute, _pick("SECOND_YELLOW", p=fname, t=opponent.name, o=team.name))
+                        self._add_event(minute, _pick("SECOND_YELLOW", p=fname, t=opponent.name, o=team.name), insert_at=card_slot)
                     else:
-                        self._add_event(minute, _pick("YELLOW", p=fname, t=opponent.name, o=team.name))
+                        self._add_event(minute, _pick("YELLOW", p=fname, t=opponent.name, o=team.name), insert_at=card_slot)
                 self._handle_foul_kick(team, opponent, team_idx, minute, form, motiv,
                                        stage_mod, red, red_min, phase, current)
                 ball_lost = True
@@ -4454,6 +4456,7 @@ class RealisticMatchEngine:
                 self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
                 self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
+                card_slot = len(self.events)
                 self._check_injury(opponent, fouler, minute, force_p=0.012)
                 if stats.bernoulli.rvs(self._booking_chance(0.086, fouler)):
                     self.cards[1 - team_idx] += 1
@@ -4462,9 +4465,9 @@ class RealisticMatchEngine:
                         self._last_yellow_min[1 - team_idx] = minute
                     if fouler and fouler.yellow_cards >= 2:
                         self._send_off(opponent, fouler, minute, 1 - team_idx)
-                        self._add_event(minute, _pick("SECOND_YELLOW", p=fname, t=opponent.name, o=team.name))
+                        self._add_event(minute, _pick("SECOND_YELLOW", p=fname, t=opponent.name, o=team.name), insert_at=card_slot)
                     else:
-                        self._add_event(minute, _pick("YELLOW", p=fname, t=opponent.name, o=team.name))
+                        self._add_event(minute, _pick("YELLOW", p=fname, t=opponent.name, o=team.name), insert_at=card_slot)
                 self._handle_foul_kick(team, opponent, team_idx, minute, form, motiv,
                                        stage_mod, red, red_min, phase, current)
                 ball_lost = True
@@ -6226,7 +6229,12 @@ class RealisticMatchEngine:
         self.extra_reds[team_idx] += 1
         self.red_card_log.append((int(round(minute)), player.name, team.name))
 
-    def _add_event(self, minute, text, key=True):
+    def _add_event(self, minute, text, key=True, insert_at=None):
+        """v12.4: `insert_at` puts an event back at an earlier slot. A foul that
+        also hurts a man is booked AFTER the injury and substitution lines were
+        written, so the card named a player who had already left the pitch.
+        The booking roll must stay where it is, or the match stream changes,
+        so the line is placed at the slot it belongs to instead."""
         m = int(round(minute))
         # v10.x: first-half stoppage time (45'00"-45'59") sits before the whistle -
         # label it "45'" not "46'", so it can't read as a second-half event
@@ -6238,7 +6246,10 @@ class RealisticMatchEngine:
             recent = [t for _, t in self.events[-24:]]
             if recent.count(text) >= 2:
                 return
-        self.events.append((m, text))
+        if insert_at is not None and 0 <= insert_at <= len(self.events):
+            self.events.insert(insert_at, (m, text))
+        else:
+            self.events.append((m, text))
         if key:
             self.key_events.append((m, text))
 
