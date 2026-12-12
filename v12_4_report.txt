@@ -6,128 +6,127 @@ world_cup.py v12.4   records: 7300
   strength    1200 matches   seeds 640000-640299   arms strong_home, strong_away, strong_home_swap, equal
 
 == 1. SCORELINES (1200 matches, France v Brazil, level Elo) ==
-  goals/match          : 2.43   sd 1.60   variance/mean 1.05
+  goals/match          : 2.43   sd 1.59   variance/mean 1.04
   Poisson reference    : total 2.43  (each side 1.22)
   score     n       share     Poisson   diff      
-  0-0       118     9.8%      8.8%      +12.6     
-  1-0       127     10.6%     10.7%     -1.2      
-  1-1       177     14.8%     13.0%     +21.1     
-  2-1       92      7.7%      7.9%      -2.8      
-  2-0       81      6.8%      6.5%      +3.1      
-  0-1       116     9.7%      10.7%     -12.2     
-  1-2       83      6.9%      7.9%      -11.8     
-  0-2       66      5.5%      6.5%      -11.9     
-  total-goal chi-square: 7.3 on 6 df (p 0.290)  [7 means 7+]
-  share of matches     : 0-0 9.8%  1-0 10.6%  1-1 14.8%  2-1 7.7%  2-0 6.8%  draws 31.5%
+  0-0       113     9.4%      8.8%      +7.5      
+  1-0       131     10.9%     10.7%     +2.8      
+  1-1       176     14.7%     13.0%     +20.1     
+  2-1       85      7.1%      7.9%      -9.8      
+  2-0       82      6.8%      6.5%      +4.0      
+  0-1       119     9.9%      10.7%     -9.2      
+  1-2       84      7.0%      7.9%      -10.8     
+  0-2       70      5.8%      6.5%      -8.0      
+  total-goal chi-square: 8.2 on 6 df (p 0.223)  [7 means 7+]
+  share of matches     : 0-0 9.4%  1-0 10.9%  1-1 14.7%  2-1 7.1%  2-0 6.8%  draws 31.1%
   P(total >= 6)        : 52 matches (4.33%)
-  P(total >= 7)        : 14 matches (1.17%)
+  P(total >= 7)        : 13 matches (1.08%)
   P(total >= 8)        : 3 matches (0.25%)
   biggest wins         : 7-0 (seed 600157), 7-0 (seed 601185), 6-3 (seed 600154), 6-0 (seed 600579), 4-5 (seed 600018)
 
 == 2. SHOT QUALITY (1200 matches, every shot) ==
-  shots recorded       : 28655
+  shots recorded       : 28673
   xG band   shots   mean xG   goals   conv    expected  ratio                 
-  0.00-0.02 6488    0.016     105     1.6%    1.6%      1.02    2% +-0.3      
-  0.02-0.05 8101    0.029     254     3.1%    2.9%      1.08    3% +-0.4      
-  0.05-0.10 1173    0.081     90      7.7%    8.1%      0.95    8% +-1.5      
-  0.10-0.20 9638    0.153     1479    15.3%   15.3%     1.00    15% +-0.7     
-  0.20-0.35 2806    0.235     644     23.0%   23.5%     0.98    23% +-1.6     
+  0.00-0.02 6457    0.016     104     1.6%    1.6%      1.01    2% +-0.3      
+  0.02-0.05 8103    0.029     254     3.1%    2.9%      1.08    3% +-0.4      
+  0.05-0.10 1182    0.081     91      7.7%    8.1%      0.95    8% +-1.5      
+  0.10-0.20 9649    0.153     1474    15.3%   15.3%     1.00    15% +-0.7     
+  0.20-0.35 2831    0.235     648     22.9%   23.5%     0.97    23% +-1.5     
   0.35-0.50 2       0.363     2       100.0%  36.3%     2.75    100% +-0.0    
-  0.50-1.01 447     0.760     345     77.2%   76.0%     1.02    77% +-3.9     
-  all shots            : 2919 goals from 2910.2 xG  (10.2% v 10.2%)
+  0.50-1.01 449     0.760     345     76.8%   76.0%     1.01    77% +-3.9     
+  all shots            : 2918 goals from 2918.8 xG  (10.2% v 10.2%)
   Brier score          : 0.0785  (lower is better)
-  matched to goals     : 2919 of 2919 league goals
+  matched to goals     : 2918 of 2918 league goals
   conversion rises with quality: yes  (bands with <30 shots skipped)
   team-match xG v goals: r = 0.35
-  team-match means     : xG 1.21   goals 1.22
+  team-match means     : xG 1.22   goals 1.22
 
 == 3. FINISHING (France forwards scaled, Brazil unchanged) ==
   forward scaling  matches  goals   goals/match     shots   xG/shot   conv    0-goal games 
-  forwards x0.85   400      448     1.12 +-0.10     11.4    0.095     9.8%    31.5%        
-  forwards x1.00   400      463     1.16 +-0.10     12.7    0.099     9.1%    29.8%        
-  forwards x1.15   400      543     1.36 +-0.12     14.1    0.101     9.6%    27.0%        
-  high v low           : +0.24 goals/match (SE 0.08, z +3.0), conversion 9.6% v 9.8% (z -0.3)
+  forwards x0.85   400      449     1.12 +-0.10     11.4    0.094     9.8%    31.2%        
+  forwards x1.00   400      461     1.15 +-0.10     12.6    0.099     9.1%    30.5%        
+  forwards x1.15   400      540     1.35 +-0.12     14.1    0.100     9.6%    27.5%        
+  high v low           : +0.23 goals/match (SE 0.08, z +2.9), conversion 9.6% v 9.8% (z -0.4)
 
 == 4. GOALKEEPERS (France keeper scaled, Brazil unchanged) ==
   keeper        matches  conceded  per match       xG faced  on target save%   skill   
-  keeper x0.25  500      605       1.21 +-0.10     1.18      1878      67.8%   0.150   
-  keeper x0.70  500      583       1.17 +-0.10     1.14      1846      68.4%   0.476   
-  keeper x1.00  500      553       1.11 +-0.09     1.18      1829      69.8%   0.635   
-  keeper x1.30  500      567       1.13 +-0.09     1.19      1876      69.8%   0.786   
-  keeper x3.00  500      518       1.04 +-0.09     1.14      1782      70.9%   1.000   
-  realistic weak v elite: +0.03 goals conceded/match for the bad keeper (SE 0.07, z +0.5)
-  realistic save rate : bad 68.4%  good 69.8%  (z -0.9)
-  maximum  min v max: +0.17 goals conceded/match for the bad keeper (SE 0.07, z +2.5)
-  maximum  save rate : bad 67.8%  good 70.9%  (z -2.1)
+  keeper x0.25  500      602       1.20 +-0.10     1.18      1859      67.6%   0.150   
+  keeper x0.70  500      584       1.17 +-0.10     1.14      1866      68.7%   0.476   
+  keeper x1.00  500      550       1.10 +-0.09     1.18      1824      69.8%   0.635   
+  keeper x1.30  500      560       1.12 +-0.10     1.19      1865      70.0%   0.786   
+  keeper x3.00  500      518       1.04 +-0.09     1.13      1780      70.9%   1.000   
+  realistic weak v elite: +0.05 goals conceded/match for the bad keeper (SE 0.07, z +0.7)
+  realistic save rate : bad 68.7%  good 70.0%  (z -0.8)
+  maximum  min v max: +0.17 goals conceded/match for the bad keeper (SE 0.07, z +2.4)
+  maximum  save rate : bad 67.6%  good 70.9%  (z -2.1)
 
 == 5. HOME ADVANTAGE (paired fixture: France/Brazil, home slot swapped) ==
   pairs                : 517 used, 83 dropped as neutral venue
   matches              : 1034 (each pair played both ways)
-  home W-D-L           : 407-322-305   (39.4% / 31.1% / 29.5%)
-  goals                : home 1.31   away 1.17   diff +0.144 (SE 0.039)
-  paired t-test        : t +2.59, p 0.0099  (n=517 pairs, 1034 matches)
-  goal diff CI         : +0.035 to +0.253
-  equal arms (Spain v Germany, 300): home 113-102-85, goals 1.24 v 1.11
+  home W-D-L           : 407-326-301   (39.4% / 31.5% / 29.1%)
+  goals                : home 1.32   away 1.17   diff +0.152 (SE 0.040)
+  paired t-test        : t +2.70, p 0.0072  (n=517 pairs, 1034 matches)
+  goal diff CI         : +0.042 to +0.262
+  equal arms (Spain v Germany, 300): home 112-102-86, goals 1.21 v 1.10
 
 == 6. MATCH EVENTS (1200 matches, counts are per match, both sides) ==
   event             mean    sd      p50    p95     max   zero   ref      flag   
-  yellows           4.87    2.18    5      9.0     13    1%     3.0-5.5  PASS   
+  yellows           4.85    2.16    5      9.0     13    1%     3.0-5.5  PASS   
   reds              0.21    0.46    0      1.0     3     81%    0.1-0.3  PASS   
-  pens              0.37    0.59    0      2.0     3     68%    0.1-0.4  PASS   
-  corners           8.65    3.01    8      14.0    19    0%     8.0-12.5 PASS   
-  offsides          5.89    1.84    6      9.0     12    0%     2.5-6.5  PASS   
-  fouls             25.27   5.05    25     34.0    40    0%     16.0-27.0PASS   
+  pens              0.37    0.59    0      1.0     3     68%    0.1-0.4  PASS   
+  corners           8.70    3.04    8      14.0    19    0%     8.0-12.5 PASS   
+  offsides          5.89    1.83    6      9.0     12    0%     2.5-6.5  PASS   
+  fouls             25.27   5.02    25     33.0    40    0%     16.0-27.0PASS   
   injuries          1.26    1.12    1      3.0     6     29%    0.2-1.7  PASS   
-  injuries_serious  0.35    0.58    0      1.0     4     70%    0.1-0.4  PASS   
-  injuries_minor    0.91    0.96    1      3.0     5     40%    0.2-1.3  PASS   
-  penalties            : 447 taken, 345 scored (77.2%)
+  injuries_serious  0.35    0.59    0      1.0     3     70%    0.1-0.4  PASS   
+  injuries_minor    0.91    0.96    1      3.0     5     41%    0.2-1.3  PASS   
+  penalties            : 449 taken, 345 scored (76.8%)
   substitutions/match  : 8.33
   fouls per yellow     : 5.2
-  correlations         : shots-goals r 0.33, shots-on-target-goals r 0.56, shots-corners r 0.23, fouls-cards r 0.53
+  correlations         : shots-goals r 0.31, shots-on-target-goals r 0.56, shots-corners r 0.24, fouls-cards r 0.54
   outliers:
-    cards >= 9        71 (5.9%)  seeds 600015, 600039, 600054, 600070, 600090, 600122
+    cards >= 9        65 (5.4%)  seeds 600015, 600039, 600044, 600054, 600070, 600090
     corners >= 20      0 (0.0%)  seeds 
     offsides >= 12     1 (0.1%)  seeds 600690
-    penalties >= 2    61 (5.1%)  seeds 600013, 600017, 600018, 600043, 600055, 600105
+    penalties >= 2    59 (4.9%)  seeds 600013, 600017, 600018, 600043, 600055, 600119
     injuries >= 2    445 (37.1%)  seeds 600000, 600003, 600005, 600008, 600014, 600017
 
 == 7. STRENGTH REPORTING (stronger side's W-D-L, paired fixture) ==
   fixture                         matches  stronger W-D-L  win%    goals         
-  strong side at home             300      179-77-44       59.7%   1.65 v 0.75   
-  strong side away                300      130-96-74       43.3%   1.46 v 0.97   
-  same squads, strong side home   300      143-90-67       47.7%   1.55 v 0.96   
-  equal                           300      113-102-85      37.7%   1.24 v 1.11   
+  strong side at home             300      179-78-43       59.7%   1.65 v 0.75   
+  strong side away                300      133-93-74       44.3%   1.47 v 0.95   
+  same squads, strong side home   300      143-92-65       47.7%   1.55 v 0.94   
+  equal                           300      112-102-86      37.3%   1.21 v 1.10   
   note: 'slot0 W-D-L' in the JSON is goals1 v goals2, the old reading.
-  away row, old reading: 74-96-130 -> stronger side: 130-96-74
-  paired home/away     : strong at home 179-77-44, strong away 143-90-67
+  away row, old reading: 74-93-133 -> stronger side: 133-93-74
+  paired home/away     : strong at home 179-78-43, strong away 143-92-65
 
 done in 0s
 json written: v12_4_results.json
-
-KEY FINDINGS (7,300 matches, seeds 600000-640599, engine v12.4)
-1  Scorelines. Mean 2.43 goals, variance/mean 1.05. 0-0 9.8%, 1-0 10.6%,
-   1-1 14.8%, 2-1 7.7%, 2-0 6.8%. Draws 31.5% against a Poisson 30.0%.
-   Chi-square 7.3 on 6 df, p=0.29: no significant departure. Tails are
+KEY FINDINGS (7,300 matches, seeds 600000-640599, engine v12.4, collected again after the ghost-substitute fix)
+1  Scorelines. Mean 2.43 goals, variance/mean 1.04. 0-0 9.4%, 1-0 10.9%,
+   1-1 14.7%, 2-1 7.1%, 2-0 6.8%. Draws 31.1% against a Poisson 30.0%.
+   Chi-square 8.2 on 6 df, p=0.22: no significant departure. Tails are
    sane: 4.3% of matches reach 6+ goals, 0.25% reach 8+.
-2  Shot quality. Calibrated. 2,919 goals from 2,910 xG (10.2% v 10.2%),
+2  Shot quality. Calibrated. 2,918 goals from 2,918.8 xG (10.2% v 10.2%),
    Brier 0.078, conversion rises with every band, team-match xG-goals
    r=0.35.
-3  Finishing. Elite forwards (+15%) score +0.24 goals a match (SE 0.08,
-   z +3.0) over poor ones (-15%). Almost all of it is shot volume
+3  Finishing. Elite forwards (+15%) score +0.23 goals a match (SE 0.08,
+   z +2.9) over poor ones (-15%). Almost all of it is shot volume
    (11.4 -> 14.1 shots); per-shot conversion is flat (9.8% -> 9.6%).
-   Elite forwards still fail in 27% of matches. No automatic win.
-4  Keepers. Only an extreme gap shows. Skill 0.15 concedes 1.21, skill
-   1.00 concedes 1.04 (z 2.5, save rate 67.8% v 70.9%). The realistic
-   gap (skill 0.48-0.79) is flat inside the noise.
-5  Home advantage. +0.14 goals per match (95% CI +0.04 to +0.25), paired
-   test on 517 pairs t=2.59, p=0.0099. 39.4% home wins, 31.1% draws,
-   29.5% away wins. Smaller than the pre-v12.4 run and still real.
-6  Match events. Yellows 4.87, reds 0.21, penalties 0.37, corners 8.65,
+   Elite forwards still fail in 27.5% of matches. No automatic win.
+4  Keepers. Only an extreme gap shows. Skill 0.15 concedes 1.20, skill
+   1.00 concedes 1.04 (z 2.4, save rate 67.6% v 70.9%). The realistic
+   gap (skill 0.48-0.79) is flat inside the noise (+0.05, z 0.7).
+5  Home advantage. +0.15 goals per match (95% CI +0.04 to +0.26), paired
+   test on 517 pairs t=2.70, p=0.0072. 39.4% home wins, 31.5% draws,
+   29.1% away wins. Smaller than the pre-v12.4 run and still real.
+6  Match events. Yellows 4.85, reds 0.21, penalties 0.37, corners 8.70,
    offsides 5.89, fouls 25.3 per match: all inside the reference bands.
-   Penalty conversion 77.2%. Injuries 1.26 a match = 0.35 forced off plus
+   Penalty conversion 76.8%. Injuries 1.26 a match = 0.35 forced off plus
    0.91 knocks played on. No event problem found.
-7  Strength reporting. Stronger side's W-D-L: 59.7% at home, 43.3% away,
-   37.7% in the equal fixture. The away row is no longer read backwards.
+7  Strength reporting. Stronger side's W-D-L: 59.7% at home, 44.3% away,
+   37.3% in the equal fixture. The away row is no longer read backwards.
 
 ENGINE CHANGES IN v12.4
 a  Pre-match xG recalibrated. It now falls for two strong sides and rises
@@ -173,3 +172,15 @@ m  A booking line no longer says "booked for dissent" (the card comes for
 n  An injury change names both men in one sentence: "SUBSTITUTION: Injury
    for France - Saliba off, Maxence Lacroix on." Before, a SUB_OFF line
    was glued to "  Lacroix on - injury change."
+o  A substitute who is himself taken off later no longer plays on. He was
+   in both the "on" and the "off" list, and the "on" check won. In 200
+   matches 19 events named a man who had already left the pitch. Now 0 in
+   300. This is the one change in v12.4 that moves match results: 7% of
+   the old records changed, so the whole 7,300-match suite was collected
+   again with the same seeds.
+p  A converted penalty now starts with "GOAL!" like every other goal. One
+   of the three penalty-goal lines did not.
+q  The penalty award no longer says the appeals were "waved down" and then
+   gives the penalty in the same line.
+r  The injury list now shows the same minute as the commentary. An injury
+   at 45'40" read 46' in the list and 45' in the text.

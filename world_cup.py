@@ -760,7 +760,7 @@ _COMMENTARY = {
         "PENALTY! The ref has no doubt - it's a penalty to {t}!",
         "PENALTY! {p} is brought down and the referee points to the spot!",
         "PENALTY! A clear foul - {t} will take it from the spot!",
-        "PENALTY! The appeals are waved down - no, the referee points to the spot, penalty to {t}!",
+        "PENALTY! The appeals are loud - and the referee points to the spot, penalty to {t}!",
         "PENALTY! {o} protest, but the decision stands - a spot kick for {t}!",
     ],
 
@@ -2038,9 +2038,9 @@ _COMMENTARY_EXTRA_V112 = {
         "{p} misses from twelve yards - the chance is gone!",
     ],
     "PENALTY_GOAL": [
-        "Buried! {p} sends the keeper the wrong way.",
-        "{p} keeps his nerve from the spot!",
-        "No mistake from {p} - low and hard into the corner.",
+        "GOAL! Buried - {p} sends the keeper the wrong way.",
+        "GOAL! {p} keeps his nerve from the spot!",
+        "GOAL! No mistake from {p} - low and hard into the corner.",
     ],
     "TEAM_TALK_SMASHING": [
         "{t} come out for the second half with the game in hand.",
@@ -3414,6 +3414,17 @@ class RealisticMatchEngine:
     # INJURIES (v7.0)
     # ------------------------------------------------------------------
 
+    def _injury_minute(self, minute):
+        """v12.4: the injury list must show the same minute as the commentary.
+
+        _add_event prints first-half stoppage time as 45', so an injury at
+        45'40" used to read 46' in the list and 45' in the text.
+        """
+        m = int(round(minute))
+        if m == 46 and minute <= 46.0 and not getattr(self, "second_half_kickoff", False):
+            m = 45
+        return m
+
     def _check_injury(self, team, player, minute, force_p=0.0, knocks=True):
         """Roll for an injury on a heavy challenge / foul / fatigue dip.
 
@@ -3446,7 +3457,7 @@ class RealisticMatchEngine:
             player.matches_out = random.randint(2, 5)
             player.minor_knock = int(round(minute))
             player.career_injuries += 1
-            self.injuries.append((int(round(minute)), team.name, player.name, "serious"))
+            self.injuries.append((self._injury_minute(minute), team.name, player.name, "serious"))
             self._add_event(minute, _pick("INJURY_SERIOUS", p=player.name, t=team.name), key=False)
             # v7.3: the manager is forced into an immediate change - it plays out
             # live. Still counts toward max_subs: if all changes are used the
@@ -3484,7 +3495,7 @@ class RealisticMatchEngine:
             # minor: plays on but visibly hampered
             player.minor_knock = int(round(minute))
             player.niggles += 1
-            self.injuries.append((int(round(minute)), team.name, player.name, "minor"))
+            self.injuries.append((self._injury_minute(minute), team.name, player.name, "minor"))
             self._add_event(minute, _pick("INJURY_MINOR", p=player.name, t=team.name), key=False)
             if random.random() < 0.35:
                 self._add_event(minute, _pick("INJURY_RECOVER", p=player.name, t=team.name), key=False)
@@ -6907,7 +6918,10 @@ class Team:
         on = {e[2] for e in self.subs_events}
         pitch = [p for p in self.players[:11] if p.name not in off and p.name not in self.unavailable]
         for p in self.players[11:]:
-            if p.name in on and p.name not in self.unavailable:
+            # v12.4: a substitute who was himself taken off later (a sub hurt at
+            # 46' after coming on at 12') is in both sets. The off check must
+            # win, or he keeps fouling and shooting after he has left the pitch.
+            if p.name in on and p.name not in off and p.name not in self.unavailable:
                 pitch.append(p)
         return pitch
 
