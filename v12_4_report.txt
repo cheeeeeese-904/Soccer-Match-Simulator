@@ -143,3 +143,17 @@ c  Every corner is narrated once, from the real count, and "another" is
    line in all 200 test matches.
 d  Goal of the match no longer prints the xG of a goal under 0.05; it
    reads "a rare strike" instead.
+e  One booking is narrated once. A professional-foul line no longer says
+   "booked" and then prints the card line as well; the card line carries
+   the news. Second yellows still get their own red-card line.
+f  Goal lines no longer carry the scorer's role after the assist name
+   (it read "assisted by Messi (Complete Forward)"). The phase tag now
+   comes before the assist: "(0.16 xG) [settled final third] assisted by
+   Messi".
+g  Best Defender award: a midfielder who concedes is now penalised 3 pts
+   per goal. A 0-5 loser cannot win it on tackle volume alone. Over 1,200
+   matched tests the winner's side conceded 4+ in 0.25% of games.
+h  Attendance: a neutral fixture is now gated by the host tournament
+   venue, not by either side's home ground. A World Cup Final draws
+   64k-80k (mean 71.6k) instead of 36.6k. The random draw is unchanged,
+   so the 7,300-match data set still reproduces exactly.

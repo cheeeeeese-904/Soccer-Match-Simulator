@@ -1191,8 +1191,8 @@ _COMMENTARY = {
     ],
 
     "PROFESSIONAL_FOUL_BOOKING": [
-        "A tactical foul from {p} - he ends the danger but it's a booking.",
-        "A cynical foul by {p} - smart, ugly defending, and the referee books him.",
+        "A tactical foul from {p} - he ends the danger and knows what is coming.",
+        "A cynical foul by {p} - smart, ugly defending, and the referee has seen it.",
     ],
 
     "TIME_WASTING": [
@@ -3525,12 +3525,17 @@ class RealisticMatchEngine:
         clubs pull bigger gates; the occasion colours the opening narration.
         """
         base_cap = max(getattr(team1, "capacity", 0), getattr(team2, "capacity", 0))
-        if base_cap <= 0:
+        venue_caps = {"Group Stage": 46000, "Round of 16": 52000,
+                      "Quarter-final": 58000, "Semi-final": 68000, "Final": 82000}
+        # v12.4: a neutral venue is not either side's home ground, so the host
+        # tournament's capacity sets the gate. A World Cup Final used to draw
+        # the home side's ~42k instead of a full tournament stadium. It makes
+        # the same single random draw as before, so the match stream is
+        # unchanged for sides with no stadium of their own.
+        if self.neutral_venue or base_cap <= 0:
             # v10.x: national sides have no club stadium - the host nation's
             # tournament venues scale with the occasion instead of a flat 15k,
             # so a group dead rubber and the final no longer share a 12k gate.
-            venue_caps = {"Group Stage": 46000, "Round of 16": 52000,
-                          "Quarter-final": 58000, "Semi-final": 68000, "Final": 82000}
             base_cap = venue_caps.get(stage, 56000) + int(random.gauss(0, 4000))
         fill = np.clip(0.72 + self.importance * 0.18 + self.derby * 0.06 -
                        np.abs(team1.elo - team2.elo) * 0.00006, 0.55, 1.0)
@@ -4293,6 +4298,11 @@ class RealisticMatchEngine:
                              current.position in ("ST", "LW", "RW") and
                              self._position_distance(current) < 0.35 and
                              random.random() < 0.032)
+                # v12.4: the professional-foul line no longer says "booked" -
+                # the YELLOW CARD event below announces the card itself, so
+                # one booking is not narrated twice. The line is still drawn
+                # on the same roll either way, which keeps the match stream
+                # (and the seeded test data) unchanged.
                 if fb_in_box:
                     self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
                     booked = stats.bernoulli.rvs(self._booking_chance(0.20 * (1.3 - self.referee_strictness), fouler))
@@ -5532,7 +5542,10 @@ class RealisticMatchEngine:
         # teammate" attribution - if nobody played the ball (won it solo,
         # carried it himself, or a rebound fell to him), the goal is unassisted.
         assist_str = " assisted by {0}".format(assist.name) if assist else ""
-        role_str = " ({0})".format(shooter.role) if shooter.role else ""
+        # v12.4: the scorer's role used to be printed after the assist line,
+        # so it read as if it belonged to the man who passed ("assisted by
+        # Messi (Complete Forward)"). The goal line already names the scorer,
+        # so the role is dropped here.
         desc = SHOT_DESC.get(shot_type, "")
         if is_own_goal:
             goal_line = _pick("OWN_GOAL", p=og_scorer.name, t=team.name, o=opponent.name)
@@ -5541,17 +5554,17 @@ class RealisticMatchEngine:
             goal_line = _pick("PENALTY_GOAL", p=shooter.name, t=team.name, o=opponent.name,
                               d=desc, desc=desc)
             self._add_event(goal_minute,
-                "{0} ({1:.2f} xG){2}{3}{4}".format(goal_line, final_xg, assist_str, pht, role_str))
+                "{0} ({1:.2f} xG){2}{3}".format(goal_line, final_xg, pht, assist_str))
         elif set_piece and shot_type == "free_kick":
             goal_line = _pick("FK_GOAL", p=shooter.name, t=team.name, o=opponent.name,
                               d=desc, desc=desc)
             self._add_event(goal_minute,
-                "{0} ({1:.2f} xG){2}{3}{4}".format(goal_line, final_xg, assist_str, pht, role_str))
+                "{0} ({1:.2f} xG){2}{3}".format(goal_line, final_xg, pht, assist_str))
         elif set_piece:
             goal_line = _pick("SETPIECE_GOAL", p=shooter.name, t=team.name, o=opponent.name,
                               d=desc, desc=desc, rt=route)
             self._add_event(goal_minute,
-                "{0} ({1:.2f} xG){2}{3}{4}".format(goal_line, final_xg, assist_str, pht, role_str))
+                "{0} ({1:.2f} xG){2}{3}".format(goal_line, final_xg, pht, assist_str))
         else:
             score_self = self.goals[team_idx] - 1
             score_opp = self.goals[1 - team_idx]
@@ -5567,7 +5580,7 @@ class RealisticMatchEngine:
                 goal_pool = (goal_base, "GOAL_ARREARS")
             goal_line = _pick(goal_pool, p=shooter.name, t=team.name, o=opponent.name, d=desc, desc=desc)
             self._add_event(goal_minute,
-                "{0} ({1:.2f} xG){2}{3}{4}".format(goal_line, final_xg, assist_str, pht, role_str))
+                "{0} ({1:.2f} xG){2}{3}".format(goal_line, final_xg, pht, assist_str))
 
         # v9.3: for a check that stands, the goal line leads and the review
         # follows - a broadcast announces the goal first, then the clearance.
@@ -14248,6 +14261,10 @@ def _compute_awards(team1, team2, engine, goals1, goals2, ratings=None):
         # Each goal conceded now costs the back line and keeper part of the score.
         if p.position in ("CB", "LB", "RB") and gc > 0:
             score -= 5.0 * gc
+        elif p.position in ("CM", "CDM", "CAM") and gc > 0:
+            # v12.4: a midfielder who concedes five can no longer win Best
+            # Defender on tackle volume alone (Tchouaméni, 33 pts, 0-5 loss).
+            score -= 3.0 * gc
         elif p.position == "GK" and gc > 0:
             score -= 3.0 * gc
         if p.position in ("CB", "LB", "RB") and gc == 0:
