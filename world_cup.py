@@ -1173,9 +1173,9 @@ _COMMENTARY = {
     ],
 
     "BALL_STATE_DEFLECTION": [
-        "The shot takes a deflection - corner to {t}!",
-        "Deflected behind! {t} win the corner.",
-        "It flicks off a defender - {t} have a corner!",
+        "The shot takes a deflection and skids behind!",
+        "Deflected behind! The keeper can only watch it go.",
+        "It flicks off a defender and runs behind!",
     ],
 
     "MARKER_LOCKDOWN": [
@@ -1867,10 +1867,10 @@ _COMMENTARY_EXTRA_V112 = {
         "Second ball won by {t} - the attack continues.",
     ],
     "BALL_STATE_DEFLECTION": [
-        "Big deflection - the ball loops behind for a corner to {t}.",
+        "Big deflection - the ball loops up and behind!",
         "It takes a touch off a defender and goes behind!",
-        "That came off a shin - corner to {t}.",
-        "The keeper is beaten by the deflection, but the post is not.",
+        "That came off a shin and spun behind!",
+        "A wicked deflection takes it past the keeper and behind!",
     ],
     "MARKER_LOCKDOWN": [
         "{o} has had no change out of {p} all game.",
@@ -1878,7 +1878,7 @@ _COMMENTARY_EXTRA_V112 = {
         "Man-marking at its most stubborn from {p}.",
     ],
     "PROFESSIONAL_FOUL": [
-        "{p} hauls {o} down - a booking and a free kick coming.",
+        "{p} hauls {o} down - a free kick and a talking-to.",
         "Textbook tactical foul from {p} - the referee has seen it.",
         "{p} stops the break with his hands, not his feet.",
         "Ugly, necessary, and {p} knows exactly what he is doing.",
@@ -15169,7 +15169,12 @@ def main_menu():
         if not choice:
             continue
         if choice == "1":
-            simulate_match(BUILT_TEAMS["Argentina"](), BUILT_TEAMS["France"]())
+            # v12.4: the menu calls this the World Cup Final, but the old call
+            # used the default group stage - importance 0.45, a "dead rubber"
+            # occasion and a home gate. A final is a knockout tie at a neutral
+            # tournament venue, so it can no longer end in a draw either.
+            simulate_match(BUILT_TEAMS["Argentina"](), BUILT_TEAMS["France"](),
+                           stage="Final", knockout=True)
         elif choice == "2":
             simulate_match(create_random_team("Home"), create_random_team("Away"))
         elif choice == "3":

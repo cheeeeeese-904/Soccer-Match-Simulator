@@ -157,3 +157,11 @@ h  Attendance: a neutral fixture is now gated by the host tournament
    venue, not by either side's home ground. A World Cup Final draws
    64k-80k (mean 71.6k) instead of 36.6k. The random draw is unchanged,
    so the 7,300-match data set still reproduces exactly.
+i  The menu's World Cup Final is now played as a final. It used to run as
+   a group match: importance 0.45, a "dead rubber" occasion and a 33.6k
+   home gate. It now carries importance 0.95, a showpiece occasion, a
+   neutral venue of 61k-74k, and a winner by extra time and penalties.
+j  A deflected shot that goes behind no longer says "corner" in the same
+   breath as the CORNER line. The deflection line stops at "behind".
+k  A tactical foul that is not booked no longer promises "a booking and a
+   free kick coming". Checked over 300 matches: no false promise left.
