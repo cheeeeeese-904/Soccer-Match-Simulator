@@ -184,7 +184,12 @@ q  The penalty award no longer says the appeals were "waved down" and then
    gives the penalty in the same line.
 r  The injury list now shows the same minute as the commentary. An injury
    at 45'40" read 46' in the list and 45' in the text.
-s  Every open-play, header, equaliser and goal-that-pulls-one-back line
+s  Menu option 1 now finishes a level Final. It threw away the result of
+   simulate_match, so a 0-0 Final printed the 90-minute stats and stopped:
+   no extra time, no shootout, no ratings, no champion. All 11 level ties
+   in 40 runs now go to extra time, 5 to penalties, and each one prints
+   ratings and awards.
+t  Every open-play, header, equaliser and goal-that-pulls-one-back line
    now starts with "GOAL!". 27 of those lines did not, so 84 of 662 goal
    lines in 300 Finals had no tag. Now 0 of 662. Some goals read like a
    normal passage of play before this.

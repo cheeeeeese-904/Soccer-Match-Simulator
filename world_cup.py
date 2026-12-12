@@ -15197,8 +15197,15 @@ def main_menu():
             # used the default group stage - importance 0.45, a "dead rubber"
             # occasion and a home gate. A final is a knockout tie at a neutral
             # tournament venue, so it can no longer end in a draw either.
-            simulate_match(BUILT_TEAMS["Argentina"](), BUILT_TEAMS["France"](),
-                           stage="Final", knockout=True)
+            # v12.4: the call threw the winner away. A 0-0 Final printed the
+            # 90-minute stats and then stopped dead - no extra time, no
+            # penalties, no ratings, no champion. Keep both teams and finish
+            # the tie like every other knockout path does.
+            final_fr = BUILT_TEAMS["France"]()
+            final_ar = BUILT_TEAMS["Argentina"]()
+            winner = simulate_match(final_ar, final_fr, stage="Final", knockout=True)
+            if winner is None:
+                winner = simulate_extra_time(final_ar, final_fr)
         elif choice == "2":
             simulate_match(create_random_team("Home"), create_random_team("Away"))
         elif choice == "3":
