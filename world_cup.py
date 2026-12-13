@@ -4751,12 +4751,20 @@ class RealisticMatchEngine:
                 "interceptor": self._get_interceptor(opponent, carrier, target)}
 
         # spring the press trap when the bait is taken
+        # v12.4: the trap line says the defender has won the ball, so it may
+        # only print when the pass is really intercepted. It used to print
+        # before the pass was judged, and a completed pass or a corner for the
+        # attacking side followed (Serbia-Gabon: "It's a trap! Obissa steps in
+        # and reads it perfectly for Gabon!" then a corner to Serbia).
+        trap_line = None
+        trap_minute = None
         if trap_zone and target.position in bait_positions and random.random() < 0.65:
             completion -= 0.18
             defs = [p for p in opponent.on_pitch() if p.position != "GK"]
             tname = random.choice(defs).name if defs else opponent.name
-            self._add_event(self.current_minute or 1,
-                            _pick("SPRING_TRAP", p=tname, t=opponent.name), key=False)
+            # the draw stays here, so the random stream cannot move
+            trap_line = _pick("SPRING_TRAP", p=tname, t=opponent.name)
+            trap_minute = self.current_minute or 1
 
         safe_factor = 1.0 - (creativity / 40.0)
         out_chance = 0.05 * safe_factor * (1.0 + (1.0 - mf) * 0.8)
@@ -4781,6 +4789,8 @@ class RealisticMatchEngine:
             return {"outcome": "completed", "target": target, "assist_chance": assist_chance}
         # v12.0: the man in the lane cuts it out
         interceptor = self._get_interceptor(opponent, carrier, target)
+        if trap_line:
+            self._add_event(trap_minute, trap_line, key=False)
         return {"outcome": "intercepted", "interceptor": interceptor}
 
 

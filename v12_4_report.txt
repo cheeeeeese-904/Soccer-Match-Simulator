@@ -306,3 +306,13 @@ ak Four save lines still claimed the ball went out of play. "tips {p}'s
    and 27 had no corner after them. The four lines now keep the ball in
    play. Text only: 20 matches replay byte-identical, and 300 finals give
    0 such lines.
+al The press-trap line claimed an interception before the pass was judged.
+   _resolve_pass printed "It's a trap! {p} steps in and reads it perfectly
+   for {t}!" and then only lowered the pass completion by 0.18, so the same
+   move could still be completed, shot, or end in a corner for the side
+   that lost the ball. Serbia-Gabon read "...reads it perfectly for
+   Gabon!" and then "CORNER! Another corner for Serbia." The draw stays
+   where it was, but the line now prints only when the pass really fails.
+   No random draw moves: 20 matches replay byte-identical. In 200 matches
+   147 trap lines print; 7 are followed within two lines by a corner or a
+   goal for the other side, from later play rather than the same pass.
