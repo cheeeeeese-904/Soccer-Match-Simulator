@@ -2404,6 +2404,13 @@ class RealisticMatchEngine:
         self.__init__()
         # v10.7: each match starts with a clean narration memory (no RNG draw).
         _pick._recent = []
+        # v12.4: `_last` (the no-immediate-repeat memory) was never cleared, so
+        # the line a foul drew depended on the matches played before it in the
+        # process. A handball foul takes no injury roll, so the match stream
+        # moved with the text: the same seed gave a different match at the start
+        # of a run and in the middle of one (8 of 60 seeds, see report ah).
+        # Clearing it here makes every fixed seed independent of run order.
+        _pick._last = {}
         stage_mod = self.STAGE_MODS.get(stage, 1.0)
         # Link engine's goal_summary to team goal_summary lists
         self.goal_summary = [team1.goal_summary, team2.goal_summary]
