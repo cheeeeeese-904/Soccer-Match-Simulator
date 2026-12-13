@@ -292,3 +292,9 @@ ai Realism calibration against real football. Three rates sat outside the
    goals. This moves every match, so the whole 7,300-match suite was
    collected again with the same seeds. The new rates are checked against
    FIFA World Cup 2022 and 2018 team stats (goals, cards, offsides).
+aj The half-time team talk printed after the second-half kick-off. The
+   talk line is written at the 46' slot just after the KICK-OFF line, so
+   "France told to keep the same intensity in the second half" read as
+   advice given after play had restarted. The talks now sit in front of
+   the restart. No extra random draw: 20 matches replay byte-identical to
+   the stored data, and 0 of 80 finals now put a talk after the kick-off.

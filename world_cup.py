@@ -2587,6 +2587,10 @@ class RealisticMatchEngine:
                 second_half_kickoff = True
                 self.second_half_kickoff = True
                 t_ko2 = team2.name if first_half_kickoff_idx == 0 else team1.name
+                # v12.4: the team talks were written after this line, so the
+                # dressing-room instruction printed below the kick-off. Keep
+                # the slot and put the talks in front of the restart.
+                ko2_slot = len(self.events)
                 self._add_event(int(46), _pick("KICKOFF2", t=t_ko2), key=False)
                 # momentum mostly resets at the break - a fresh game begins
                 team1.momentum *= 0.3
@@ -2606,8 +2610,8 @@ class RealisticMatchEngine:
                 _ht0 = sum(1 for t in self.goal_times[0] if t < 46)
                 _ht1 = sum(1 for t in self.goal_times[1] if t < 46)
                 self.ht_goals = [_ht0, _ht1]
-                self._half_time_talk(0, _ht0 - _ht1, 46)
-                self._half_time_talk(1, _ht1 - _ht0, 46)
+                self._half_time_talk(0, _ht0 - _ht1, 46, insert_at=ko2_slot)
+                self._half_time_talk(1, _ht1 - _ht0, 46, insert_at=ko2_slot + 1)
             last_minute = minute
 
             block_start = minute
@@ -3178,7 +3182,7 @@ class RealisticMatchEngine:
     # HALF-TIME TEAM TALK & SECOND-HALF RESHAPING (v8.0)
     # ------------------------------------------------------------------
 
-    def _half_time_talk(self, team_idx, ht_diff, kickoff_minute):
+    def _half_time_talk(self, team_idx, ht_diff, kickoff_minute, insert_at=None):
         """v8.0: managers reset their instructions at the break based on the
         half-time scoreline. A side behind shifts to a pushed-up 2H shape for
         the first ~20 minutes; a side ahead tightens up. The plan has a
@@ -3217,7 +3221,8 @@ class RealisticMatchEngine:
             ts["2h_mentality"] = "Balanced"
             ts["2h_until"] = kickoff_minute + 8
 
-        self._add_event(kickoff_minute, ts["2h_plan"], key=False)
+        self._add_event(kickoff_minute, ts["2h_plan"], key=False,
+                        insert_at=insert_at)
         self._ht_talk_log.append((team_idx, ht_diff, ts["2h_plan"]))
 
     def _apply_half_time_plan(self, team, minute):
