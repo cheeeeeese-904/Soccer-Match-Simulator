@@ -227,3 +227,17 @@ aa A disallowed goal no longer counts as a shot on target. The scored
    whole 7,300-match suite was collected again with the same seeds. Mean
    goals, scorelines and the report's other sections are unchanged
    (finishing 1.12/1.15/1.35, keeper 1.20 to 1.04, home t 2.68).
+ab A foul in the penalty area is no longer narrated as a free kick. The
+   box-foul branch drew from the generic foul pool, and four of its lines
+   said "free kick", so the award read "...concedes the free kick!" and
+   then "PENALTY!". Box fouls now draw from a new pool that names the
+   area, and the four free-kick lines became neutral. In 300
+   Argentina-France matches 8 of 101 penalties followed a free-kick line;
+   now 0 of 102. The draw count is the same, so the 7,300-match data set
+   still reproduces exactly.
+ac A booking line no longer names an offence it cannot know. Three of
+   the yellow lines said "time-wasting", "high boot" and "pull back",
+   whatever the foul was: Saliba was booked for "a high boot" one line
+   after "the referee spots a shirt pull". In 300 Argentina-France
+   matches 54 card lines named time-wasting or a high boot; now 0. Each
+   foul still draws one line, so results do not move.

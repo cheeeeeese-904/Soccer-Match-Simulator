@@ -688,13 +688,13 @@ _COMMENTARY = {
         "YELLOW CARD! {p} brings down his man and is booked.",
         "YELLOW CARD! {p} is shown the yellow.",
         "YELLOW CARD! {p} picks up a booking.",
-        "YELLOW CARD! {p} goes in the book for a pull back.",
+        "YELLOW CARD! {p} goes in the book for that foul.",
         "YELLOW CARD! {p} is booked, and he does not like it.",
         "YELLOW CARD! {p} - that's a yellow.",
         "YELLOW CARD! {p} gets a yellow for that tackle.",
         "YELLOW CARD! {p} booked after stopping the counter.",
-        "YELLOW CARD! {p} sees yellow for time-wasting.",
-        "YELLOW CARD! {p} is punished for a high boot.",
+        "YELLOW CARD! {p} sees yellow for that challenge.",
+        "YELLOW CARD! {p} is punished for the foul.",
         "YELLOW CARD! {p} - a booking follows the foul.",
         "YELLOW CARD! {p} goes into the notebook.",
         "YELLOW CARD! {p} - the referee produces the card.",
@@ -780,7 +780,7 @@ _COMMENTARY = {
         "FOUL! {p} - a bit of needle there.",
         "FOUL! {p} takes the man out.",
         "FOUL! {p} - a sloppy challenge.",
-        "FOUL! {p} - free kick to the opposition.",
+        "FOUL! {p} - the whistle goes against him.",
         "FOUL! {p} - no complaints about that one.",
         "FOUL! {p} wrestles him to the ground.",
         "FOUL! {p} - a cheap foul to give away.",
@@ -1681,17 +1681,37 @@ _COMMENTARY_EXTRA = {
     ],
     "FOUL": [
         "{p} catches his man late - the whistle goes!",
-        "Free kick, and {p} is the offender!",
+        "{p} is the offender - the whistle goes!",
         "{p} brings him down with a clumsy challenge!",
         "That is a foul by {p}, no arguments!",
         "{p} goes through the back of him - the referee has seen it!",
-        "{p} mistimes the tackle and concedes the free kick!",
+        "{p} mistimes the tackle - the whistle goes!",
         "The referee spots a shirt pull from {p}!",
         "{p} leaves a leg in, and the whistle blows!",
         "Cheap foul from {p} in a dangerous area!",
-        "{p} blocks the run illegally - free kick awarded!",
+        "{p} blocks the run illegally - the whistle goes!",
         "{p} is late again - the whistle goes!",
         "A trip by {p} stops the move dead!",
+    ],
+    # v12.4: a foul in the box is a penalty, not a free kick. The generic FOUL
+    # pool holds free-kick lines, so 8 of 101 penalties in 300 matches came
+    # straight after "...concedes the free kick!". Box fouls draw from this
+    # pool instead: one draw either way, so the match stream cannot move.
+    "BOX_FOUL": [
+        "That is a foul by {p} inside the area!",
+        "{p} clatters into his man in the box!",
+        "{p} brings him down inside the area!",
+        "A clumsy challenge from {p} in the box!",
+        "{p} is late in the area - the whistle goes!",
+        "{p} catches his man in the penalty area!",
+        "The referee spots a push from {p} in the box!",
+        "{p} trips his man inside the area!",
+        "{p} goes through the back of him in the box!",
+        "{p} blocks the run inside the area!",
+        "{p} mistimes the tackle in the box!",
+        "{p} pulls him back inside the area!",
+        "{p} leaves a leg in inside the box!",
+        "{p} shoves his man over in the area!",
     ],
     "YELLOW": [
         "YELLOW CARD! {p} goes into the book for that challenge!",
@@ -4331,7 +4351,8 @@ class RealisticMatchEngine:
                 # on the same roll either way, which keeps the match stream
                 # (and the seeded test data) unchanged.
                 if fb_in_box:
-                    self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
+                    # v12.4: a box foul must not be narrated as a free kick.
+                    self._add_event(minute, _pick("BOX_FOUL", p=fname, t=opponent.name, o=team.name), key=False)
                     booked = stats.bernoulli.rvs(self._booking_chance(0.20 * (1.3 - self.referee_strictness), fouler))
                 else:
                     self.tactical_fouls[1 - team_idx] += 1
