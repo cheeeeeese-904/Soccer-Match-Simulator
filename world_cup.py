@@ -4367,7 +4367,11 @@ class RealisticMatchEngine:
                     self._add_event(minute, _pick("PROFESSIONAL_FOUL_BOOKING" if booked else "PROFESSIONAL_FOUL",
                                                   p=fname, t=opponent.name, o=team.name), key=False)
                 card_slot = len(self.events)
-                self._check_injury(opponent, fouler, minute, force_p=0.015)
+                # v12.4: the challenge hurts the man who was fouled.  The roll
+                # used to run on `fouler`, so every foul injury struck the man
+                # who gave the foul away (Argentina-France final: Dembélé's own
+                # handball was followed by "a serious injury for Dembélé").
+                self._check_injury(team, current, minute, force_p=0.015)
                 if booked:
                     self.cards[1 - team_idx] += 1
                     if fouler:
@@ -4396,9 +4400,13 @@ class RealisticMatchEngine:
                 fouler = self._get_fouling_player(opponent)
                 self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
-                self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
+                foul_line = _pick("FOUL", p=fname, t=opponent.name, o=team.name)
+                self._add_event(minute, foul_line, key=False)
                 card_slot = len(self.events)
-                self._check_injury(opponent, fouler, minute, force_p=0.012)
+                # v12.4: the foul hurts the man who was fouled, not the man who
+                # gave it away - and a handball hurts nobody, so no knock there.
+                if "handball" not in foul_line:
+                    self._check_injury(team, current, minute, force_p=0.012)
                 # v10.6: 0.11 (from 0.07) - the benchmark booked only 2.7 men a
                 # game against a real ~3.5, because most yellows come from this
                 # ordinary-foul branch rather than the professional-foul one.
@@ -4482,9 +4490,12 @@ class RealisticMatchEngine:
                 fouler = pass_result.get("fouler")
                 self._note_foul(fouler)
                 fname = fouler.name if fouler else "The defender"
-                self._add_event(minute, _pick("FOUL", p=fname, t=opponent.name, o=team.name), key=False)
+                foul_line = _pick("FOUL", p=fname, t=opponent.name, o=team.name)
+                self._add_event(minute, foul_line, key=False)
                 card_slot = len(self.events)
-                self._check_injury(opponent, fouler, minute, force_p=0.012)
+                # v12.4: as above - the fouled man takes the knock, not the fouler.
+                if "handball" not in foul_line:
+                    self._check_injury(team, current, minute, force_p=0.012)
                 if stats.bernoulli.rvs(self._booking_chance(0.086, fouler)):
                     self.cards[1 - team_idx] += 1
                     if fouler:
