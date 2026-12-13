@@ -298,3 +298,11 @@ aj The half-time team talk printed after the second-half kick-off. The
    advice given after play had restarted. The talks now sit in front of
    the restart. No extra random draw: 20 matches replay byte-identical to
    the stored data, and 0 of 80 finals now put a talk after the kick-off.
+ak Four save lines still claimed the ball went out of play. "tips {p}'s
+   powerful header over the bar" (HEADER_SAVE), "{gk} tips it over the bar"
+   (GREAT_SAVE), "tips it around the post" (SAVE) and "turns {p}'s shot
+   wide" all describe a ball that leaves the pitch, but the engine keeps
+   the ball and plays the rebound. In 200 finals 34 such lines appeared
+   and 27 had no corner after them. The four lines now keep the ball in
+   play. Text only: 20 matches replay byte-identical, and 300 finals give
+   0 such lines.

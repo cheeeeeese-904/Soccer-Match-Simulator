@@ -548,7 +548,7 @@ _COMMENTARY = {
         "SAVE! {gk} saves and the danger is cleared!",
         "SAVE! {gk} drops down and holds it!",
         "SAVE! {gk} makes a routine save look difficult!",
-        "SAVE! {gk} tips it around the post - close call for {o}!",
+        "SAVE! {gk} gets a strong hand to it - close call for {o}!",
         "SAVE! {gk} - point-blank, and he's kept it out!",
         "SAVE! {gk} throws himself at it - what a save!",
         "SAVE! {gk} is there again to deny {p}!",
@@ -1104,7 +1104,7 @@ _COMMENTARY = {
 
     "HEADER_SAVE": [
         "Brilliant save! The keeper claws away {p}'s header!",
-        "Save! {gk} tips {p}'s powerful header over the bar!",
+        "Save! {gk} reacts to keep out {p}'s powerful header!",
         "What a stop! {gk} denies {p} from point-blank range!",
         "Save! {p}'s header is beaten away by {gk}!",
     ],
@@ -1626,7 +1626,7 @@ _COMMENTARY_EXTRA = {
         "{gk} throws himself across goal and turns it behind!",
         "{gk} claims it at the second attempt - brave keeping!",
         "{p} thinks he has scored - {gk} says no!",
-        "A strong wrist from {gk} turns {p}'s shot wide!",
+        "A strong wrist from {gk} keeps {p}'s shot out!",
         "{gk} stands strong, and the chance is gone!",
         "{p} tries to place it - {gk} is there again!",
     ],
@@ -2034,7 +2034,7 @@ _COMMENTARY_EXTRA_V112 = {
         "So nearly the opener - {p} drags it just past the upright.",
     ],
     "GREAT_SAVE": [
-        "{gk} tips it over the bar - what reflexes!",
+        "{gk} throws up a hand and keeps it out - what reflexes!",
         "Fingertips from {gk}! That was going in.",
         "{gk} stands tall and blocks it with his chest!",
         "A full-stretch dive from {gk} and the ball is turned away!",
