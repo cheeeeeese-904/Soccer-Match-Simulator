@@ -2245,7 +2245,15 @@ class RealisticMatchEngine:
     # at 0.13 and 12.6%, giving 3.1 goals a game against a real ~2.7).
     # v11.0: 0.85. The header and shot-mix fixes lowered the goal rate to ~1.16
     # a team; this puts the xG label and the scoreline back at ~1.3 each.
-    SCORE_CAL = 0.78
+    # v12.4: 0.88. The v11.0 value 0.78 put the engine at 2.43 goals a
+    # match, below the real World Cup 2.64-2.69. This raises xG and goals
+    # together by ~13% of open play, to 2.68 goals and 2.75 xG.
+    SCORE_CAL = 0.88
+
+    # v12.4: one lever for the offside flag. 1.25 was the v10.7 value that
+    # gave 5.99 flags a match; the real rate is 2.6-3.9, so the flag now
+    # fires at half of that.
+    OFFSIDE_CAL = 0.62
 
     # v10.6: match-level scoring-spread factor (see _match_tempo in
     # simulate_match) and the crowd's shot-quality edge.  All three are
@@ -4363,14 +4371,13 @@ class RealisticMatchEngine:
                     booked = stats.bernoulli.rvs(self._booking_chance(0.20 * (1.3 - self.referee_strictness), fouler))
                 else:
                     self.tactical_fouls[1 - team_idx] += 1
-                    # v10.5: a deliberate counter-stopping foul is a professional
-                    # foul and near-automatic yellow in real football (~90%),
-                    # not a ~30% coin-flip. Raised from 0.28 to 0.97 so "takes
-                    # one for the team" reads like the booking it is; a team
-                    # can still get the rare single unbooked cynic but two in
-                    # one match is essentially impossible (Denmark-Japan audit:
-                    # Andersen 18' + Maehle 47' both unbooked).
-                    booked = stats.bernoulli.rvs(self._booking_chance(0.97 * (1.3 - self.referee_strictness), fouler))
+                    # v12.4: a tactical foul is not always a blatant
+                    # "take one for the team" - real referees book about a
+                    # third of them, not 97%. The 0.97 base gave 2.7 forced
+                    # cards a match and pushed the total to 4.9 against the
+                    # real 3.2-3.4. The foul still fires and still reads as
+                    # a professional foul; only the card rate comes down.
+                    booked = stats.bernoulli.rvs(self._booking_chance(0.42 * (1.3 - self.referee_strictness), fouler))
                     self._add_event(minute, _pick("PROFESSIONAL_FOUL_BOOKING" if booked else "PROFESSIONAL_FOUL",
                                                   p=fname, t=opponent.name, o=team.name), key=False)
                 card_slot = len(self.events)
@@ -4709,7 +4716,7 @@ class RealisticMatchEngine:
             if getattr(self, "_spatial_ready", False) and self.space is not None:
                 base_p *= (0.75 + 1.10 * float(np.clip(self.space.def_line[1 - tid], 0.0, 0.85)))
             base_p *= (0.7 + 0.6 * self.time_mgmt[tid])
-            base_p *= 1.25  # v10.7: real sides are flagged about twice a game
+            base_p *= self.OFFSIDE_CAL  # v10.7: real sides are flagged about twice a game
             # v10.7: a defence steps up once the flag has gone up a few times,
             # so the tail end goes. Before this, one side could be flagged 9
             # times in a match (measured max); the mean was only 1.37.
