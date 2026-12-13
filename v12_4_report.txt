@@ -241,3 +241,17 @@ ac A booking line no longer names an offence it cannot know. Three of
    after "the referee spots a shirt pull". In 300 Argentina-France
    matches 54 card lines named time-wasting or a high boot; now 0. Each
    foul still draws one line, so results do not move.
+ad The shootout put defenders first. The taker sort asked each player
+   for .pos, but the attribute is .position, so every taker scored the
+   same and the list fell back to raw rating: in the posted final Saliba
+   and Konate kicked before any France striker. Over 80 team lists the
+   old top three held 149 defenders; the fixed sort holds 0. Takers now
+   go striker, wide forward, midfielder, defender. Only the shootout
+   order changes, so the 7,300-match set still reproduces exactly.
+ae The final intro said "Sixty minutes from immortality". A match is
+   ninety minutes. The line now says ninety.
+af A save line promised a corner that the engine never gave. Save
+   text such as "turns it around the post" and "tips it over" was
+   followed by the rebound model, which can end in the same keeper
+   holding the ball. Three lines now keep the ball in play. The text
+   change uses no extra random draws.

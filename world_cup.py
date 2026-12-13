@@ -493,7 +493,7 @@ _COMMENTARY = {
     "SAVE": [
         "SAVE! {gk} denies {p}!",
         "SAVE! What a stop from {gk}!",
-        "SAVE! {gk} tips it over!",
+        "SAVE! {gk} gets a fingertip to it!",
         "SAVE! {gk} parries it away!",
         "SAVE! Brilliant reflex save by {gk}!",
         "SAVE! {gk} keeps it out!",
@@ -507,7 +507,7 @@ _COMMENTARY = {
         "SAVE! {gk} beats it away with both fists!",
         "SAVE! {gk} is equal to it!",
         "SAVE! {gk} gets a strong hand to it!",
-        "SAVE! {gk} turns it around the post!",
+        "SAVE! {gk} turns it away at full stretch!",
         "SAVE! {gk} does well to save!",
         "SAVE! {gk} saves with his legs!",
         "SAVE! {gk} denies {p} from close range!",
@@ -516,7 +516,7 @@ _COMMENTARY = {
         "SAVE! {gk} blocks it with his feet!",
         "SAVE! {gk} acrobatically keeps it out!",
         "SAVE! {gk} with a flying save!",
-        "SAVE! {gk} tips it onto the crossbar!",
+        "SAVE! {gk} reacts superbly to keep it out!",
         "SAVE! {gk} makes the save - {p} can't believe it!",
         "SAVE! {gk} palms it to safety!",
         "SAVE! {gk} gathers the ball cleanly!",
@@ -1526,7 +1526,7 @@ _COMMENTARY = {
 
     # ---- occasions load the stage (v8.1) ----
     "OCCASION_FINAL": [
-        "This is the final! Sixty minutes from immortality - the pressure is immense.",
+        "This is the final! Ninety minutes from immortality - the pressure is immense.",
         "A showpiece final with the world watching - no room for error.",
     ],
     "OCCASION_SHOWPIECE": [
@@ -14665,12 +14665,16 @@ def simulate_penalties(team1, team2, commentate=True, reg_g1=None, reg_g2=None):
     }
     takers1 = sorted(
         team1.outfield(),
-        key=lambda p: (pos_priority.get(getattr(p, "pos", ""), 2), getattr(p, "rating", 75)),
+        # v12.4: players store their role as .position, not .pos.  The old
+        # getattr(p, "pos", "") never matched, so every taker scored the same
+        # priority and the shootout fell back to a pure rating order: a centre
+        # half could kick first while strikers waited.
+        key=lambda p: (pos_priority.get(getattr(p, "position", ""), 2), getattr(p, "rating", 75)),
         reverse=True
     )
     takers2 = sorted(
         team2.outfield(),
-        key=lambda p: (pos_priority.get(getattr(p, "pos", ""), 2), getattr(p, "rating", 75)),
+        key=lambda p: (pos_priority.get(getattr(p, "position", ""), 2), getattr(p, "rating", 75)),
         reverse=True
     )
 
