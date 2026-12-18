@@ -316,3 +316,97 @@ al The press-trap line claimed an interception before the pass was judged.
    No random draw moves: 20 matches replay byte-identical. In 200 matches
    147 trap lines print; 7 are followed within two lines by a corner or a
    goal for the other side, from later play rather than the same pass.
+
+am Misses that were deflected wide and went behind for a corner read as clean
+   misses ("SHOT! {p} shanks it wide!" then "CORNER!"). In 120 matches this
+   happened 82 times. _process_shot now swaps the line for one of eight
+   deflection lines when miss_desc is "deflected wide". The pick still runs
+   unchanged, and the swap is deterministic. 420 matches: 0 plain miss lines
+   register a corner for the same shot; 577 shots now name the deflection.
+an Professional fouls named the wrong side: "Konaté hauls Brazil down" (347
+   lines in 420 matches). The template takes {o} as the fouled player, but the
+   call passed the fouled team. It now passes current.name. Rescan: 0 team
+   names, 169 player-named lines.
+ao The goal line "side-foots it past the keeper - {t} have the lead!" printed
+   on goals that did not take the lead. The score claim is gone. 420-match
+   score-state check: 0 wrong lead or equaliser claims.
+ap GOAL_EQUALIZER "pulls one back for {t}!" printed on equalisers (6 in 420).
+   It now reads "hits back for {t}!". GOAL_ARREARS keeps "pulls one back"
+   because it fires only when a side is behind by two or more; the 2 lines
+   left in 420 were both real deficits.
+aq SETPIECE_GOAL printed the raw route "the free_kick". Route underscores now
+   become spaces. 420 matches: 8 raw names before, 0 after.
+ar Substitution lines had a double space before "(X off)": 3,352 lines in 420.
+   Single space now; 0 after.
+as "Yellow for {p} - the referee had his card out early!" printed mostly
+   after 30 minutes (31 in 420). Now "the referee makes no mistake!".
+at "So nearly the opener" printed after a goal already stood (3 in 420).
+   Now "So nearly - {p} drags it just past the upright." 0 after.
+au "throws himself across goal and turns it behind!" claimed the ball left
+   play, but no corner followed (29 in 420). Now "keeps it out!" 0 after.
+av GOAL "scores against the run of play" was a generic pool line (9 in 420).
+   Now "finishes with real conviction!" 0 after.
+aw "That is a striker's finish" printed for wingers and midfielders (12 in
+   420; 3 of 120 with metadata were non-strikers). Now "a clinical finish".
+ax "sensational from the striker" had the same fault (7 in 420; 2 of 120
+   non-strikers). Now "what a sensational strike!".
+ay KEEPER_SWEEP "denies the striker one-on-one" named a role (2 in 420).
+   Now uses the shooter's name: "denies {p} one-on-one".
+az Three SHOT_MISS lines claimed a header when the shot type was not a header
+   (154 in 420). Now neutral: "sees his effort drift wide", "puts it over the
+   bar", "glances it wide".
+ba "SKIES a volley" printed for non-volleys (53 in 420). Now "skies his
+   effort".
+bb "with the volley - what a hit!" printed for non-volley goals (8 in 420;
+   2 of 120 metadata shots were not volleys). Now "with a brilliant hit!".
+bc "taps it in from close range!" printed for long-range goals (11 in 420;
+   2 of 120 were not close range). Now "finishes it off from close range!".
+bd MOMENTUM_WAVE_ACTIVE "{o} just need to get to half-time at this rate."
+   printed after half-time (4 of 24 in 420). Now "just need a breather".
+be FLAVOR "energy and desire from the wing-back" printed for any position
+   (58 in 420; 15 of 19 checked were not full-backs). Now "in every stride".
+bf POST "strikes the woodwork and bounces clear" then a corner followed 5 of
+   6 times. Now "strikes the woodwork and stays out".
+bg A first-half goal at 45.6' showed 45' in commentary but 46' in the goal
+   list. _add_event already mapped it to 45; _process_shot now applies the
+   same rule to goal_minute. Seed 600070 now lists Rodrygo at 45' and the
+   half-time talk is France -2 / Brazil +2. This moves the half-time talk
+   branch for matches with such a goal. 8 of the first 500 baseline seeds
+   changed. All 7,300 suite matches were re-collected: 109 records changed
+   (1.5%), the rest are identical, and 20 fresh matches replay byte-identical
+   to the new data.
+bh GREAT_SAVE "{t} in this!" and "{t} survive." used the attacking team where
+   the keeper's team was meant. Both now use {o}. No such line appeared in
+   420 matches, so this is a latent fix, checked by code path.
+bi TEAM_TALK_DESPERATE "{t} managers rejig the shape" was ungrammatical. Now
+   "{t}'s manager rejigs the shape".
+bj TEAM_TALK_SMASHING "{t} boss keeps his foot on the pedal" had the same
+   fault. Now "{t}'s boss keeps his foot...".
+bk HATTRICK "a night he will never forget" now reads "a day he will never
+   forget". No hat-trick line in 420 used it, so latent.
+bl INJURY_SERIOUS "{p} is stretchered-adjacent... the medical team are with
+   him." printed and the player played on (3 in 420). Now "{p} is down and
+   the medical team are with him", which does not claim a stretcher.
+bm INJURY_SERIOUS "That's a nasty one - {p} may not continue." (31 in 420)
+   also played on when no substitution followed. Now "{p} is down in pain".
+bn Corner narration used 3 fixed lines for the first corner and 3 for later
+   corners, while 48 pool lines sat unused. It now rotates through 12 safe
+   first-corner and 12 safe later-corner lines, chosen by the corner count
+   with no RNG draw. Distinct corner lines in 420 matches rose from 8 to 26,
+   and corner totals match the stored records for all 420 seeds.
+bo The ratings table put "(off)" or "(sub)" on players but no tag for a
+   sent-off player. _compute_match_ratings now adds "(red)". Seed 600021
+   shows "Kolo Muani (red)".
+bp Own goals displayed with the wrong team, and the "(og)" tag was lost. The
+   parser tested tag.endswith("og") on " (og)", which fails because of the
+   closing bracket. _parse_goal_entry now tests for "(og)", and _print_goals
+   compares against " (og)". Seed 600110 now shows "7' Konaté (France) (og)"
+   and the short summary puts "Konaté 7' (og)" under Brazil.
+
+Final check for am-bp: 420 baseline matches (France v Brazil, seeds
+600000-600419) replayed with the final engine. 0 banned lines for items
+am-ar, at-bf and bh-bm remain. 0 score-state faults, 0 corner-count
+mismatches. Seed 600070, 600110 and 600021 were printed in full to check
+items bg, bo and bp. The 30 fixes keep the RNG draws the same except item bg,
+whose full re-collection is noted there. The stored suite data now matches
+the engine (7,300 records, 20-match replay byte-identical).

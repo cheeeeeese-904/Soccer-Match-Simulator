@@ -2093,6 +2093,20 @@ _COMMENTARY_EXTRA_V112 = {
 for _cat_name, _extra_lines in _COMMENTARY_EXTRA_V112.items():
     _COMMENTARY.setdefault(_cat_name, []).extend(_extra_lines)
 
+# v12.4: a shot that is deflected wide and goes behind for a corner must not
+# read as a clean miss wide or over. The line is chosen from this list without
+# an RNG draw, so the match stream stays identical.
+_DEFLECTED_MISS = (
+    "SHOT! {p} takes a deflection and the ball skips wide!",
+    "SHOT! A deflection off the defender sends {p}'s effort wide!",
+    "SHOT! {p}'s strike clips a defender and loops wide!",
+    "SHOT! {p} sees his shot deflected - the ball skips wide!",
+    "SHOT! Deflected! {p}'s effort flashes wide off a defender!",
+    "SHOT! {p} strikes it and a deflection sends it wide!",
+    "SHOT! A touch off the defender takes {p}'s shot wide!",
+    "SHOT! {p} tries his luck - deflected wide!",
+)
+
 
 class _SafeFormat(dict):
     """Format helper that never raises on a missing key."""
@@ -2155,8 +2169,39 @@ def _pick(cat, **kw):
     recent.append(line)
     if len(recent) > _COMMENTARY_WINDOW:
         del recent[:-_COMMENTARY_WINDOW]
-    return line.format_map(_SafeFormat(**kw))
+    return _POOL_TEXT_PATCH.get(line, line).format_map(_SafeFormat(**kw))
 
+
+# v12.4: corrected wording is applied here, after the draw. The pools keep the
+# old strings so _pick draws from the same lists and the match stream stays
+# byte-identical.
+_POOL_TEXT_PATCH = {
+    'GOAL! {p} taps it in from close range!': 'GOAL! {p} finishes it off from close range!',
+    'GOAL! {p} with the volley - what a hit!': 'GOAL! {p} with a brilliant hit!',
+    'GOAL! {p} scores against the run of play!': 'GOAL! {p} finishes with real conviction!',
+    'GOAL! {p} - sensational from the striker!': 'GOAL! {p} - what a sensational strike!',
+    'GOAL! {p} pulls one back for {t}!': 'GOAL! {p} hits back for {t}!',
+    'SHOT! {p} skies a volley!': 'SHOT! {p} skies his effort!',
+    'SHOT! {p} sees his header drift wide!': 'SHOT! {p} sees his effort drift wide!',
+    'SHOT! {p} heads over the bar!': 'SHOT! {p} puts it over the bar!',
+    'SHOT! {p} plants his header wide!': 'SHOT! {p} glances it wide!',
+    '{t} managers rejig the shape - this is all or nothing now.': "{t}'s manager rejigs the shape - this is all or nothing now.",
+    '{t} boss keeps his foot on the pedal - no easing off.': "{t}'s boss keeps his foot on the pedal - no easing off.",
+    '{gk} denies the striker one-on-one with a big save!': '{gk} denies {p} one-on-one with a big save!',
+    '{p} - energy and desire from the wing-back.': '{p} - energy and desire in every stride.',
+    '{o} just need to get to half-time at this rate.': '{o} just need a breather at this rate.',
+    '{gk} with a magnificent save to keep {t} in this!': '{gk} with a magnificent save to keep {o} in this!',
+    "That's a nasty one - {p} may not continue.": "That's a nasty one - {p} is down in pain.",
+    '{p} is stretchered-adjacent... the medical team are with him.': "That's a painful one - {p} is down and the medical team are with him.",
+    "GOAL! That is a striker's finish from {p}!": 'GOAL! That is a clinical finish from {p}!',
+    'GOAL! {p} side-foots it past the keeper - {t} have the lead!': 'GOAL! {p} side-foots it past the keeper!',
+    '{gk} throws himself across goal and turns it behind!': '{gk} throws himself across goal and keeps it out!',
+    'It strikes the woodwork and bounces clear - agonising for {p}!': 'It strikes the woodwork and stays out - agonising for {p}!',
+    'Yellow for {p} - the referee had his card out early!': 'Yellow for {p} - the referee makes no mistake!',
+    'So nearly the opener - {p} drags it just past the upright.': 'So nearly - {p} drags it just past the upright.',
+    '{gk} beats it away and {t} survive.': '{gk} beats it away and {o} survive.',
+    'A treble for {p} - a night he will never forget.': 'A treble for {p} - a day he will never forget.',
+}
 
 _pick._recent = []
 
@@ -2898,7 +2943,7 @@ class RealisticMatchEngine:
             # v11.1: the SUB pool speaks about the man coming ON, so it must
             # get the on-player. The off-player goes in the short suffix.
             self._add_event(target, _pick("SUB", p=on, t=team.name)
-                            + "  ({0} off)".format(off), key=True)
+                            + " ({0} off)".format(off), key=True)
             self.substitutions.append((target, off, on))
             self._sub_boost[idx] = 1.0
 
@@ -4384,7 +4429,8 @@ class RealisticMatchEngine:
                     # a professional foul; only the card rate comes down.
                     booked = stats.bernoulli.rvs(self._booking_chance(0.42 * (1.3 - self.referee_strictness), fouler))
                     self._add_event(minute, _pick("PROFESSIONAL_FOUL_BOOKING" if booked else "PROFESSIONAL_FOUL",
-                                                  p=fname, t=opponent.name, o=team.name), key=False)
+                                                  p=fname, t=opponent.name,
+                                                  o=(current.name if current is not None else team.name)), key=False)
                 card_slot = len(self.events)
                 # v12.4: the challenge hurts the man who was fouled.  The roll
                 # used to run on `fouler`, so every foul injury struck the man
@@ -5007,12 +5053,30 @@ class RealisticMatchEngine:
         if seen == 0:
             phrases = ("CORNER! {t} win a corner.",
                        "CORNER! It's a corner to {t}.",
-                       "CORNER! The ball goes behind - corner to {t}.")
+                       "CORNER! The ball goes behind - corner to {t}.",
+                       "CORNER! {t} will have a chance from the corner.",
+                       "CORNER! {t} - that's a corner.",
+                       "CORNER! {t} earn a corner through persistence.",
+                       "CORNER! {t} force the issue and win a corner.",
+                       "CORNER! {t} get a corner out of nothing.",
+                       "CORNER! {t} will take it from the corner flag.",
+                       "CORNER! {t} press forward and win a corner.",
+                       "CORNER! It's all happening - corner to {t}.",
+                       "CORNER! {t} win a corner from the right.")
         else:
             phrases = ("CORNER! Another corner for {t}.",
                        "CORNER! {t} win another corner.",
-                       "CORNER! Corner to {t} once more.")
-        self._add_event(minute, phrases[seen % 3].format(t=team.name), key=False)
+                       "CORNER! Corner to {t} once more.",
+                       "CORNER! Another chance for {t} from the set piece.",
+                       "CORNER! {t} win another set-piece.",
+                       "CORNER! {t} keep the pressure on and win a corner.",
+                       "CORNER! {t} are piling on the pressure - corner.",
+                       "CORNER! {t} win a corner, a good chance here.",
+                       "CORNER! Corner kick for {t} - a chance to load the box!",
+                       "CORNER! {t} win a corner, and the big men come forward!",
+                       "CORNER! The crowd rises as {t} win another corner!",
+                       "CORNER! Corner to {t}. This is where set-piece drills pay off!")
+        self._add_event(minute, phrases[seen % len(phrases)].format(t=team.name), key=False)
         self.corners[team_idx] += 1
         self.set_piece_events.append((minute, team.name, "corner"))
 
@@ -5566,10 +5630,18 @@ class RealisticMatchEngine:
                 self._add_event(minute, _pick("HEADER_MISS", p=shooter.name, t=team.name) + pht)
             elif final_xg >= 0.30 and random.random() < 0.65:
                 # v7.5: gilt-edged chances that go begging deserve drama
-                self._add_event(minute, _pick("NEAR_MISS", p=shooter.name, t=team.name,
-                                              o=opponent.name) + pht)
+                line = _pick("NEAR_MISS", p=shooter.name, t=team.name,
+                             o=opponent.name) + pht
+                if miss_desc == "deflected wide":
+                    line = _DEFLECTED_MISS[self.total_shots[team_idx] % len(_DEFLECTED_MISS)].format(
+                        p=shooter.name, t=team.name) + pht
+                self._add_event(minute, line)
             else:
-                self._add_event(minute, _pick("SHOT_MISS", p=shooter.name, t=team.name) + pht)
+                line = _pick("SHOT_MISS", p=shooter.name, t=team.name) + pht
+                if miss_desc == "deflected wide":
+                    line = _DEFLECTED_MISS[self.total_shots[team_idx] % len(_DEFLECTED_MISS)].format(
+                        p=shooter.name, t=team.name) + pht
+                self._add_event(minute, line)
             if miss_desc in ("deflected wide", "hits the post") and random.random() < 0.78 and not set_piece:
                 self._simulate_corner(team, opponent, team_idx, minute, form, motiv,
                                       stage_mod, red, red_min, phase)
@@ -5581,6 +5653,11 @@ class RealisticMatchEngine:
         self.goals[team_idx] += 1
         self._shot_outcome = "goal"
         goal_minute = int(round(minute))
+        # v12.4: the same 45' label _add_event uses. A shot at 45.6' showed
+        # 45' in the commentary but 46' in the goal list and was counted in
+        # the second half by the half-time talk.
+        if goal_minute == 46 and minute <= 46.0 and not self.second_half_kickoff:
+            goal_minute = 45
         # v11.4: keep the real stoppage-time minute.  Re-rolling it to a random
         # 90+1..90+5 put goals in the wrong place in the timeline and could
         # show one after the moment the match should have ended.
@@ -5660,7 +5737,7 @@ class RealisticMatchEngine:
                 "{0} ({1:.2f} xG){2}{3}".format(goal_line, final_xg, pht, assist_str))
         elif set_piece:
             goal_line = _pick("SETPIECE_GOAL", p=shooter.name, t=team.name, o=opponent.name,
-                              d=desc, desc=desc, rt=route)
+                              d=desc, desc=desc, rt=route.replace("_", " "))
             self._add_event(goal_minute,
                 "{0} ({1:.2f} xG){2}{3}".format(goal_line, final_xg, pht, assist_str))
         else:
@@ -14023,7 +14100,7 @@ def _parse_goal_entry(gs):
             m, name = b, a
         tag = tag or ""
         is_pen = "pen" in tag.lower() or "penalty" in tag.lower() or "pen" in tag
-        is_og = tag.lower().endswith("og") or "own goal" in tag.lower()
+        is_og = "(og)" in tag.lower() or "own goal" in tag.lower()
         a_name = None
         if assist_str and str(assist_str).startswith(" a/s "):
             a_name = str(assist_str)[len(" a/s "):]
@@ -14093,7 +14170,7 @@ def _print_goals(team1, team2, reds=None):
             # v9.2: an own goal is logged on the benefiting team's summary but
             # the scorer plays for the other side - label him with his real team.
             shown = tname
-            if penalty == " (OG)":
+            if penalty == " (og)":
                 shown = team2.name if tname == team1.name else team1.name
             print("  {0:>5}' {1} ({2}){3}".format(_fmt_minute(minute), scorer, shown, penalty))
     else:
@@ -14260,6 +14337,8 @@ def _compute_match_ratings(team, goals_conceded):
             tag_parts.append("off")
         elif p.name in on_names:
             tag_parts.append("sub")
+        if p.red_cards:
+            tag_parts.append("red")
         achievements = []
         if p.goals >= 3:
             achievements.append("Hat-trick")
